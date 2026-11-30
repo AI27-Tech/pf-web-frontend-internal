@@ -271,7 +271,8 @@ describe('15.8 · quién ve el botón', () => {
     servirConversacion();
     montar();
 
-    expect(await screen.findByText('Otra persona')).toBeInTheDocument();
+    // La etiqueta sale en la fila de la lista y en la cabecera de la conversación abierta.
+    expect((await screen.findAllByText('Otra persona')).length).toBeGreaterThan(0);
     await screen.findByText(/Solicitud SOL-1002/);
     expect(screen.queryByRole('button', { name: 'Transferir' })).toBeNull();
     expect(peticiones).toEqual([]);

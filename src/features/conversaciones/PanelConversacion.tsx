@@ -1,23 +1,19 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  EmptyState,
-  Inline,
-  MessageBubble,
-  MessageComposer,
-  MessageList,
-  MessagePanel,
-  Modal,
-} from '@ai27-tech/ui';
+import { Alert, Button, Inline, Modal } from '@ai27-tech/ui';
 import type { Conversacion, Mensaje } from '@/lib/contracts/conversaciones';
 import { capacidades } from './afordancias';
 import type { AccionEnCurso } from './useConversacion';
 import { BannerEstado } from './BannerEstado';
+import { CabeceraConversacion } from './CabeceraConversacion';
+import { Compositor } from './Compositor';
 import { DialogoTransferir } from './DialogoTransferir';
+import { ListaMensajes } from './ListaMensajes';
+import estilos from './conversaciones.module.css';
 
 interface PanelConversacionProps {
   conversacion: Conversacion;
+  /** Nombre del cliente de la conversación, si el rol puede listar clientes. */
+  nombreCliente?: string | undefined;
   mensajes: Mensaje[];
   sujetoId: string;
   /** El rol solo consulta (SUP y COO): sin reclamar, responder, devolver ni marcar atendida. */
@@ -43,8 +39,13 @@ interface PanelConversacionProps {
   onTransferir?: (destinoId: string, motivo: string) => Promise<Error | null>;
 }
 
+/**
+ * Panel derecho: la conversación abierta. Une la cabecera, los mensajes y el compositor, y
+ * decide qué acciones se ofrecen según el reclamo y el rol. Los diálogos viven aquí.
+ */
 export function PanelConversacion({
   conversacion,
+  nombreCliente,
   mensajes,
   sujetoId,
   soloLectura,
@@ -85,81 +86,57 @@ export function PanelConversacion({
     if (borrador.trim()) setConfirmarDevolucion(true);
     else onDevolver();
   };
+
   return (
-    <MessagePanel
-      open
-      name="Conversación"
-      subtitle={`${conversacion.tipo === 'solicitud' ? 'Solicitud' : 'Viaje'} ${conversacion.viaje_id}`}
-    >
-      <BannerEstado
-        razon={c.razonCompositor}
-        desactualizada={desactualizada}
-        actualizadoEn={actualizadoEn}
+    <div className={estilos.panel}>
+      <CabeceraConversacion
+        conversacion={conversacion}
+        nombreCliente={nombreCliente}
+        sujetoId={sujetoId}
+        soloLectura={soloLectura}
+        puedeReclamar={c.puedeReclamar}
+        puedeDevolverAlPool={c.puedeDevolverAlPool}
+        puedeTransferir={puedeTransferir}
+        puedeMarcarAtendida={c.puedeMarcarAtendida}
+        ocupado={accionEnCurso !== null}
+        onReclamar={onReclamar}
+        onDevolver={devolver}
+        onTransferir={() => setTransferir(true)}
+        onAtendida={onAtendida}
       />
-      {soloLectura && (
-        <Alert variant="info">Solo lectura: tu rol consulta la conversación, no la atiende.</Alert>
-      )}
-      {error && (
-        <Alert variant="danger" aria-live="assertive">
-          {error.message}
-        </Alert>
-      )}
-      <Inline gap={2} wrap={false} align="stretch" style={{ padding: 'var(--ui-space-2)' }}>
-        {c.puedeReclamar && (
-          <Button onClick={onReclamar} disabled={accionEnCurso !== null}>
-            Reclamar
-          </Button>
+      <div className={estilos.avisos}>
+        <BannerEstado
+          razon={c.razonCompositor}
+          desactualizada={desactualizada}
+          actualizadoEn={actualizadoEn}
+        />
+        {error && (
+          <Alert variant="danger" aria-live="assertive">
+            {error.message}
+          </Alert>
         )}
-        {c.puedeDevolverAlPool && (
-          <Button variant="outline" onClick={devolver} disabled={accionEnCurso !== null}>
-            Devolver al pool
-          </Button>
-        )}
-        {puedeTransferir && (
-          <Button
-            variant="outline"
-            onClick={() => setTransferir(true)}
-            disabled={accionEnCurso !== null}
-          >
-            Transferir
-          </Button>
-        )}
-        {c.puedeMarcarAtendida && !conversacion.atendida_en && (
-          <Button variant="secondary" onClick={onAtendida} disabled={accionEnCurso !== null}>
-            Marcar atendida
-          </Button>
-        )}
-        {conversacion.atendida_en && <span>Atendida</span>}
-      </Inline>
-      {hayMensajesAnteriores && (
-        <Button variant="outline" onClick={onCargarAnteriores} disabled={cargandoAnteriores}>
-          {cargandoAnteriores ? 'Cargando historial...' : 'Cargar mensajes anteriores'}
-        </Button>
-      )}
-      <MessageList>
-        {mensajes.length ? (
-          mensajes.map((mensaje) => (
-            <MessageBubble
-              key={mensaje.secuencia}
-              own={mensaje.actor_real === sujetoId}
-              author={mensaje.actor_real === sujetoId ? 'Tú' : mensaje.alias_mostrado}
-              time={new Date(mensaje.creado_en).toLocaleTimeString()}
-            >
-              {mensaje.cuerpo}
-            </MessageBubble>
-          ))
-        ) : (
-          <EmptyState size="sm" title="No hay mensajes todavía." />
-        )}
-      </MessageList>
+      </div>
+      <ListaMensajes
+        conversacionId={conversacion.id}
+        mensajes={mensajes}
+        sujetoId={sujetoId}
+        hayMensajesAnteriores={hayMensajesAnteriores}
+        cargandoAnteriores={cargandoAnteriores}
+        onCargarAnteriores={onCargarAnteriores}
+      />
       {!soloLectura && (
-        <MessageComposer
-          value={borrador}
-          onChange={setBorrador}
-          onSend={() => onEnviar(borrador)}
-          disabled={!reclamante || !c.puedeResponder || enviando}
+        <Compositor
+          borrador={borrador}
+          setBorrador={setBorrador}
+          onEnviar={onEnviar}
+          deshabilitado={!reclamante || !c.puedeResponder || enviando}
           placeholder={c.razonCompositor ? 'No puedes responder todavía' : 'Escribe una respuesta'}
         />
+      )}
+      {soloLectura && (
+        <p className={estilos.notaSoloLectura}>
+          Solo lectura: tu rol consulta la conversación, no la atiende.
+        </p>
       )}
       {transferir && onTransferir && (
         <DialogoTransferir
@@ -194,6 +171,6 @@ export function PanelConversacion({
           </Button>
         </Inline>
       </Modal>
-    </MessagePanel>
+    </div>
   );
 }

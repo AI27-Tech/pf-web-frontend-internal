@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Alert, Grid, PageHeader, SkeletonText } from '@ai27-tech/ui';
+import { MessageSquare } from 'lucide-react';
+import { Alert, EmptyState } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { ErrorConversacionNoDisponible } from '@/lib/api/conversaciones';
 import { useSession } from '@/context/SessionContext';
@@ -7,8 +8,11 @@ import { puede } from '@/lib/permisos';
 import { useTrabajoBandeja, type OrigenConversaciones } from './useTrabajoBandeja';
 import { useNombresCliente } from './useNombresCliente';
 import { useConversacion } from './useConversacion';
+import { ConversacionesLayout } from './ConversacionesLayout';
 import { ListaTrabajo } from './ListaTrabajo';
 import { PanelConversacion } from './PanelConversacion';
+import { SkeletonConversacion } from './SkeletonsConversaciones';
+import estilos from './conversaciones.module.css';
 
 /**
  * Bandeja de conversaciones del viaje (`ejecutivo`; SUP y COO en solo lectura). La conversación
@@ -17,9 +21,10 @@ import { PanelConversacion } from './PanelConversacion';
 export function BandejaConversaciones() {
   const navigate = useNavigate();
   const search = useSearch({ from: '/_private/conversaciones' });
+  // Cadena vacía = cerrar la conversación abierta (botón "Volver" en pantallas angostas).
   const seleccionar = (next: string) =>
     void (navigate as unknown as (options: { search: Record<string, string> }) => Promise<void>)({
-      search: { conversacion: next },
+      search: next ? { conversacion: next } : {},
     });
   return (
     <BandejaConversacionesBase
@@ -34,8 +39,9 @@ interface BandejaConversacionesBaseProps {
   /** De dónde sale el trabajo: el viaje (`ejecutivo`) o la solicitud (`cotizacion`). */
   readonly origen: OrigenConversaciones;
   readonly conversacionId: string | undefined;
+  /** Abre la conversación `id`; cadena vacía la cierra y regresa a la lista. */
   readonly onSeleccionar: (id: string) => void;
-  /** Oculta el `PageHeader` propio cuando la página ya pone su encabezado (solicitudes). */
+  /** La página ya pone su encabezado encima (solicitudes): el layout descuenta su alto. */
   readonly sinEncabezado?: boolean;
 }
 
@@ -43,6 +49,9 @@ interface BandejaConversacionesBaseProps {
  * Bandeja y panel de conversación, sin saber de rutas. Lo usan el viaje (`/conversaciones`) y la
  * solicitud (`/solicitudes?vista=conversaciones`): el reclamo, la respuesta y la lectura son el
  * mismo mecanismo (DEC-148 #31). Qué rol opera lo decide la capacidad de cada origen.
+ *
+ * Pantalla dedicada de dos paneles (`ConversacionesLayout`): la lista en la parte media y la
+ * conversación elegida en una columna a la derecha. En pantallas angostas se muestra un panel a la vez.
  */
 export function BandejaConversacionesBase({
   origen,
@@ -60,19 +69,25 @@ export function BandejaConversacionesBase({
   // viaje sería el `sub` del destinatario, que el panel no conoce (DT-28).
   const puedeTransferir = origen === 'solicitud' && puede(usuario?.rol, 'solicitud.transferir');
   const panelVisible = Boolean(detalle.conversacion && !detalle.cargando);
+  // Con encabezado de página encima (solicitudes), la lista solo se titula 'Conversaciones'.
+  const titulo = sinEncabezado
+    ? 'Conversaciones'
+    : origen === 'solicitud'
+      ? 'Conversaciones de solicitudes'
+      : 'Bandeja de conversaciones';
+  const idUsuario = usuario?.id ?? '';
   return (
-    <Grid gap={4} style={{ gridTemplateColumns: 'minmax(18rem, 32rem) minmax(0, 1fr)' }}>
-      <section>
-        {!sinEncabezado && (
-          <PageHeader
-            title={
-              origen === 'solicitud' ? 'Conversaciones de solicitudes' : 'Bandeja de conversaciones'
-            }
-          />
-        )}
+    <ConversacionesLayout
+      titulo={titulo}
+      total={bandeja.cargando ? undefined : bandeja.items.length}
+      hayMas={Boolean(bandeja.cursor)}
+      abierta={Boolean(id)}
+      bajoEncabezado={sinEncabezado}
+      onVolver={() => seleccionar('')}
+      lista={
         <ListaTrabajo
           items={bandeja.items}
-          sujetoId={usuario?.id ?? ''}
+          sujetoId={idUsuario}
           nombres={nombres}
           {...(id ? { seleccionada: id } : {})}
           onSelect={seleccionar}
@@ -86,13 +101,14 @@ export function BandejaConversacionesBase({
           desactualizada={bandeja.desactualizada && !panelVisible}
           actualizadoEn={bandeja.actualizadoEn}
         />
-      </section>
-      <section>
-        {panelVisible && detalle.conversacion ? (
+      }
+      detalle={
+        panelVisible && detalle.conversacion ? (
           <PanelConversacion
             conversacion={detalle.conversacion}
+            nombreCliente={nombres[detalle.conversacion.cliente_id]}
             mensajes={detalle.mensajes}
-            sujetoId={usuario?.id ?? ''}
+            sujetoId={idUsuario}
             soloLectura={!puede(usuario?.rol, capacidadOperar)}
             borrador={detalle.borrador}
             setBorrador={detalle.setBorrador}
@@ -110,27 +126,30 @@ export function BandejaConversacionesBase({
             onAtendida={() => void detalle.atendida()}
             {...(puedeTransferir ? { onTransferir: detalle.transferir } : {})}
           />
-        ) : (
-          <div>
-            {detalle.error ? (
-              detalle.error instanceof ErrorConversacionNoDisponible ? (
-                <Alert variant="danger">{detalle.error.message}</Alert>
-              ) : (
-                <BloqueError
-                  mensaje={detalle.error.message}
-                  onReintentar={() => void detalle.recargar()}
-                />
-              )
-            ) : id ? (
-              <div role="status" aria-label="Cargando conversación">
-                <SkeletonText lines={4} />
-              </div>
+        ) : detalle.error ? (
+          <div className={estilos.detalleVacio}>
+            {detalle.error instanceof ErrorConversacionNoDisponible ? (
+              <Alert variant="danger">{detalle.error.message}</Alert>
             ) : (
-              <p>Selecciona una conversación para leerla.</p>
+              <BloqueError
+                mensaje={detalle.error.message}
+                onReintentar={() => void detalle.recargar()}
+              />
             )}
           </div>
-        )}
-      </section>
-    </Grid>
+        ) : id ? (
+          // Carga: el skeleton llena el panel con la forma de la conversación.
+          <SkeletonConversacion />
+        ) : (
+          <div className={estilos.detalleVacio}>
+            <EmptyState
+              size="sm"
+              icon={<MessageSquare />}
+              title="Selecciona una conversación para leerla."
+            />
+          </div>
+        )
+      }
+    />
   );
 }
