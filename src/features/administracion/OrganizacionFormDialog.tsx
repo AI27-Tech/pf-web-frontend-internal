@@ -1,5 +1,6 @@
 import { useReducer, useRef, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Modal } from '@ai27-tech/ui';
+import { Ban } from 'lucide-react';
+import { Alert, Button, Divider, FormField, Input, Modal, Stack } from '@ai27-tech/ui';
 
 import { useAdministracionPort } from '@/context/AdministracionContext';
 import { useSession } from '@/context/SessionContext';
@@ -19,6 +20,8 @@ interface OrganizacionFormDialogProps {
   readonly organizacion?: Organizacion;
   readonly envio: EnvioUnico;
   readonly onGuardada: (mensaje: string) => void;
+  /** Solo al editar una organización activa: ofrece desactivarla desde aquí. */
+  readonly onDesactivar?: () => void;
 }
 
 /**
@@ -33,6 +36,7 @@ export function OrganizacionFormDialog({
   organizacion,
   envio,
   onGuardada,
+  onDesactivar,
 }: OrganizacionFormDialogProps) {
   const port = useAdministracionPort();
   const { sesion } = useSession();
@@ -177,6 +181,26 @@ export function OrganizacionFormDialog({
             </p>
           )}
           {errorGeneral && <Alert variant="danger">{errorGeneral}</Alert>}
+          {organizacion?.activa && onDesactivar && (
+            <>
+              <Divider />
+              <Stack gap={2}>
+                <p className="text-sm">{TEXTOS.organizacionDesactivarAviso}</p>
+                <div>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    startIcon={<Ban size={16} aria-hidden="true" />}
+                    disabled={pendiente}
+                    onClick={onDesactivar}
+                  >
+                    {TEXTOS.desactivarOrganizacionTitulo}
+                  </Button>
+                </div>
+              </Stack>
+            </>
+          )}
         </div>
       </form>
     </Modal>

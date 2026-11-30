@@ -13,7 +13,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { setupServer } from 'msw/node';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { AdministracionProvider } from '@/context/AdministracionContext';
 import { ApiError } from '@/lib/api/errors';
@@ -69,13 +69,39 @@ function Montaje({
 
 const puertoHttp = crearAdministracionHttp();
 
+/**
+ * SeccionOrganizaciones abre el alta desde el botón del encabezado de la pantalla, que vive en
+ * Administracion. Este botón hace de ese encabezado y guarda el mismo estado que AdministracionAutorizada.
+ */
+function OrganizacionesConAlta({
+  envio,
+  onAviso,
+}: {
+  readonly envio: EnvioUnico;
+  readonly onAviso: (texto: string, tipo: 'exito' | 'error') => void;
+}) {
+  const [crear, setCrear] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setCrear(true)}>
+        {TEXTOS.nuevaOrganizacion}
+      </button>
+      <SeccionOrganizaciones
+        envio={envio}
+        onAviso={onAviso}
+        crearAbierto={crear}
+        onCrear={() => setCrear(true)}
+        onCerrarCrear={() => setCrear(false)}
+      />
+    </>
+  );
+}
+
 describe('E8-T19 · 9.2 PanelUsuario', () => {
   it('muestra el detalle del usuario con su rol y su estado', async () => {
     render(
       <Montaje puerto={puertoHttp}>
-        {(envio) => (
-          <PanelUsuario usuarioId="SUJ-002" envio={envio} onVolver={() => {}} onAviso={() => {}} />
-        )}
+        {(envio) => <PanelUsuario usuarioId="SUJ-002" envio={envio} onAviso={() => {}} />}
       </Montaje>,
     );
 
@@ -87,9 +113,7 @@ describe('E8-T19 · 9.2 PanelUsuario', () => {
   it('un usuario anterior a tracer.40 se muestra con texto de respaldo, sin error', async () => {
     render(
       <Montaje puerto={puertoHttp}>
-        {(envio) => (
-          <PanelUsuario usuarioId="SUJ-005" envio={envio} onVolver={() => {}} onAviso={() => {}} />
-        )}
+        {(envio) => <PanelUsuario usuarioId="SUJ-005" envio={envio} onAviso={() => {}} />}
       </Montaje>,
     );
 
@@ -101,9 +125,7 @@ describe('E8-T19 · 9.2 PanelUsuario', () => {
   it('un 404 dice que el usuario no está disponible y no muestra datos de otro', async () => {
     render(
       <Montaje puerto={puertoHttp}>
-        {(envio) => (
-          <PanelUsuario usuarioId="SUJ-999" envio={envio} onVolver={() => {}} onAviso={() => {}} />
-        )}
+        {(envio) => <PanelUsuario usuarioId="SUJ-999" envio={envio} onAviso={() => {}} />}
       </Montaje>,
     );
 
@@ -135,9 +157,7 @@ describe('E8-T19 · 17.6 DoD 2: el servidor rechaza con 403 un cambio sobre el p
 
     render(
       <Montaje puerto={puerto}>
-        {(envio) => (
-          <PanelUsuario usuarioId="usr-1" envio={envio} onVolver={() => {}} onAviso={onAviso} />
-        )}
+        {(envio) => <PanelUsuario usuarioId="usr-1" envio={envio} onAviso={onAviso} />}
       </Montaje>,
     );
 
@@ -218,25 +238,77 @@ describe('E8-T19 · 13.1 AlcanceEditor', () => {
 });
 
 describe('E8-T19 · 14.1 SeccionOrganizaciones', () => {
-  it('lista las organizaciones y una desactivada no ofrece reactivar ni desactivar', async () => {
+  it('lista las organizaciones; editar una activa ofrece desactivar y una desactivada no', async () => {
+    const user = userEvent.setup();
     render(
       <Montaje puerto={puertoHttp}>
-        {(envio) => <SeccionOrganizaciones envio={envio} onAviso={() => {}} />}
+        {(envio) => <OrganizacionesConAlta envio={envio} onAviso={() => {}} />}
       </Montaje>,
     );
-
     expect(await screen.findByText('Transportes Norte')).toBeTruthy();
-    const filaVieja = screen.getByText('Carga Vieja').closest('tr') as HTMLElement;
-    expect(within(filaVieja).queryByRole('button', { name: TEXTOS.desactivar })).toBeNull();
-    expect(within(filaVieja).queryByRole('button', { name: /reactivar/i })).toBeNull();
-  });
+    // Ninguna fila tiene botón de desactivar: se hace desde la edición.
+    expect(screen.queryByRole('button', { name: /desactivar/i })).toBeNull();
 
+    await user.click(screen.getByRole('button', { name: 'Editar Transportes Norte' }));
+    const activa = await screen.findByRole('dialog');
+    expect(
+      within(activa).getByRole('button', { name: TEXTOS.desactivarOrganizacionTitulo }),
+    ).toBeTruthy();
+    await user.click(within(activa).getByRole('button', { name: TEXTOS.cancelar }));
+
+    await user.click(screen.getByRole('button', { name: 'Editar Carga Vieja' }));
+    const inactiva = await screen.findByRole('dialog');
+    expect(
+      within(inactiva).queryByRole('button', { name: TEXTOS.desactivarOrganizacionTitulo }),
+    ).toBeNull();
+    expect(within(inactiva).queryByRole('button', { name: /reactivar/i })).toBeNull();
+  });
+  it('editar es un enlace con el nombre de la organización', async () => {
+    render(
+      <Montaje puerto={puertoHttp}>
+        {(envio) => <OrganizacionesConAlta envio={envio} onAviso={() => {}} />}
+      </Montaje>,
+    );
+    await screen.findByText('Transportes Norte');
+    const fila = screen.getByText('Transportes Norte').closest('tr') as HTMLElement;
+    const editar = within(fila).getByRole('button', { name: 'Editar Transportes Norte' });
+    expect(editar).toHaveTextContent('Editar');
+  });
+  it('desactivar desde la edición cierra el formulario y abre la confirmación', async () => {
+    const user = userEvent.setup();
+    render(
+      <Montaje puerto={puertoHttp}>
+        {(envio) => <OrganizacionesConAlta envio={envio} onAviso={() => {}} />}
+      </Montaje>,
+    );
+    await screen.findByText('Transportes Norte');
+    await user.click(screen.getByRole('button', { name: 'Editar Transportes Norte' }));
+    const edicion = await screen.findByRole('dialog');
+    await user.click(
+      within(edicion).getByRole('button', { name: TEXTOS.desactivarOrganizacionTitulo }),
+    );
+    const confirmacion = await screen.findByRole('dialog');
+    expect(within(confirmacion).getByText(TEXTOS.organizacionDesactivarAviso)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Nombre/)).toBeNull();
+  });
+  it('la búsqueda de la barra de filtros reduce la lista', async () => {
+    const user = userEvent.setup();
+    render(
+      <Montaje puerto={puertoHttp}>
+        {(envio) => <OrganizacionesConAlta envio={envio} onAviso={() => {}} />}
+      </Montaje>,
+    );
+    await screen.findByText('Transportes Norte');
+    await user.type(screen.getByPlaceholderText(TEXTOS.buscarOrganizacion), 'vieja');
+    expect(screen.queryByText('Transportes Norte')).toBeNull();
+    expect(screen.getByText('Carga Vieja')).toBeTruthy();
+  });
   it('al crear una organización la lista se vuelve a leer y la muestra', async () => {
     const onAviso = vi.fn();
     const user = userEvent.setup();
     render(
       <Montaje puerto={puertoHttp}>
-        {(envio) => <SeccionOrganizaciones envio={envio} onAviso={onAviso} />}
+        {(envio) => <OrganizacionesConAlta envio={envio} onAviso={onAviso} />}
       </Montaje>,
     );
     await screen.findByText('Transportes Norte');

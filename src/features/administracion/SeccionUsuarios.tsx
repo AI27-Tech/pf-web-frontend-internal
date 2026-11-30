@@ -1,5 +1,17 @@
 import { useDeferredValue, useReducer, useState } from 'react';
-import { Alert, Badge, Button, FilterTable, Section, type Column } from '@ai27-tech/ui';
+import { SearchX, Users } from 'lucide-react';
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  FilterBar,
+  Pagination,
+  Section,
+  Stack,
+  Table,
+  type Column,
+} from '@ai27-tech/ui';
 import type { Rol } from '@ai27-tech/contracts/roles';
 
 import { BloqueError } from '@/components/feedback/BloqueError';
@@ -11,6 +23,13 @@ import { etiquetaIdentificador, etiquetaUsuario } from './etiquetas';
 import { ETIQUETAS_ROL, TEXTOS_ADMINISTRACION as TEXTOS } from './mensajes';
 import { cursorDePagina, PAGINACION_INICIAL, reducirPaginacion } from './paginacionCursor';
 import { useUsuarios } from './consultasAdministracion';
+
+/**
+ * La `Pagination` de la librería deriva las páginas de `pageSize` y `total`. El `bff` pagina por
+ * cursor y no da el total: este tamaño es un espejo que solo sirve para posicionar el control. La
+ * verdad de "hay más" la da `cursorSiguiente`. Si el `bff` publica su tamaño de página, leerlo de ahí.
+ */
+const TAMANO_PAGINA = 10;
 
 interface SeccionUsuariosProps {
   readonly onAbrirUsuario: (id: string) => void;
@@ -73,7 +92,24 @@ export function SeccionUsuarios({ onAbrirUsuario, onNuevoUsuario }: SeccionUsuar
     (datos) => datos.items.length === 0,
   );
   const aviso = avisoDeEstado(estado.estado);
+  const hayFiltros = textoAplazado.trim() !== '' || rol !== '';
   const reiniciar = () => despachar({ tipo: 'reiniciar' });
+  const pagina = paginacion.pagina + 1;
+  const cursorSiguiente = consulta.data?.cursorSiguiente ?? null;
+  const enPagina = consulta.data?.items.length ?? 0;
+  // Con página siguiente, el total fuerza al control a ofrecerla; sin ella, la actual es la última.
+  const total = cursorSiguiente
+    ? pagina * TAMANO_PAGINA + 1
+    : consulta.data
+      ? (pagina - 1) * TAMANO_PAGINA + enPagina
+      : pagina * TAMANO_PAGINA; // mientras carga la página, el control no cambia de forma
+  const irAPagina = (destino: number) => {
+    if (destino === pagina + 1) {
+      if (cursorSiguiente) despachar({ tipo: 'siguiente', cursorSiguiente });
+    } else {
+      despachar({ tipo: 'ir', pagina: destino - 1 });
+    }
+  };
 
   return (
     <Section
@@ -82,13 +118,8 @@ export function SeccionUsuarios({ onAbrirUsuario, onNuevoUsuario }: SeccionUsuar
           {TEXTOS.usuariosTitulo}
         </span>
       }
-      actions={
-        <Button variant="primary" onClick={onNuevoUsuario}>
-          {TEXTOS.nuevoUsuario}
-        </Button>
-      }
     >
-      <div className="flex flex-col gap-3">
+      <Stack gap={3}>
         {aviso && estado.estado === 'error' && (
           <BloqueError mensaje={aviso.texto} onReintentar={() => void consulta.refetch()} />
         )}
@@ -96,15 +127,8 @@ export function SeccionUsuarios({ onAbrirUsuario, onNuevoUsuario }: SeccionUsuar
           <Alert variant={aviso.alerta ? 'danger' : 'info'}>{aviso.texto}</Alert>
         )}
 
-        <FilterTable<UsuarioResumen>
-          columns={COLUMNAS}
-          data={[...(consulta.data?.items ?? [])]}
-          rowKey={(fila) => fila.id}
-          onRowClick={(fila) => onAbrirUsuario(fila.id)}
-          loading={estado.estado === 'cargando'}
-          emptyState={TEXTOS.vacio}
-          hideCount
-          search={texto}
+        <FilterBar
+          searchValue={texto}
           onSearchChange={(valor) => {
             setTexto(valor);
             reiniciar();
@@ -131,31 +155,51 @@ export function SeccionUsuarios({ onAbrirUsuario, onNuevoUsuario }: SeccionUsuar
             setRol('');
             reiniciar();
           }}
-          aria-label={TEXTOS.usuariosTitulo}
+          showClear={hayFiltros}
         />
 
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={paginacion.pagina === 0}
-            onClick={() => despachar({ tipo: 'anterior' })}
-          >
-            {TEXTOS.anterior}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!consulta.data?.cursorSiguiente}
-            onClick={() => {
-              const siguiente = consulta.data?.cursorSiguiente;
-              if (siguiente) despachar({ tipo: 'siguiente', cursorSiguiente: siguiente });
-            }}
-          >
-            {TEXTOS.siguiente}
-          </Button>
-        </div>
-      </div>
+        <Table<UsuarioResumen>
+          columns={COLUMNAS}
+          data={[...(consulta.data?.items ?? [])]}
+          rowKey={(fila) => fila.id}
+          onRowClick={(fila) => onAbrirUsuario(fila.id)}
+          loading={estado.estado === 'cargando'}
+          emptyState={
+            estado.estado !== 'vacio' ? (
+              <></>
+            ) : hayFiltros ? (
+              <EmptyState
+                size="sm"
+                icon={<SearchX aria-hidden />}
+                title={TEXTOS.sinResultadosTitulo}
+                description={TEXTOS.sinResultadosDescripcion}
+              />
+            ) : (
+              <EmptyState
+                size="sm"
+                icon={<Users aria-hidden />}
+                title={TEXTOS.usuariosVaciosTitulo}
+                description={TEXTOS.usuariosVaciosDescripcion}
+                action={
+                  <Button variant="primary" onClick={onNuevoUsuario}>
+                    {TEXTOS.nuevoUsuario}
+                  </Button>
+                }
+              />
+            )
+          }
+          aria-label={TEXTOS.usuariosTitulo}
+        />
+        {(pagina > 1 || cursorSiguiente) && (
+          <Pagination
+            page={pagina}
+            pageSize={TAMANO_PAGINA}
+            total={total}
+            showInfo={false}
+            onPageChange={irAPagina}
+          />
+        )}
+      </Stack>
     </Section>
   );
 }

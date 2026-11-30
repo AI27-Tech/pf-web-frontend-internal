@@ -1,7 +1,20 @@
 import { useReducer, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, FormSection, Input, Modal, Radio } from '@ai27-tech/ui';
+import {
+  Alert,
+  Button,
+  Form,
+  FormField,
+  FormRow,
+  Input,
+  Modal,
+  Radio,
+  Select,
+  Stack,
+} from '@ai27-tech/ui';
 import { Rol } from '@ai27-tech/contracts/roles';
 
+import { BloqueError } from '@/components/feedback/BloqueError';
+import { GrupoRadios } from '@/components/formularios/GrupoRadios';
 import { useAdministracionPort } from '@/context/AdministracionContext';
 import { useSession } from '@/context/SessionContext';
 import { OPCIONES_ROL } from '@/lib/contracts/administracion';
@@ -60,6 +73,7 @@ export function AltaUsuarioDialog({ abierto, onCerrar, envio, onAlta }: AltaUsua
   const pendiente = estaPendienteFormulario(estado);
   const clave = claveEnvio('altaUsuario', 'nuevo');
   const ofrecibles = organizacionesOfrecibles(organizaciones.data ?? []);
+  const cargandoOrganizaciones = organizaciones.isLoading;
 
   const elegirRol = (nuevo: Rol) => {
     setRol(nuevo);
@@ -136,77 +150,92 @@ export function AltaUsuarioDialog({ abierto, onCerrar, envio, onAlta }: AltaUsua
         </>
       }
     >
-      <form id="alta-usuario-form" onSubmit={(evento) => void crear(evento)} noValidate>
-        <div className="flex flex-col gap-3">
-          <FormField
-            label={TEXTOS.altaNombre}
-            htmlFor="alta-nombre"
-            required
-            error={errores.nombre}
-          >
-            <Input
-              id="alta-nombre"
-              value={nombre}
-              onChange={(evento) => setNombre(evento.target.value)}
-              state={errores.nombre ? 'error' : undefined}
-              disabled={pendiente}
-            />
-          </FormField>
-
-          <FormField
-            label={TEXTOS.altaIdentificador}
-            htmlFor="alta-identificador"
-            required
-            error={errores.identificadorUsuario}
-          >
-            <Input
-              id="alta-identificador"
-              value={identificadorUsuario}
-              onChange={(evento) => setIdentificadorUsuario(evento.target.value)}
-              state={errores.identificadorUsuario ? 'error' : undefined}
-              disabled={pendiente}
-              autoComplete="off"
-            />
-          </FormField>
-
-          <FormSection title={TEXTOS.altaRol}>
-            {OPCIONES_ROL.map((opcion) => (
-              <Radio
-                key={opcion}
-                name="alta-rol"
-                value={opcion}
-                checked={rol === opcion}
+      <Form id="alta-usuario-form" onSubmit={(evento) => void crear(evento)} noValidate>
+        <Stack gap={3}>
+          <FormRow columns={2}>
+            <FormField
+              label={TEXTOS.altaNombre}
+              htmlFor="alta-nombre"
+              required
+              error={errores.nombre}
+            >
+              <Input
+                id="alta-nombre"
+                value={nombre}
+                onChange={(evento) => setNombre(evento.target.value)}
+                state={errores.nombre ? 'error' : undefined}
                 disabled={pendiente}
-                onChange={() => elegirRol(opcion)}
-                label={ETIQUETAS_ROL[opcion]}
               />
+            </FormField>
+            <FormField
+              label={TEXTOS.altaIdentificador}
+              htmlFor="alta-identificador"
+              required
+              error={errores.identificadorUsuario}
+            >
+              <Input
+                id="alta-identificador"
+                value={identificadorUsuario}
+                onChange={(evento) => setIdentificadorUsuario(evento.target.value)}
+                state={errores.identificadorUsuario ? 'error' : undefined}
+                disabled={pendiente}
+                autoComplete="off"
+              />
+            </FormField>
+          </FormRow>
+          <FormField label={TEXTOS.altaRol} required error={errores.rol}>
+            <GrupoRadios etiqueta={TEXTOS.altaRol}>
+              {OPCIONES_ROL.map((opcion) => (
+                <Radio
+                  key={opcion}
+                  name="alta-rol"
+                  value={opcion}
+                  label={ETIQUETAS_ROL[opcion]}
+                  checked={rol === opcion}
+                  disabled={pendiente}
+                  invalid={Boolean(errores.rol)}
+                  onChange={() => elegirRol(opcion)}
+                />
+              ))}
+            </GrupoRadios>
+          </FormField>
+          {rol === Rol.Cliente &&
+            (organizaciones.isError ? (
+              <BloqueError
+                mensaje={TEXTOS.organizacionesNoCargadas}
+                onReintentar={() => void organizaciones.refetch()}
+              />
+            ) : !cargandoOrganizaciones && ofrecibles.length === 0 ? (
+              <Alert variant="info">{TEXTOS.sinOrganizaciones}</Alert>
+            ) : (
+              <FormField
+                label={TEXTOS.altaOrganizacion}
+                htmlFor="alta-organizacion"
+                required
+                error={errores.organizacionId}
+              >
+                <Select
+                  id="alta-organizacion"
+                  variant="searchable"
+                  options={ofrecibles.map((organizacion) => ({
+                    value: organizacion.id,
+                    label: organizacion.nombre,
+                  }))}
+                  placeholder={
+                    cargandoOrganizaciones
+                      ? TEXTOS.altaOrganizacionCargando
+                      : TEXTOS.altaOrganizacionPlaceholder
+                  }
+                  value={organizacionId ?? ''}
+                  onChange={(valor) => setOrganizacionId(String(valor))}
+                  state={errores.organizacionId ? 'error' : undefined}
+                  disabled={pendiente || cargandoOrganizaciones}
+                />
+              </FormField>
             ))}
-          </FormSection>
-
-          {rol === Rol.Cliente && (
-            <FormSection title={TEXTOS.altaOrganizacion}>
-              {ofrecibles.length === 0 ? (
-                <Alert variant="info">{TEXTOS.sinOrganizaciones}</Alert>
-              ) : (
-                ofrecibles.map((organizacion) => (
-                  <Radio
-                    key={organizacion.id}
-                    name="alta-organizacion"
-                    value={organizacion.id}
-                    checked={organizacionId === organizacion.id}
-                    disabled={pendiente}
-                    onChange={() => setOrganizacionId(organizacion.id)}
-                    label={organizacion.nombre}
-                  />
-                ))
-              )}
-              {errores.organizacionId && <p role="alert">{errores.organizacionId}</p>}
-            </FormSection>
-          )}
-
           {errorGeneral && <Alert variant="danger">{errorGeneral}</Alert>}
-        </div>
-      </form>
+        </Stack>
+      </Form>
     </Modal>
   );
 }

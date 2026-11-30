@@ -73,7 +73,7 @@ La pantalla de conversaciones es una página dedicada y el equipo indicó **no u
 
 ## 8. Grupo de radios con ayuda y error (UI)
 
-- **Dónde:** `GrupoRadios` dentro de `VehiculoForm.tsx` (sin CSS propio).
+- **Dónde:** `GrupoRadios` dentro de `VehiculoForm.tsx` (sin CSS propio) y `src/components/formularios/GrupoRadios.tsx` (en rejilla, para el rol en el alta de usuario de Administración).
 - **Qué hace:** un `Inline` con `role="radiogroup"` que se mete en `FormField` y recibe lo que el campo inyecta: `id` y `aria-describedby` se usan, `invalid` se descarta porque un `div` no lo admite. Sin este componente, `FormField` pasa `invalid` al `Inline` y React avisa de un atributo no booleano.
 - **Qué falta en la librería:** no hay `RadioGroup`. `FormField` solo está pensado para un control de entrada.
 - **Propuesta:** `RadioGroup` que se integre con `FormField` (etiqueta, ayuda, error, `aria-describedby`).
@@ -86,6 +86,8 @@ Se reportan porque obligaron a rodeos en el portal.
 - **A. `FilterTable.toolbarActions` no se muestra.** Se probó con `filterLayout="toolbar"` y con el diseño `panel`: el nodo recibido no aparece en ninguno. Por eso el botón de alta de Catálogos va en el encabezado de la página (`PageHeader actions`), no en la barra de la tabla.
 - **B. `Pagination` rotula en inglés.** El texto de información ("1–10 of 12") y el nombre accesible del botón siguiente ("Next page") salen en inglés, contra la regla de textos en español. `Pagination` no tiene prop `labels`. Se oculta la información (`showInfo={false}`) y la prueba acepta ambos idiomas.
 - **C. `Button` con icono como hijo.** El icono y el texto se apilan en vertical. Se resolvió con `startIcon`; solo se anota por si otros portales lo hacen igual.
+
+- **D. `Select` dentro de `Modal` se corta.** La lista de opciones se pinta dentro del cuerpo del modal (sin portal) y el cuerpo tiene `overflow-y: auto`: con una lista larga hay que desplazarse para ver todas las opciones. Se vio en el alta de usuario de Administración (9 roles). Por eso el rol va en `GrupoRadios`. La organización sigue en `Select variant="searchable"`: al escribir la lista se acorta, pero puede mostrar el mismo desplazamiento. Propuesta: que la lista de `Select` use portal o se reubique según el espacio disponible, como `Popover`.
 
 ## Catálogos: qué se resolvió sin CSS propio
 

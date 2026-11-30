@@ -12,6 +12,8 @@ import type { Rol } from '@ai27-tech/contracts/roles';
 export const TEXTOS_ADMINISTRACION = {
   accesoNoAutorizado:
     'No tiene acceso a la administración. Esta sección es solo para el rol administrador.',
+  seccionNoPublicadaTitulo: 'Sección no disponible',
+  administracionDescripcion: 'Gestiona usuarios, roles, alcance de monitoreo y organizaciones.',
   seccionNoPublicada: 'Esta sección aún no está disponible: el servicio no publica esta capacidad.',
 
   // Afordancias (afordancias.ts)
@@ -24,7 +26,10 @@ export const TEXTOS_ADMINISTRACION = {
 
   // Consultas (estadoConsulta / RegionConsulta)
   cargando: 'Cargando…',
-  vacio: 'No hay resultados.',
+  sinResultadosTitulo: 'Sin resultados',
+  sinResultadosDescripcion: 'Prueba con otra búsqueda o quita los filtros.',
+  usuariosVaciosTitulo: 'Aún no hay usuarios',
+  usuariosVaciosDescripcion: 'Crea el primer usuario para empezar.',
   errorConsulta: 'No se pudo cargar la información.',
   reintentar: 'Reintentar',
   sinAccesoConsulta: 'No tiene acceso a esta información.',
@@ -104,9 +109,9 @@ export const TEXTOS_ADMINISTRACION = {
   columnaAcciones: 'Acciones',
   sinRol: 'Sin rol',
   sinDato: 'Sin dato',
-  anterior: 'Anterior',
-  siguiente: 'Siguiente',
-  volverUsuarios: 'Volver a usuarios',
+  buscarOrganizacion: 'Buscar por nombre, correo o teléfono',
+  todosLosEstados: 'Todos los estados',
+  detalleUsuario: 'Detalle del usuario',
   cargandoUsuario: 'Cargando usuario…',
   alcanceTitulo: 'Alcance de monitoreo',
   alcanceVacio: 'Sin alcance asignado.',
@@ -127,7 +132,8 @@ export const TEXTOS_ADMINISTRACION = {
   alcanceTipoSupervisores: 'Supervisores',
   organizacionesTitulo: 'Organizaciones',
   nuevaOrganizacion: 'Nueva organización',
-  organizacionesVacias: 'Aún no hay organizaciones. Crea la primera.',
+  organizacionesVaciasTitulo: 'Aún no hay organizaciones',
+  organizacionesVaciasDescripcion: 'Crea la primera para poder dar de alta usuarios cliente.',
   editar: 'Editar',
   desactivar: 'Desactivar',
   organizacionConsultando: 'Consultando cuántos usuarios se afectan…',
@@ -143,6 +149,9 @@ export const TEXTOS_ADMINISTRACION = {
   altaIdentificador: 'Identificador de usuario',
   altaRol: 'Rol',
   altaOrganizacion: 'Organización del cliente',
+  altaOrganizacionPlaceholder: 'Seleccione una organización',
+  altaOrganizacionCargando: 'Cargando organizaciones…',
+  organizacionesNoCargadas: 'No se pudieron cargar las organizaciones.',
   sinOrganizaciones: 'No hay organizaciones activas. Crea una antes de dar de alta un cliente.',
   altaCrear: 'Crear usuario',
   activo: 'Activo',

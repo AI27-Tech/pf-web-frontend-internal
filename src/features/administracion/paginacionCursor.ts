@@ -16,6 +16,8 @@ export interface EstadoPaginacion {
 export type AccionPaginacion =
   | { readonly tipo: 'siguiente'; readonly cursorSiguiente: string }
   | { readonly tipo: 'anterior' }
+  /** Salta a una página ya visitada (su cursor está guardado). Fuera de ese rango no hace nada. */
+  | { readonly tipo: 'ir'; readonly pagina: number }
   | { readonly tipo: 'reiniciar' };
 
 export const PAGINACION_INICIAL: EstadoPaginacion = { pagina: 0, cursores: [undefined] };
@@ -32,6 +34,10 @@ export function reducirPaginacion(
       };
     case 'anterior':
       return estado.pagina === 0 ? estado : { ...estado, pagina: estado.pagina - 1 };
+    case 'ir':
+      return accion.pagina >= 0 && accion.pagina < estado.cursores.length
+        ? { ...estado, pagina: accion.pagina }
+        : estado;
     case 'reiniciar':
       return PAGINACION_INICIAL;
   }
