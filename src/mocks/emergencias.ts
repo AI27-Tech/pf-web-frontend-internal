@@ -20,7 +20,7 @@ import {
   reemplazarAlmacen,
   type RegistroViaje,
 } from './almacen-viajes';
-import { denegarAccesoViaje, viajeEnAlcance, viajeNoEncontrado } from './alcance';
+import { denegarAccesoViaje, solicitanteDe, viajeEnAlcance, viajeNoEncontrado } from './alcance';
 import { autorizarMock } from './autorizacion';
 import { CLIENTES_DEMO } from './data';
 import { unidadDelRosterMock } from './roster';
@@ -151,7 +151,8 @@ export const handlersEmergencias = [
     const reclamo = {
       id: `rc-${caso.id}`,
       conversacion_id: caso.id,
-      responsable_id: 'sujeto-reaccion-demo',
+      // El responsable es quien reclama (el sub de su token), para que la interfaz le ofrezca resolver.
+      responsable_id: solicitanteDe(request).sub ?? 'sujeto-reaccion-demo',
       version: caso.version_reclamo + 1,
       abierto_en: new Date().toISOString(),
     };
