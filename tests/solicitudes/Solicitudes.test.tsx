@@ -721,8 +721,8 @@ describe('M14 · conversaciones de solicitud (15.5)', () => {
     );
     expect(screen.getByRole('tab', { name: 'Solicitudes' })).toBeInTheDocument();
     await waitFor(() => expect(peticiones).toContain('GET /api/v1/bandeja/solicitudes'));
-    // Cotización no lista clientes (403): no se pide el catálogo.
-    expect(peticiones.some((p) => p.includes('/clientes'))).toBe(false);
+    // Cualquier rol interno lista clientes (tracer.48, DEC-152 #15): Cotización resuelve los nombres.
+    await waitFor(() => expect(peticiones.some((p) => p.includes('/clientes'))).toBe(true));
     expect(peticiones.some((p) => p.includes('/bandeja/trabajo'))).toBe(false);
   });
 

@@ -20,6 +20,8 @@ import {
   reemplazarAlmacen,
   type RegistroViaje,
 } from './almacen-viajes';
+import { denegarAccesoViaje, viajeEnAlcance, viajeNoEncontrado } from './alcance';
+import { autorizarMock } from './autorizacion';
 import { CLIENTES_DEMO } from './data';
 import { unidadDelRosterMock } from './roster';
 
@@ -108,14 +110,18 @@ function registroDeEmergencia(eid: string): RegistroViaje | undefined {
 }
 
 export const handlersEmergencias = [
-  http.get(path('/panel/emergencias'), () =>
-    HttpResponse.json({
+  http.get(path('/panel/emergencias'), ({ request }) => {
+    const denegado = autorizarMock(request, 'emergencia.bandeja', { permitirSinToken: true });
+    if (denegado) return denegado;
+    return HttpResponse.json({
       items: obtenerAlmacen().casos.filter((c) => c.estado !== 'cerrada'),
       cursor_siguiente: null,
-    }),
-  ),
+    });
+  }),
 
-  http.get(path('/panel/emergencias/:eid'), ({ params }) => {
+  http.get(path('/panel/emergencias/:eid'), ({ params, request }) => {
+    const denegado = autorizarMock(request, 'emergencia.bandeja', { permitirSinToken: true });
+    if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
     const registro = registroDeEmergencia(caso.id);
@@ -124,14 +130,18 @@ export const handlersEmergencias = [
     return HttpResponse.json(detalle);
   }),
 
-  http.get(path('/panel/emergencias/:eid/notas'), ({ params }) =>
-    HttpResponse.json({
+  http.get(path('/panel/emergencias/:eid/notas'), ({ params, request }) => {
+    const denegado = autorizarMock(request, 'emergencia.bandeja', { permitirSinToken: true });
+    if (denegado) return denegado;
+    return HttpResponse.json({
       items: notasPorCaso[String(params.eid)] ?? [],
       cursor_siguiente: null,
-    }),
-  ),
+    });
+  }),
 
   http.post(path('/panel/emergencias/:eid/reclamos'), async ({ params, request }) => {
+    const denegado = autorizarMock(request, 'emergencia.reclamar', { permitirSinToken: true });
+    if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
     const cuerpo = (await request.json()) as { version_esperada: number };
@@ -155,6 +165,8 @@ export const handlersEmergencias = [
   }),
 
   http.delete(path('/panel/emergencias/:eid/reclamos/:rid'), ({ params, request }) => {
+    const denegado = autorizarMock(request, 'emergencia.devolver', { permitirSinToken: true });
+    if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
     const version = Number(new URL(request.url).searchParams.get('version_esperada'));
@@ -166,6 +178,8 @@ export const handlersEmergencias = [
   }),
 
   http.post(path('/panel/emergencias/:eid/resolucion'), async ({ params, request }) => {
+    const denegado = autorizarMock(request, 'emergencia.resolver', { permitirSinToken: true });
+    if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
     const cuerpo = (await request.json()) as { version_esperada: number; nota: string };
@@ -194,8 +208,12 @@ export const handlersEmergencias = [
     return HttpResponse.json(resuelto);
   }),
 
-  http.post(path('/panel/emergencias/:eid/cierre'), ({ params }) => {
+  http.post(path('/panel/emergencias/:eid/cierre'), ({ params, request }) => {
+    const denegado = autorizarMock(request, 'emergencia.cerrar', { permitirSinToken: true });
+    if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
+    const registroDelCaso = registroDeEmergencia(String(params.eid));
+    if (registroDelCaso && !viajeEnAlcance(registroDelCaso, request)) return viajeNoEncontrado();
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
     if (caso.estado !== 'resuelta') {
       return errorContrato(409, 'emergencia_cerrada', 'La emergencia no está resuelta');
@@ -208,11 +226,17 @@ export const handlersEmergencias = [
     return HttpResponse.json({ id: caso.id, estado: 'cerrada' });
   }),
 
-  http.get(path('/panel/viajes/:id/emergencias'), ({ params }) =>
-    HttpResponse.json({ items: obtenerAlmacen().viajes[String(params.id)]?.emergencias ?? [] }),
-  ),
+  http.get(path('/panel/viajes/:id/emergencias'), ({ params, request }) => {
+    const denegado = denegarAccesoViaje(request, String(params.id), 'emergencia.verDeViaje');
+    if (denegado) return denegado;
+    return HttpResponse.json({
+      items: obtenerAlmacen().viajes[String(params.id)]?.emergencias ?? [],
+    });
+  }),
 
   http.post(path('/panel/viajes/:id/emergencias'), async ({ params, request }) => {
+    const denegado = denegarAccesoViaje(request, String(params.id), 'emergencia.activar');
+    if (denegado) return denegado;
     const viajeId = String(params.id);
     const almacen = obtenerAlmacen();
     const registro = almacen.viajes[viajeId];
@@ -245,6 +269,8 @@ export const handlersEmergencias = [
   }),
 
   http.post(path('/panel/viajes/:id/emergencias/:eid/notas'), async ({ params, request }) => {
+    const denegado = denegarAccesoViaje(request, String(params.id), 'emergencia.anotar');
+    if (denegado) return denegado;
     const eid = String(params.eid);
     const emergencia = registroDeEmergencia(eid)?.emergencias.find((e) => e.id === eid);
     if (!emergencia) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');

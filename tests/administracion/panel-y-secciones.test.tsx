@@ -209,9 +209,11 @@ describe('E8-T19 · 13.1 AlcanceEditor', () => {
     expect(await screen.findByText('Lupita Monitorista')).toBeTruthy();
     expect(screen.queryByText(TEXTOS.usuarioSinNombre)).toBeNull();
 
-    const casillas = screen.getAllByRole('checkbox');
-    const casillaFila = casillas.at(-1);
-    if (!casillaFila) throw new Error('No hay casilla de fila');
+    // El directorio compartido tiene más Monitoristas activos: se elige la fila de Lupita,
+    // que es la subordinada de Carlos Supervisor.
+    const filaLupita = screen.getByText('Lupita Monitorista').closest('tr');
+    if (!filaLupita) throw new Error('No hay fila de Lupita');
+    const casillaFila = within(filaLupita).getByRole('checkbox');
     await waitFor(() => expect(casillaFila).toBeChecked());
 
     await user.click(casillaFila);

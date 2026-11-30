@@ -38,7 +38,9 @@ const BASE = {
 
   // M2 y M3: bandeja y alta
   'viaje.crear': [JO],
-  'clientes.listar': [JO],
+  // Listado compartido de clientes activos para el selector de viaje y los nombres de la bandeja:
+  // cualquier rol interno, sin filtrar por alcance (bff tracer.48, DEC-152 #15). No autoriza crear viajes.
+  'clientes.listar': [JO, MON, SUP, COO, EJE, REA, COT],
   'alcance.leerPropio': MONITOREO,
 
   // M4: acciones del detalle
@@ -79,7 +81,11 @@ const BASE = {
 
   // M10: conversaciones del viaje
   'conversacion.leer': [EJE, SUP, COO],
+  // Reclamar, responder y devolver al pool. El administrador lo hace solo con su reclamo propio (DEC-152 #11).
   'conversacion.operar': [EJE],
+  // Marcar atendida y registrar recibos de lectura: el responsable (ejecutivo; cotizacion en solicitudes).
+  // El administrador no (bff tracer.48, DEC-152 #11).
+  'conversacion.atender': [EJE, COT],
 
   // M11: roster y alcance
   'roster.ver': [JO],

@@ -1,5 +1,49 @@
 # CHANGELOG
 
+## 2026:11:30 12:37
+
+**Resumen:** El panel y sus mocks pasan a `@ai27-tech/contracts@0.1.0-tracer.48` (roles por operación, DEC-152). El contrato es la fuente de verdad: donde el mock o la matriz de capacidades decían otra cosa, se corrigen. `tracer.48` solo cambia descripciones; no cambia ninguna forma.
+**Cambios:**
+
+- **Pin del contrato:** `package.json`, `pnpm-workspace.yaml` y `pnpm-lock.yaml` de `tracer.47` a `tracer.48`.
+- **Matriz de capacidades (`lib/permisos`):** `clientes.listar` pasa a cualquier rol interno (listado compartido para el selector y los nombres de la bandeja, DEC-152 #15). Nueva `conversacion.atender` (marcar atendida y registrar recibos): `ejecutivo` y `cotizacion`; el administrador queda como excepción declarada, porque en chats de viaje solo lee, reclama, envía y libera su propio reclamo (DEC-152 #11).
+- **Interfaz de conversaciones:** el administrador ya no ve "Marcar atendida" ni envía recibos de lectura en chats de viaje (en solicitudes sigue registrando recibos). Todos los roles internos resuelven el nombre del cliente en la bandeja, incluidos `ejecutivo`, `supervisor`, `coordinador` y `cotizacion`.
+- **Fecha y hora del servicio:** el formulario rechaza una fecha pasada o igual al momento de guardar, como el contrato (`400`, DEC-152 #14).
+- **Mocks:** `GET /clientes` para todo rol interno; vehículos y custodios los leen Jefe Operativo, Coordinador y Administrador y los escriben Coordinador y Administrador; `obtenerAsignacion` da `403` a `ejecutivo`, `reaccion` y `cotizacion`; `completarFechaHora` da `400` con fecha pasada; el administrador no marca atendida ni registra recibos en chats de viaje.
+- **Mocks, corrección de un exceso mío:** se quita el filtro por cliente de la bandeja de conversaciones del Supervisor y el Coordinador. La bandeja es única y no se acota por cliente ni por tenant (DEC-129, DEC-131).
+- **Pruebas:** se ajustan Catálogos (el Coordinador ya lee y escribe), Solicitudes (Cotización pide `/clientes`) y Fecha y hora (fecha futura). Nuevas: `tests/viajes/FechaHoraFormFutura.test.tsx`, el Administrador en `BandejaConversaciones.test.tsx` y los casos de `tracer.48` en `tests/mocks/alcancePorRol.test.ts`.
+  **Pendiente:**
+- `CONTEXT.md` dice que el monitoreo se acota por `unidad`; el contrato y el código lo acotan por cliente (DEC-149 #18). El glosario está desactualizado (repo de contexto; no se tocó).
+- El contrato no lista roles para `descargarViaje` ni para los reportes; que el Jefe Operativo no los vea sigue saliendo de la matriz de la interfaz.
+  **Archivos modificados:**
+- `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `README.md`, `CHANGELOG.md`
+- `src/lib/permisos/{capacidades,excepciones,permisos.test}.ts`
+- `src/features/conversaciones/{BandejaConversaciones,PanelConversacion}.tsx`, `src/features/conversaciones/useConversacion.ts`, `src/features/viajes/detalle/fechaHoraForm.tsx`
+- `src/mocks/{data,handlers,roster}.ts`
+- `tests/mocks/alcancePorRol.test.ts`, `tests/catalogos/Catalogos.test.tsx`, `tests/solicitudes/Solicitudes.test.tsx`, `tests/viajes/FechaHoraYEta.test.tsx`, `tests/viajes/FechaHoraFormFutura.test.tsx` (nuevo), `tests/conversaciones/BandejaConversaciones.test.tsx`
+
+## 2026:11:30 12:20
+
+**Resumen:** Los mocks pasan a una sola fuente de verdad y cada rol ve solo lo que le corresponde. Antes solo `GET /viajes` filtraba por cliente; el detalle, la ficha, el histórico, el expediente, los reportes, las conversaciones y las emergencias devolvían datos de cualquier cliente a cualquier rol, y el alcance del Monitorista era una lista fija por rol que el Roster no podía cambiar.
+**Cambios:**
+
+- **Directorio único (`src/mocks/directorio.ts`):** personas, jerarquía y "mis clientes" viven en un solo lugar. Administración, Roster y los filtros de alcance leen y escriben el mismo estado. Las ocho cuentas demo existen como usuarios, con el `sub` de su token. Si el Jefe Operativo reasigna un cliente a un Monitorista, ese Monitorista lo ve (o deja de verlo) en Viajes, Dashboard y Reportes. Se elimina la copia de sujetos del roster y los tres handlers duplicados de `/sujetos` (`handlersSujetosConsulta` los comparte).
+- **Alcance y capacidad en los handlers (`src/mocks/alcance.ts`):** todo lo que cuelga de un viaje responde `403` sin la capacidad del rol y `404` si el viaje es de un cliente fuera del alcance. Cubre detalle, transiciones (la capacidad depende del destino), ETA, fecha y hora, asignación, ficha, bitácora, incidencias, estadías, expediente, adjuntos, escolta y emergencias del viaje. Reportes y dashboard cuentan solo los viajes del alcance, así que cuadran con la lista. Conversaciones: `403` por capacidad; el Supervisor y el Coordinador solo ven las de sus clientes. Emergencias: la bandeja es de Reacción, Supervisor y Coordinador; reclamar y resolver, solo de Reacción.
+- **Datos coherentes entre pantallas:** las conversaciones demo apuntan al viaje y al cliente que tienen en el almacén (antes el `viaje_id` se calculaba del id y no coincidía). La bitácora, las estadías y los adjuntos pasan al registro del viaje (almacén v4): el reinicio y la persistencia los alcanzan y el expediente sale de la misma fuente. La bitácora la firma quien la registra. El expediente muestra el estado real del viaje. La aptitud de la escolta sale del roster simulado, no de dos unidades fijas. Aprobar una solicitud crea el viaje con el mismo id y cliente.
+- **Semilla:** nuevo Monitorista (Sergio, `CLI-1003`) y jerarquía Coordinador, Supervisor, Monitorista para las cuentas demo. Ids de alta de usuario sin choque con los sembrados.
+- **Pruebas:** `tests/mocks/alcancePorRol.test.ts` (54 casos) cubre alcance por cliente, capacidad por rol, reasignación en el Roster, reportes, conversaciones, emergencias y los flujos entre pantallas. Se ajusta `panel-y-secciones.test.tsx`, que daba por hecho que había un solo Monitorista activo.
+- **README:** sección "Coherencia entre pantallas y alcance por rol".
+  **Verificación:** `vitest run` 113 archivos y 1676 pruebas en verde (antes 112 y 1622); `tsc --build --force` y `eslint` sin errores.
+  **Pendiente:**
+- La bandeja de emergencias del Supervisor y del Coordinador muestra todos los casos, como dice el spec ("ver todos los casos"). Si deben limitarse a sus clientes, es un cambio de una línea en `emergencias.ts`; hay que confirmarlo con Producto.
+- El Ejecutivo ve la bandeja de conversaciones completa: ninguna fuente define alcance por cliente para ese rol.
+- Las organizaciones de Administración ("Transportes Norte") y los clientes del catálogo ("Cliente Norte") no están relacionados en los mocks.
+  **Archivos modificados:**
+- `src/mocks/directorio.ts` (nuevo), `src/mocks/alcance.ts` (nuevo)
+- `src/mocks/administracion.ts`, `src/mocks/roster.ts`, `src/mocks/data.ts`, `src/mocks/handlers.ts`, `src/mocks/almacen-viajes.ts`, `src/mocks/emergencias.ts`, `src/mocks/solicitudes.ts`
+- `tests/mocks/alcancePorRol.test.ts` (nuevo), `tests/administracion/panel-y-secciones.test.tsx`
+- `README.md`, `CHANGELOG.md`
+
 ## 2026:11:25 15:52
 
 **Resumen:** Se corrigen las dos pruebas e2e que fallaron en GitHub (`login.spec.ts` y `session-cut.spec.ts`). Ninguna era un defecto de la aplicación: una usaba una cuenta sin permiso para la pantalla que probaba, y la otra no tenía margen para la latencia del bundle mock.

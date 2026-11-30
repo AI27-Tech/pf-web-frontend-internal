@@ -6,7 +6,7 @@
  *
  * La bandeja de conversaciones de solicitud responde vacía.
  * El Jefe Operativo solo ve `PAGADO`, sin `cotizacion` ni `pago` (DEC-148 #22 y #67); una
- * solicitud fuera de `PAGADO` le responde `404`. Aprobar no crea el viaje en el almacén simulado.
+ * solicitud fuera de `PAGADO` le responde `404`. Aprobar crea el viaje en el almacén simulado, con el id y el cliente de la solicitud.
  * Guardas de `tracer.47`: fecha y hora del servicio en el pasado (`400` al cotizar y reprogramar,
  * `409 fecha_hora_servicio_pasada` al aprobar), moneda solo `MXN`, monto sin signo y un solo
  * pago tardío `VENCIDA → PAGADO` por solicitud (DEC-148 #62, #64, #66 y #68).
@@ -23,7 +23,7 @@ import type {
 } from '@/lib/contracts/solicitudes';
 import { puede } from '@/lib/permisos';
 import { autorizarMock, rolDeSolicitud } from './autorizacion';
-import { CLIENTES_DEMO } from './data';
+import { CLIENTES_DEMO, crearViajeMock } from './data';
 
 const path = (segmento: string) => `${API_PREFIX}${segmento}`;
 
@@ -494,6 +494,20 @@ export const handlersSolicitudes = [
     }
     const de = cambiarEstado(solicitud, 'APROBADO');
     registrar(solicitud, 'aprobada', { de_estado: de, a_estado: 'APROBADO' });
+    // Aprobar crea el viaje APROBADO con el mismo id y el mismo cliente que la solicitud: el
+    // Jefe Operativo lo abre desde Viajes y el Monitorista de ese cliente lo ve en su lista.
+    crearViajeMock(
+      {
+        origen: solicitud.origen,
+        destinos: solicitud.destinos.map((destino, indice) => ({
+          nombre: destino.nombre,
+          numero_envio: `ENV-${solicitud.id}-${indice + 1}`,
+        })),
+        fecha_hora_servicio: solicitud.fecha_hora_servicio,
+        ...(solicitud.cliente_id && { cliente_id: solicitud.cliente_id }),
+      },
+      { id: solicitud.id },
+    );
     return HttpResponse.json(wire(solicitud, rol));
   }),
 

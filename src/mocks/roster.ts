@@ -3,17 +3,20 @@
  *
  * Reproducen la forma del `bff` y las reglas que aplica el servidor, para que las
  * pruebas y el modo mock no mientan:
- * - Facultades por el rol del JWT (DEC-142 #3 y #6): el roster y la lectura de
- *   vehículos y custodios, `jefe_operativo` y `administrador`; escribir vehículos y
- *   custodios, solo `administrador`. Otro rol interno responde 403.
+ * - Facultades por el rol del JWT: el roster (unidades), `jefe_operativo` y `administrador`.
+ *   Vehículos y custodios (bff tracer.48, DEC-152 #3): leen `jefe_operativo`, `coordinador` y
+ *   `administrador`; escriben `coordinador` y `administrador`. Otro rol interno responde 403.
  * - Alta y edición de unidad (DEC-142 #4, #5, #9, #10; ADR 31): `tipo` derivado del
  *   vehículo, 400 por validación, 409 `vehiculo_en_otra_unidad`,
  *   `custodio_en_otra_unidad` y `unidad_con_reserva_vigente`.
- * - `obtenerAsignacion`: cualquier rol interno; `unidades` vacío sin asignación.
- * - "Mis clientes" de cada Monitorista (tracer.46, DEC-149 #18): lee `administrador`;
- *   el `jefe_operativo` solo `rol=monitorista` y el alcance de un Monitorista. Fijar: los
- *   dos; 400 si un cliente no existe o está desactivado, 409 `rol_sin_alcance` y
- *   `sujeto_desactivado`. Un cliente puede estar en varios Monitoristas.
+ * - `obtenerAsignacion`: cualquier rol interno, solo de un viaje de su alcance (`404` si no);
+ *   `unidades` vacío sin asignación.
+ * - "Mis clientes" de cada Monitorista (tracer.46, DEC-149 #18): los handlers son los de
+ *   `administracion.ts` (`handlersSujetosConsulta`) sobre el directorio compartido. Lee
+ *   `administrador`; el `jefe_operativo` solo `rol=monitorista` y el alcance de un
+ *   Monitorista. Fijar: los dos; 400 si un cliente no existe o está desactivado, 409
+ *   `rol_sin_alcance` y `sujeto_desactivado`. Un cliente puede estar en varios
+ *   Monitoristas. Lo que se fije aquí es lo que ese Monitorista ve en Viajes y Dashboard.
  *
  * El estado vive en memoria y se reinicia al recargar (o con `reiniciarRosterMock`).
  */
@@ -25,7 +28,10 @@ import { Rol } from '@/lib/contracts';
 import type { Custodio, Vehiculo } from '@/lib/contracts/catalogos';
 import { decodificarClaims, rolValido } from '@/lib/contracts/jwt';
 import type { Unidad } from '@/lib/contracts/unidades';
-import { CLIENTES_DEMO, obtenerDetalleViajeMock } from './data';
+import { puede } from '@/lib/permisos';
+import { handlersSujetosConsulta } from './administracion';
+import { viajeEnAlcance } from './alcance';
+import { reiniciarDirectorioMock } from './directorio';
 import {
   crearAlmacenSemilla,
   esEstadoTerminalMock,
@@ -39,10 +45,14 @@ const path = (segmento: string) => `${API_PREFIX}${segmento}`;
 export const TAMANO_PAGINA_ROSTER = 5;
 
 const ROLES_ROSTER: readonly Rol[] = [Rol.JefeOperativo, Rol.Administrador];
-// Como el servidor hoy: leen JO y ADM, escribe solo ADM. El panel ya muestra Catálogos al
-// Coordinador (decisión del Lead 10); `catalogos` aún no le abre lectura ni escritura, así que
-// el `bff` responde 403 y la pantalla lo trata como "sin permiso" (Requirement 14.3 y T2).
-const ROLES_ESCRITURA_CATALOGOS: readonly Rol[] = [Rol.Administrador];
+// Vehículos y custodios (tracer.48, DEC-152 #3): leen jefe_operativo, coordinador y administrador;
+// escriben coordinador y administrador. El supervisor no accede.
+const ROLES_LECTURA_CATALOGOS: readonly Rol[] = [
+  Rol.JefeOperativo,
+  Rol.Coordinador,
+  Rol.Administrador,
+];
+const ROLES_ESCRITURA_CATALOGOS: readonly Rol[] = [Rol.Coordinador, Rol.Administrador];
 
 interface UnidadMock {
   id: string;
@@ -204,48 +214,9 @@ function semillaUnidades(): UnidadMock[] {
   ];
 }
 
-interface SujetoMock {
-  id: string;
-  nombre?: string;
-  identificador_usuario?: string;
-  rol: Rol;
-  activo: boolean;
-  clientes_ids: string[];
-}
-
-/** Un Monitorista sin nombre (alta previa a tracer.40), uno desactivado y un Supervisor. */
-function semillaSujetos(): SujetoMock[] {
-  return [
-    {
-      id: 'SUJ-4001',
-      nombre: 'Laura Méndez',
-      identificador_usuario: 'laura.mendez@ai27.mx',
-      rol: Rol.Monitorista,
-      activo: true,
-      clientes_ids: ['CLI-1001'],
-    },
-    {
-      id: 'SUJ-4002',
-      identificador_usuario: 'monitorista.dos@ai27.mx',
-      rol: Rol.Monitorista,
-      activo: true,
-      clientes_ids: [],
-    },
-    {
-      id: 'SUJ-4003',
-      nombre: 'Óscar Ruiz',
-      rol: Rol.Monitorista,
-      activo: false,
-      clientes_ids: ['CLI-1001'],
-    },
-    { id: 'SUJ-4004', nombre: 'Carmen Vega', rol: Rol.Supervisor, activo: true, clientes_ids: [] },
-  ];
-}
-
 let vehiculos = semillaVehiculos();
 let custodios = semillaCustodios();
 let unidades = semillaUnidades();
-let sujetos = semillaSujetos();
 let secuencia = 1;
 
 /** Devuelve el estado a la semilla. Para pruebas que necesitan aislamiento. */
@@ -260,7 +231,7 @@ export function reiniciarRosterMock(): void {
     registro.escolta = [...(semilla[id]?.escolta ?? [])];
   }
   reemplazarAlmacen(almacen);
-  sujetos = semillaSujetos();
+  reiniciarDirectorioMock();
   secuencia = 1;
 }
 
@@ -437,6 +408,8 @@ function validarCustodio(cuerpo: Record<string, unknown>, alta: boolean): string
 }
 
 export const handlersRoster = [
+  // Sujetos y "mis clientes": los mismos handlers que la Administración, sobre el mismo directorio.
+  ...handlersSujetosConsulta,
   // --- Roster de unidades (E8-T21) ---
   http.get(path('/unidades'), ({ request }) => {
     const rechazo = exigirRol(request, ROLES_ROSTER, 'listarUnidades');
@@ -550,80 +523,17 @@ export const handlersRoster = [
     return HttpResponse.json(legible(siguiente));
   }),
 
-  // --- "Mis unidades" de cada Monitorista (tracer.40) ---
-  http.get(path('/sujetos'), ({ request }) => {
-    const rol = rolDe(request);
-    if (rol === null) return error(401, 'no_autorizado', 'token ausente o inválido');
-    const query = new URL(request.url).searchParams;
-    const filtroRol = query.get('rol');
-    const soloMonitoristas = rol === Rol.JefeOperativo && filtroRol === Rol.Monitorista;
-    if (rol !== Rol.Administrador && !soloMonitoristas) {
-      return error(403, 'prohibido', `el rol ${rol} no puede invocar listarSujetos`);
-    }
-    const activo = query.get('activo');
-    const items = sujetos
-      .filter((s) => filtroRol === null || s.rol === filtroRol)
-      .filter((s) => activo === null || s.activo === (activo === 'true'))
-      .map((s) => ({
-        id: s.id,
-        ...(s.nombre && { nombre: s.nombre }),
-        ...(s.identificador_usuario && { identificador_usuario: s.identificador_usuario }),
-        rol: s.rol,
-        activo: s.activo,
-        es_propio: false,
-      }));
-    return HttpResponse.json(paginar(items, request));
-  }),
-
-  http.get(path('/sujetos/:id/alcance'), ({ params, request }) => {
-    const rechazo = exigirRol(request, ROLES_ROSTER, 'obtenerAlcanceSujeto');
-    if (rechazo) return rechazo;
-    const sujeto = sujetos.find((s) => s.id === params.id);
-    if (!sujeto) return error(404, 'no_encontrado', 'sujeto');
-    if (rolDe(request) === Rol.JefeOperativo && sujeto.rol !== Rol.Monitorista) {
-      return error(403, 'prohibido', 'el jefe_operativo solo lee el alcance de un Monitorista');
-    }
-    return HttpResponse.json({
-      clientes_ids: [...sujeto.clientes_ids],
-      clientes_efectivos_ids: [...sujeto.clientes_ids],
-      unidades_ids: [],
-      subordinados_ids: [],
-      unidades_efectivas_ids: [],
-    });
-  }),
-  http.put(path('/sujetos/:id/alcance/clientes'), async ({ params, request }) => {
-    const rechazo = exigirRol(request, ROLES_ROSTER, 'fijarClientesSujeto');
-    if (rechazo) return rechazo;
-    const sujeto = sujetos.find((s) => s.id === params.id);
-    if (!sujeto) return error(404, 'no_encontrado', 'sujeto');
-    const cuerpo = await leerCuerpo(request);
-    const ids = cuerpo?.clientes_ids;
-    if (
-      !cuerpo ||
-      camposDesconocidos(cuerpo, ['clientes_ids']).length > 0 ||
-      !Array.isArray(ids) ||
-      ids.some((id) => typeof id !== 'string')
-    ) {
-      return error(400, 'validacion', 'clientes_ids debe ser una lista de identificadores');
-    }
-    // Como el servidor: un cliente que no existe o está desactivado no se acepta.
-    const activos = new Set(CLIENTES_DEMO.filter((c) => c.estado === 'activo').map((c) => c.id));
-    if (ids.some((id) => !activos.has(id))) {
-      return error(400, 'validacion', 'algún cliente no existe o está desactivado');
-    }
-    if (sujeto.rol !== Rol.Monitorista) {
-      return error(409, 'rol_sin_alcance', 'el usuario no tiene rol activo monitorista');
-    }
-    if (!sujeto.activo) return error(409, 'sujeto_desactivado', 'el usuario está desactivado');
-    sujeto.clientes_ids = [...new Set(ids as string[])];
-    return new HttpResponse(null, { status: 204 });
-  }),
   // --- Escolta vigente del viaje (E8-T12): cualquier rol interno ---
   http.get(path('/viajes/:id/asignacion'), ({ params, request }) => {
     const rol = rolDe(request);
     if (rol === null) return error(401, 'no_autorizado', 'token ausente o inválido');
     const id = params.id as string;
-    if (rol === Rol.Cliente || !obtenerDetalleViajeMock(id)) {
+    // Cualquier rol con acceso a los viajes la lee; ejecutivo, reacción y cotización reciben 403 (tracer.48).
+    if (!puede(rol, 'viaje.ver'))
+      return error(403, 'prohibido', `el rol ${rol} no puede invocar obtenerAsignacion`);
+    // Solo de un viaje de su alcance (404 si no lo es).
+    const registro = obtenerAlmacen().viajes[id];
+    if (rol === Rol.Cliente || !registro || !viajeEnAlcance(registro, request)) {
       return error(404, 'no_encontrado', 'viaje');
     }
     const ids = [...(obtenerAlmacen().viajes[id]?.escolta ?? [])].sort();
@@ -638,7 +548,7 @@ export const handlersRoster = [
 
   // --- Vehículos (adelanto de E8-T16) ---
   http.get(path('/vehiculos'), ({ request }) => {
-    const rechazo = exigirRol(request, ROLES_ROSTER, 'listarVehiculos');
+    const rechazo = exigirRol(request, ROLES_LECTURA_CATALOGOS, 'listarVehiculos');
     if (rechazo) return rechazo;
     return HttpResponse.json(paginar(vehiculos, request));
   }),
@@ -669,7 +579,7 @@ export const handlersRoster = [
 
   // --- Custodios (adelanto de E8-T16) ---
   http.get(path('/custodios'), ({ request }) => {
-    const rechazo = exigirRol(request, ROLES_ROSTER, 'listarCustodios');
+    const rechazo = exigirRol(request, ROLES_LECTURA_CATALOGOS, 'listarCustodios');
     if (rechazo) return rechazo;
     return HttpResponse.json(paginar(custodios, request));
   }),

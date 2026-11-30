@@ -96,10 +96,12 @@ describe('corregir fecha y hora del servicio', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Completar fecha y hora/i }));
     const campo = await screen.findByLabelText(/Fecha y hora del servicio/);
-    await escribirFechaHora(user, campo, '2026-10-21T10:00');
+    // El contrato exige una fecha posterior al momento de guardar (tracer.48, DEC-152 #14).
+    const futura = `${new Date().getFullYear() + 1}-10-21T10:00`;
+    await escribirFechaHora(user, campo, futura);
     await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
 
-    await waitFor(() => expect(recibido).toBe(new Date('2026-10-21T10:00').toISOString()));
+    await waitFor(() => expect(recibido).toBe(new Date(futura).toISOString()));
   });
 
   it.each(['monitorista', 'supervisor', 'coordinador'])(

@@ -19,6 +19,8 @@ interface PanelConversacionProps {
   sujetoId: string;
   /** El rol solo consulta (SUP y COO): sin reclamar, responder, devolver ni marcar atendida. */
   soloLectura: boolean;
+  /** El rol puede marcar atendida. El administrador reclama y responde, pero no atiende (DEC-152 #11). */
+  puedeAtender: boolean;
   borrador: string;
   setBorrador: (v: string) => void;
   enviando: boolean;
@@ -50,6 +52,7 @@ export function PanelConversacion({
   mensajes,
   sujetoId,
   soloLectura,
+  puedeAtender,
   borrador,
   setBorrador,
   enviando,
@@ -78,7 +81,7 @@ export function PanelConversacion({
         puedeDevolverAlPool: false,
         puedeMarcarAtendida: false,
       }
-    : estado;
+    : { ...estado, puedeMarcarAtendida: estado.puedeMarcarAtendida && puedeAtender };
   const reclamante = conversacion.reclamo_activo?.responsable_id === sujetoId;
   // Solo el responsable transfiere, y solo una conversación de solicitud.
   const puedeTransferir =

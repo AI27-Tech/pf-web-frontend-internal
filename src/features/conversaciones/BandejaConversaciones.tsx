@@ -61,9 +61,14 @@ export function BandejaConversacionesBase({
 }: BandejaConversacionesBaseProps) {
   const { usuario } = useSession();
   const bandeja = useTrabajoBandeja(origen);
-  // cotizacion no lista clientes (403): sus conversaciones muestran el id del cliente.
-  const nombres = useNombresCliente(origen === 'viaje' || puede(usuario?.rol, 'clientes.listar'));
-  const detalle = useConversacion(id);
+  // El listado de clientes es de cualquier rol interno (tracer.48): todos resuelven el nombre.
+  const nombres = useNombresCliente(puede(usuario?.rol, 'clientes.listar'));
+  // Marcar atendida y los recibos son del responsable (ejecutivo; cotizacion en solicitudes).
+  // El administrador interviene en solicitudes y puede registrar recibos ahí, pero no atiende.
+  const puedeAtender = puede(usuario?.rol, 'conversacion.atender');
+  const registrarRecibos =
+    origen === 'solicitud' ? puede(usuario?.rol, 'solicitud.conversacion') : puedeAtender;
+  const detalle = useConversacion(id, { registrarRecibos });
   const capacidadOperar = origen === 'solicitud' ? 'solicitud.conversacion' : 'conversacion.operar';
   // Transferir solo existe en la solicitud: el destino es el id del sujeto (DEC-148 #74). En el
   // viaje sería el `sub` del destinatario, que el panel no conoce (DT-28).
@@ -110,6 +115,7 @@ export function BandejaConversacionesBase({
             mensajes={detalle.mensajes}
             sujetoId={idUsuario}
             soloLectura={!puede(usuario?.rol, capacidadOperar)}
+            puedeAtender={puedeAtender}
             borrador={detalle.borrador}
             setBorrador={detalle.setBorrador}
             enviando={detalle.enviando}

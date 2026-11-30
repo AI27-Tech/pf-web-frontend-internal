@@ -94,20 +94,16 @@ describe('Catálogos — acceso por rol', () => {
     expect(screen.queryByRole('button', { name: /^Editar/ })).toBeNull();
   });
 
-  it('el Coordinador entra y ve la escritura; sin el cambio de `catalogos` cada sección dice "sin permiso" y la sesión sigue', async () => {
+  it('el Coordinador lee y escribe vehículos y custodios con el bff simulado (tracer.48, DEC-152 #3)', async () => {
     rolActual = Rol.Coordinador;
     renderCatalogos();
 
-    // El `bff` simulado responde 403 al Coordinador, como el servidor hoy.
-    expect(
-      await screen.findByText('No tienes permiso para consultar los vehículos.'),
-    ).toBeInTheDocument();
-    // Si la lista no cargó por falta de permiso, tampoco se ofrece el alta.
-    expect(screen.queryByRole('button', { name: 'Nuevo vehículo' })).toBeNull();
+    // El contrato le abre lectura y escritura: no hay "sin permiso" y se ofrece el alta.
+    expect(await screen.findByRole('button', { name: 'Nuevo vehículo' })).toBeInTheDocument();
+    expect(screen.queryByText('No tienes permiso para consultar los vehículos.')).toBeNull();
     await abrirPestana('Custodios');
-    expect(
-      await screen.findByText('No tienes permiso para consultar los custodios.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Nuevo custodio' })).toBeInTheDocument();
+    expect(screen.queryByText('No tienes permiso para consultar los custodios.')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Catálogos' })).toBeInTheDocument();
     expect(logoutSpy).not.toHaveBeenCalled();
   });

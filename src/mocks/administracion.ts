@@ -5,6 +5,9 @@
  * Simulan las reglas que el `bff` aplica y los `codigo` de máquina que documenta
  * el contrato. No son la autoridad: el servidor real decide. El estado vive en
  * memoria y `reiniciarAdministracionMock()` lo devuelve a la semilla (pruebas).
+ *
+ * Los sujetos, su jerarquía y su alcance viven en `directorio.ts`, compartido con el
+ * roster y con el filtro por cliente de viajes, reportes y conversaciones.
  */
 
 import { http, HttpResponse } from 'msw';
@@ -13,8 +16,15 @@ import { API_PREFIX } from '@/lib/constants';
 import { Rol, ROLES } from '@/lib/contracts';
 import { decodificarClaims, rolValido } from '@/lib/contracts/jwt';
 import { CLIENTES_DEMO } from './data';
+import {
+  alcanceDeSujeto,
+  buscarSujetoPorId,
+  reiniciarDirectorioMock,
+  siguienteIdSujeto,
+  sujetosDelDirectorio,
+  type SujetoDirectorio,
+} from './directorio';
 import type {
-  AlcanceSujeto,
   AltaSujetoEntrada,
   OrganizacionCambios,
   OrganizacionEntrada,
@@ -27,82 +37,12 @@ const path = (segmento: string) => `${API_PREFIX}${segmento}`;
 /** Tamaño de página de los listados simulados. */
 const TAMANO_PAGINA = 10;
 
-interface SujetoMock {
-  id: string;
-  nombre?: string;
-  identificador_usuario?: string;
-  rol?: Rol;
-  activo: boolean;
-  organizacion_id?: string;
-  /** Sub del token: lo compara el servidor para `es_propio` (B-14). */
-  idp_subject: string;
-  /** Clientes asignados directamente, "mis clientes" (Monitorista, DEC-149 #18). */
-  clientes: string[];
-  /** Subordinados directos (Supervisor o Coordinador). */
-  subordinados: string[];
-}
-
 interface OrganizacionMock {
   id: string;
   nombre: string;
   correo: string;
   telefono: string;
   activa: boolean;
-}
-
-function semillaSujetos(): SujetoMock[] {
-  return [
-    {
-      id: 'SUJ-001',
-      nombre: 'Administrador demo',
-      identificador_usuario: 'administrador@demo.ai27',
-      rol: Rol.Administrador,
-      activo: true,
-      idp_subject: 'usr-demo-1',
-      clientes: [],
-      subordinados: [],
-    },
-    {
-      id: 'SUJ-002',
-      nombre: 'Lupita Monitorista',
-      identificador_usuario: 'lupita.monitorista',
-      rol: Rol.Monitorista,
-      activo: true,
-      idp_subject: 'idp-002',
-      clientes: ['CLI-1001'],
-      subordinados: [],
-    },
-    {
-      id: 'SUJ-003',
-      nombre: 'Carlos Supervisor',
-      identificador_usuario: 'carlos.supervisor',
-      rol: Rol.Supervisor,
-      activo: true,
-      idp_subject: 'idp-003',
-      clientes: [],
-      subordinados: ['SUJ-002'],
-    },
-    {
-      id: 'SUJ-004',
-      nombre: 'Ana Cliente',
-      identificador_usuario: 'ana.cliente',
-      rol: Rol.Cliente,
-      activo: true,
-      organizacion_id: 'ORG-001',
-      idp_subject: 'idp-004',
-      clientes: [],
-      subordinados: [],
-    },
-    {
-      // Usuario anterior a tracer.40: sin nombre ni identificador en `identidad`.
-      id: 'SUJ-005',
-      rol: Rol.Monitorista,
-      activo: false,
-      idp_subject: 'idp-005',
-      clientes: [],
-      subordinados: [],
-    },
-  ];
 }
 
 function semillaOrganizaciones(): OrganizacionMock[] {
@@ -131,12 +71,13 @@ function semillaOrganizaciones(): OrganizacionMock[] {
   ];
 }
 
-let sujetos = semillaSujetos();
+/** Directorio compartido: el arreglo es estable, se muta en su sitio. */
+const sujetos = sujetosDelDirectorio();
 let organizaciones = semillaOrganizaciones();
 
 /** Devuelve el estado simulado a la semilla. Lo usan las pruebas. */
 export function reiniciarAdministracionMock(): void {
-  sujetos = semillaSujetos();
+  reiniciarDirectorioMock();
   organizaciones = semillaOrganizaciones();
 }
 
@@ -177,7 +118,7 @@ function esCliente(rol: Rol | undefined): boolean {
   return rol === Rol.Cliente;
 }
 
-function activos(): SujetoMock[] {
+function activos(): SujetoDirectorio[] {
   return sujetos.filter((sujeto) => sujeto.activo);
 }
 
@@ -185,8 +126,8 @@ function administradoresActivos(): number {
   return activos().filter((sujeto) => sujeto.rol === Rol.Administrador).length;
 }
 
-function buscarSujeto(id: string): SujetoMock | undefined {
-  return sujetos.find((sujeto) => sujeto.id === id);
+function buscarSujeto(id: string): SujetoDirectorio | undefined {
+  return buscarSujetoPorId(id);
 }
 
 function buscarOrganizacion(id: string): OrganizacionMock | undefined {
@@ -194,7 +135,7 @@ function buscarOrganizacion(id: string): OrganizacionMock | undefined {
 }
 
 /** Forma de wire de un usuario, con `es_propio` calculado contra el sub del actor. */
-function wireUsuario(sujeto: SujetoMock, sub: string): UsuarioAdmin {
+function wireUsuario(sujeto: SujetoDirectorio, sub: string): UsuarioAdmin {
   const organizacion =
     esCliente(sujeto.rol) && sujeto.organizacion_id
       ? buscarOrganizacion(sujeto.organizacion_id)
@@ -223,29 +164,6 @@ function wireOrganizacion(organizacion: OrganizacionMock): OrganizacionWire {
     telefono: organizacion.telefono,
     activa: organizacion.activa,
     usuarios_activos: usuariosActivos,
-  };
-}
-
-/** Clientes efectivos: propios más los de los subordinados, por jerarquía (DEC-140 #2). */
-function clientesEfectivos(sujeto: SujetoMock, visitados = new Set<string>()): string[] {
-  visitados.add(sujeto.id);
-  const resultado = new Set(sujeto.clientes);
-  for (const subId of sujeto.subordinados) {
-    const sub = buscarSujeto(subId);
-    if (!sub || visitados.has(sub.id)) continue;
-    for (const cliente of clientesEfectivos(sub, visitados)) resultado.add(cliente);
-  }
-  return [...resultado];
-}
-
-function wireAlcance(sujeto: SujetoMock): AlcanceSujeto {
-  return {
-    clientes_ids: [...sujeto.clientes],
-    clientes_efectivos_ids: clientesEfectivos(sujeto),
-    // Retirados por DEC-149 #18: el contrato aún los exige, siempre vacíos.
-    unidades_ids: [],
-    subordinados_ids: [...sujeto.subordinados],
-    unidades_efectivas_ids: [],
   };
 }
 
@@ -280,18 +198,28 @@ function cursorDe(url: URL): string | null {
 /* Handlers                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export const handlersAdministracion = [
-  // GET /sujetos: listado y búsqueda. Solo administrador (DEC-140).
+/**
+ * Consulta de sujetos y "mis clientes" de los Monitoristas. Los comparten este módulo y
+ * `roster.ts`, así que cada superficie responde igual con el mismo directorio: el
+ * administrador hace todo; el Jefe Operativo solo lista Monitoristas, lee el alcance de un
+ * Monitorista y fija sus clientes (tracer.46).
+ */
+export const handlersSujetosConsulta = [
+  // GET /sujetos: listado y búsqueda. Administrador (DEC-140); el Jefe Operativo solo con rol=monitorista.
   http.get(path('/sujetos'), ({ request }) => {
     const actor = actorDe(request);
     if (!actor) return sinSesion();
-    if (actor.rol !== Rol.Administrador) return prohibido('listar sujetos');
 
     const url = new URL(request.url);
     const texto = url.searchParams.get('q')?.toLowerCase();
     const rol = url.searchParams.get('rol');
     const tenant = url.searchParams.get('tenant_id');
     const activo = url.searchParams.get('activo');
+
+    const soloMonitoristas = actor.rol === Rol.JefeOperativo && rol === Rol.Monitorista;
+    if (actor.rol !== Rol.Administrador && !soloMonitoristas) {
+      return prohibido('listar sujetos');
+    }
 
     const filtrados = sujetos
       .filter(
@@ -313,6 +241,51 @@ export const handlersAdministracion = [
       { status: 200 },
     );
   }),
+
+  // GET /sujetos/:id/alcance. El administrador lee cualquiera; el jefe operativo, solo un Monitorista.
+  http.get(path('/sujetos/:id/alcance'), ({ params, request }) => {
+    const actor = actorDe(request);
+    if (!actor) return sinSesion();
+    const sujeto = buscarSujeto(String(params.id));
+    if (!sujeto) return noEncontrado('el sujeto');
+    const puedeLeer =
+      actor.rol === Rol.Administrador ||
+      (actor.rol === Rol.JefeOperativo && sujeto.rol === Rol.Monitorista);
+    if (!puedeLeer) return prohibido('leer el alcance');
+    return HttpResponse.json(alcanceDeSujeto(sujeto), { status: 200 });
+  }),
+
+  // PUT /sujetos/:id/alcance/clientes: reemplaza "mis clientes" de un Monitorista (DEC-149 #18).
+  // Como el servidor: 400 si un cliente no existe o está desactivado; 409 si el rol no tiene
+  // alcance o el sujeto está desactivado.
+  http.put(path('/sujetos/:id/alcance/clientes'), async ({ params, request }) => {
+    const actor = actorDe(request);
+    if (!actor) return sinSesion();
+    if (actor.rol !== Rol.Administrador && actor.rol !== Rol.JefeOperativo) {
+      return prohibido('fijar clientes');
+    }
+    const sujeto = buscarSujeto(String(params.id));
+    if (!sujeto) return noEncontrado('el sujeto');
+    const cuerpo = (await request.json()) as { clientes_ids?: unknown };
+    const ids = cuerpo.clientes_ids;
+    if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
+      return error(400, 'validacion', 'clientes_ids debe ser una lista de identificadores');
+    }
+    const activos = new Set(CLIENTES_DEMO.filter((c) => c.estado === 'activo').map((c) => c.id));
+    if (ids.some((id) => !activos.has(id as string))) {
+      return error(400, 'validacion', 'algún cliente no existe o está desactivado');
+    }
+    if (sujeto.rol !== Rol.Monitorista) {
+      return error(409, 'rol_sin_alcance', 'el usuario no tiene rol activo monitorista');
+    }
+    if (!sujeto.activo) return error(409, 'sujeto_desactivado', 'el usuario está desactivado');
+    sujeto.clientes = [...new Set(ids as string[])];
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
+export const handlersAdministracion = [
+  ...handlersSujetosConsulta,
 
   // POST /sujetos: alta. El rol cliente exige organización activa; un rol interno no la admite.
   http.post(path('/sujetos'), async ({ request }) => {
@@ -349,15 +322,15 @@ export const handlersAdministracion = [
       return error(409, 'conflicto', 'ya existe un usuario con ese identificador');
     }
 
-    const numero = sujetos.length + 1;
-    const nuevo: SujetoMock = {
-      id: `SUJ-${String(numero).padStart(3, '0')}`,
+    const id = siguienteIdSujeto();
+    const nuevo: SujetoDirectorio = {
+      id,
       nombre,
       identificador_usuario: identificador,
       rol: cuerpo.rol,
       activo: true,
       ...(cuerpo.organizacion_id !== undefined ? { organizacion_id: cuerpo.organizacion_id } : {}),
-      idp_subject: `idp-${numero}`,
+      idp_subject: `idp-${id.replace(/^SUJ-/, '')}`,
       clientes: [],
       subordinados: [],
     };
@@ -457,45 +430,6 @@ export const handlersAdministracion = [
     const cuerpo = (await request.json()) as { motivo?: string };
     if (!cuerpo.motivo?.trim()) return error(400, 'validacion', 'el motivo es obligatorio');
     return HttpResponse.json({ sesiones_revocadas: sujeto.activo ? 1 : 0 }, { status: 200 });
-  }),
-
-  // GET /sujetos/:id/alcance. El administrador lee cualquiera; el jefe operativo, solo un Monitorista.
-  http.get(path('/sujetos/:id/alcance'), ({ params, request }) => {
-    const actor = actorDe(request);
-    if (!actor) return sinSesion();
-    const sujeto = buscarSujeto(String(params.id));
-    if (!sujeto) return noEncontrado('el sujeto');
-    const puedeLeer =
-      actor.rol === Rol.Administrador ||
-      (actor.rol === Rol.JefeOperativo && sujeto.rol === Rol.Monitorista);
-    if (!puedeLeer) return prohibido('leer el alcance');
-    return HttpResponse.json(wireAlcance(sujeto), { status: 200 });
-  }),
-
-  // PUT /sujetos/:id/alcance/clientes: reemplaza "mis clientes" de un Monitorista (DEC-149 #18).
-  // Como el servidor: 400 si un cliente no existe o está desactivado; 409 si el rol no tiene
-  // alcance o el sujeto está desactivado.
-  http.put(path('/sujetos/:id/alcance/clientes'), async ({ params, request }) => {
-    const actor = actorDe(request);
-    if (!actor) return sinSesion();
-    if (actor.rol !== Rol.Administrador) return prohibido('fijar clientes');
-    const sujeto = buscarSujeto(String(params.id));
-    if (!sujeto) return noEncontrado('el sujeto');
-    const cuerpo = (await request.json()) as { clientes_ids?: unknown };
-    const ids = cuerpo.clientes_ids;
-    if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
-      return error(400, 'validacion', 'clientes_ids debe ser una lista de identificadores');
-    }
-    const activos = new Set(CLIENTES_DEMO.filter((c) => c.estado === 'activo').map((c) => c.id));
-    if (ids.some((id) => !activos.has(id as string))) {
-      return error(400, 'validacion', 'algún cliente no existe o está desactivado');
-    }
-    if (sujeto.rol !== Rol.Monitorista) {
-      return error(409, 'rol_sin_alcance', 'el usuario no tiene rol activo monitorista');
-    }
-    if (!sujeto.activo) return error(409, 'sujeto_desactivado', 'el usuario está desactivado');
-    sujeto.clientes = [...new Set(ids as string[])];
-    return new HttpResponse(null, { status: 204 });
   }),
 
   // PUT /sujetos/:id/alcance/subordinados: Monitoristas de un Supervisor o Supervisores de un Coordinador.

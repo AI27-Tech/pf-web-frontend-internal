@@ -1169,3 +1169,37 @@ describe('Conversaciones por rol (M10)', () => {
     expect(screen.queryByText(/permiso|autoriz/i)).not.toBeInTheDocument();
   });
 });
+
+/* -------------------------------------------------------------------------- */
+/* Administrador en chats de viaje (bff tracer.48, DEC-152 #11)                */
+/* -------------------------------------------------------------------------- */
+
+describe('Administrador en el chat del viaje', () => {
+  const RECIBO = `POST ${path('/conversaciones/CNV-2/recibos/leido')}`;
+
+  it('el Ejecutivo responsable registra el recibo de lectura y ve Marcar atendida', async () => {
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Marcar atendida');
+    await waitFor(() => expect(urlsSolicitadas).toContain(RECIBO));
+  });
+
+  it('el Administrador responde con su reclamo propio, pero no marca atendida ni registra recibos', async () => {
+    iniciarSesionComo(SUJETO, 'administrador');
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+
+    // Opera como el Ejecutivo: puede escribir y devolver al pool.
+    await usuario.type(
+      await within(panel()).findByLabelText('Mensaje'),
+      'Respuesta del administrador',
+    );
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await within(panel()).findAllByText('Respuesta del administrador');
+    expect(botonDelPanel(/Devolver/)).toBeInTheDocument();
+
+    // Pero no atiende: el contrato le da 403 en atendida y en recibos.
+    expect(sinBotonDelPanel('Marcar atendida')).not.toBeInTheDocument();
+    expect(urlsSolicitadas).not.toContain(RECIBO);
+    expect(solicitudes('atendida')).toHaveLength(0);
+  });
+});
