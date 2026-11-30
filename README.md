@@ -196,6 +196,41 @@ En el sobre SSE el `seq` de transporte arranca en 1000 y la secuencia de dominio
 números deliberadamente distintos, para que cualquier confusión entre ambos se vea en
 pantalla en lugar de esconderse tras una coincidencia numérica.
 
+### Coherencia entre pantallas y alcance por rol
+
+Todas las pantallas leen de las mismas fuentes, y cada rol ve solo lo que le corresponde.
+Las fuentes son tres, y ningún handler guarda una copia propia:
+
+| Fuente                                  | Qué guarda                                                                                                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mocks/directorio.ts`                   | Personas, jerarquía y "mis clientes". Incluye las ocho cuentas demo (`<cuenta>@demo.ai27`), con el `sub` de su token. Lo usan Administración, Roster y filtros |
+| `mocks/almacen-viajes.ts`               | Cada viaje con su cliente, ficha, bitácora, estadías, incidencias, adjuntos, escolta y emergencias. Persiste en `localStorage` (versionado)                    |
+| `mocks/solicitudes.ts` y conversaciones | Solicitudes y chat, ligados a los mismos clientes y viajes                                                                                                     |
+
+`mocks/alcance.ts` aplica la frontera del `bff`: sin la capacidad del rol, `403`; viaje o
+conversación de un cliente fuera del alcance, `404`. El alcance sale del directorio, así que
+si el Jefe Operativo reasigna un cliente a un Monitorista en el Roster, ese Monitorista lo
+ve (o deja de verlo) en Viajes, Dashboard y Reportes.
+
+| Rol                      | Ve                                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Jefe Operativo, Admin.   | Todos los viajes, de cualquier cliente. El Jefe Operativo no ve expediente, adjuntos ni reportes                                        |
+| Monitorista              | Viajes, reportes y emergencias del viaje solo de **sus** clientes                                                                       |
+| Supervisor y Coordinador | Lo mismo, con la unión de los clientes de sus subordinados; leen la bandeja de chat (única, sin acotar por cliente)                     |
+| Ejecutivo                | La bandeja de conversaciones completa; ningún viaje. El Administrador la ve y atiende igual, pero no marca atendida ni registra recibos |
+| Reacción                 | La bandeja de emergencias y el detalle de cada caso; ningún viaje                                                                       |
+| Cotización               | Solicitudes con datos comerciales; ningún viaje                                                                                         |
+
+Contrato: los mocks siguen `@ai27-tech/contracts@0.1.0-tracer.48` (roles por operación, DEC-152).
+Cualquier rol interno lista los clientes activos; vehículos y custodios los leen Jefe Operativo,
+Coordinador y Administrador y los escriben Coordinador y Administrador; una fecha y hora del
+servicio pasada responde `400`.
+
+Cuentas demo y clientes: el Monitorista demo tiene `CLI-1001` y `CLI-1002`; Sergio
+Monitorista, `CLI-1003`; el Supervisor y el Coordinador demo los tres. `VJ-1009` es de
+`CLI-9999` (sin catálogo) y solo lo abren Jefe Operativo y Administrador. Aprobar una
+solicitud crea el viaje con el mismo id y el mismo cliente.
+
 Lo que los mocks **no** hacen: máquina de estados de viaje real, autorización real,
 multi-tenancy real, ni la lógica de reclamo/transferencia de `mensajeria`. Sirven para
 trabajar en la UI y para que los e2e cubran el recorrido autenticado; no para validar

@@ -18,5 +18,7 @@ export const EXCEPCIONES_ADM: Readonly<Partial<Record<Capacidad, string>>> = {
     'DEC-126, DEC-131: transfieren Reacción (responsable), supervisor y coordinador',
   'emergencia.gestionarAjeno':
     'DEC-126, DEC-131: solo supervisor y coordinador operan casos ajenos',
+  'conversacion.atender':
+    'DEC-152 #11, bff tracer.48: el administrador no marca atendida ni registra recibos en chats de viaje',
   'alcance.leerPropio': 'DEC-149 #24: `obtenerMiAlcance` responde 403 al administrador',
 };

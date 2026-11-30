@@ -21,7 +21,6 @@ import { useInvalidarAdministracion, useUsuario } from './consultasAdministracio
 interface PanelUsuarioProps {
   readonly usuarioId: string;
   readonly envio: EnvioUnico;
-  readonly onVolver: () => void;
   readonly onAviso: (texto: string, tipo: 'exito' | 'error') => void;
 }
 
@@ -46,7 +45,7 @@ const OPERACIONES_DEL_USUARIO = [
  * disponible; ante otro error no muestra datos de otro usuario. Las acciones solo
  * aparecen con datos frescos: sobre datos de una consulta fallida no se actúa.
  */
-export function PanelUsuario({ usuarioId, envio, onVolver, onAviso }: PanelUsuarioProps) {
+export function PanelUsuario({ usuarioId, envio, onAviso }: PanelUsuarioProps) {
   const port = useAdministracionPort();
   const consulta = useUsuario(usuarioId);
   const invalidar = useInvalidarAdministracion();
@@ -71,25 +70,13 @@ export function PanelUsuario({ usuarioId, envio, onVolver, onAviso }: PanelUsuar
   const aviso = avisoDeEstado(estado.estado);
   const avisoRechazo = rechazo ? <Alert variant="danger">{rechazo}</Alert> : null;
 
-  const volver = (
-    <Button variant="ghost" size="sm" onClick={onVolver}>
-      {TEXTOS.volverUsuarios}
-    </Button>
-  );
-
   if (noDisponible) {
-    return (
-      <div className="flex flex-col gap-3">
-        {volver}
-        <Alert variant="danger">{TEXTOS.usuarioNoDisponible}</Alert>
-      </div>
-    );
+    return <Alert variant="danger">{TEXTOS.usuarioNoDisponible}</Alert>;
   }
 
   if (estado.estado === 'cargando') {
     return (
       <div className="flex flex-col gap-3">
-        {volver}
         <Card variant="outlined">
           <CardBody>
             <p role="status">{TEXTOS.cargandoUsuario}</p>
@@ -104,7 +91,6 @@ export function PanelUsuario({ usuarioId, envio, onVolver, onAviso }: PanelUsuar
     // Error sin datos previos: el aviso de la consulta, con reintento.
     return (
       <div className="flex flex-col gap-3">
-        {volver}
         {aviso && aviso.alerta && (
           <BloqueError mensaje={aviso.texto} onReintentar={() => void consulta.refetch()} />
         )}
@@ -151,7 +137,6 @@ export function PanelUsuario({ usuarioId, envio, onVolver, onAviso }: PanelUsuar
   if (estado.estado === 'datos_desactualizado') {
     return (
       <div className="flex flex-col gap-3">
-        {volver}
         {avisoRechazo}
         {aviso && <Alert variant="danger">{aviso.texto}</Alert>}
         {tabla}
@@ -164,7 +149,6 @@ export function PanelUsuario({ usuarioId, envio, onVolver, onAviso }: PanelUsuar
 
   return (
     <div className="flex flex-col gap-4">
-      {volver}
       {/* Section pinta el título en un span: role y aria-level conservan el encabezado nivel 2. */}
       <Section
         title={

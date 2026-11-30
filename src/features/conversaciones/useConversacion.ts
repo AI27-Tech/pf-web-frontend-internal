@@ -17,7 +17,16 @@ import { crearPolling } from './actualizacion';
 
 export type AccionEnCurso = 'reclamar' | 'devolver' | 'atendida' | 'transferir';
 
-export function useConversacion(id: string | undefined) {
+export interface OpcionesConversacion {
+  /**
+   * Si el rol puede registrar el recibo de lectura. El administrador no lo registra en chats de
+   * viaje: el servidor responde 403 (bff tracer.48, DEC-152 #11). Por omisión sí.
+   */
+  readonly registrarRecibos?: boolean;
+}
+
+export function useConversacion(id: string | undefined, opciones: OpcionesConversacion = {}) {
+  const { registrarRecibos = true } = opciones;
   const { sesion } = useSession();
   const token = sesion?.accessToken ?? '';
   const sujetoId = sesion?.usuario.id;
@@ -95,7 +104,14 @@ export function useConversacion(id: string | undefined) {
     vigente.reclamo_activo.responsable_id === sujetoId;
   const reciboEnviado = useRef<{ id: string; secuencia: number } | null>(null);
   useEffect(() => {
-    if (!id || !esReclamanteActivo || ultimaSecuenciaConversacion === undefined) return;
+    if (
+      !registrarRecibos ||
+      !id ||
+      !esReclamanteActivo ||
+      ultimaSecuenciaConversacion === undefined
+    ) {
+      return;
+    }
     const previo = reciboEnviado.current;
     if (previo?.id === id && previo.secuencia >= ultimaSecuenciaConversacion) return;
     reciboEnviado.current = { id, secuencia: ultimaSecuenciaConversacion };
@@ -103,7 +119,7 @@ export function useConversacion(id: string | undefined) {
     void registrarReciboLeido(id, { hasta_secuencia: ultimaSecuenciaConversacion }, token).catch(
       () => undefined,
     );
-  }, [esReclamanteActivo, id, token, ultimaSecuenciaConversacion]);
+  }, [esReclamanteActivo, id, registrarRecibos, token, ultimaSecuenciaConversacion]);
 
   const conversacionId = conversacion?.id;
   useEffect(() => {

@@ -28,6 +28,7 @@ export interface FechaHoraFormProps {
  *
  * Comportamiento:
  * - La fecha/hora es obligatoria: confirmar se deshabilita si el campo está vacío.
+ * - Debe ser posterior al momento de guardar; el servidor responde 400 si no (DEC-152 #14).
  * - Deshabilita los botones durante el envío.
  * - Propaga el error de la mutación al campo.
  */
@@ -41,6 +42,11 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
   const handleConfirm = async () => {
     if (campoVacio) {
       setError('Por favor, ingresa una fecha y hora válida.');
+      return;
+    }
+    // El contrato rechaza con 400 una fecha pasada o igual al momento de guardar (DEC-152 #14).
+    if (new Date(valor).getTime() <= Date.now()) {
+      setError('La fecha y hora del servicio deben ser posteriores a este momento.');
       return;
     }
 

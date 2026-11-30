@@ -84,7 +84,7 @@ describe('E8-T19 · DoD 1: acceso a Administración solo para administrador', ()
       expect(screen.queryAllByRole('radio')).toHaveLength(0);
       expect(screen.queryByRole('button', { name: /cambiar rol/i })).toBeNull();
       expect(screen.queryByRole('button', { name: /editar alcance/i })).toBeNull();
-      expect(screen.queryByRole('navigation', { name: /secciones de administración/i })).toBeNull();
+      expect(screen.queryByRole('tablist', { name: /secciones de administración/i })).toBeNull();
       sinLlamadasAlPuerto(puerto);
     });
   });
@@ -95,7 +95,7 @@ describe('E8-T19 · DoD 1: acceso a Administración solo para administrador', ()
 
     expect(screen.getByRole('alert')).toHaveTextContent(TEXTOS.accesoNoAutorizado);
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
-    expect(screen.queryByRole('navigation', { name: /secciones de administración/i })).toBeNull();
+    expect(screen.queryByRole('tablist', { name: /secciones de administración/i })).toBeNull();
     sinLlamadasAlPuerto(puerto);
   });
 
@@ -104,7 +104,7 @@ describe('E8-T19 · DoD 1: acceso a Administración solo para administrador', ()
     renderizarPagina();
 
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('navigation', { name: /secciones de administración/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Usuarios' })).toBeTruthy();
+    expect(screen.getByRole('tablist', { name: /secciones de administración/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Usuarios' })).toBeTruthy();
   });
 });

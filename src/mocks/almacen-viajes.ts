@@ -10,7 +10,8 @@
  */
 
 import type { FichaTecnica } from '@/lib/contracts/fichaTecnica';
-import type { Incidencia } from '@/lib/contracts/historicoViaje';
+import type { Adjunto } from '@/lib/contracts/adjuntos';
+import type { EntradaBitacora, Estadia, Incidencia } from '@/lib/contracts/historicoViaje';
 import type { EmergenciaReaccion, EmergenciaViaje } from '@/lib/contracts/emergencias';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import type { ViajeDetalle } from '@/lib/contracts/viajeDetalle';
@@ -19,8 +20,16 @@ import type { ViajeDetalle } from '@/lib/contracts/viajeDetalle';
  * Versión del esquema del almacén. Cambiarla descarta lo guardado (tarea 3).
  * v2: se agrega `cambios_estado` para los reportes por estado.
  * v3: los viajes semilla llevan `cliente_id` (alcance por clientes, DEC-149 #18).
+ * v4: la bitácora, las estadías y los adjuntos viven en el registro del viaje, no en listas
+ *     aparte: el reinicio y la persistencia los alcanzan, y el expediente sale de la misma fuente.
  */
-export const VERSION_ALMACEN_VIAJES = 3;
+export const VERSION_ALMACEN_VIAJES = 4;
+
+/** Adjunto del viaje y cuántas veces se leyó la lista (el escáner simulado lo usa). */
+export interface AdjuntoRegistro {
+  adjunto: Adjunto;
+  lecturas: number;
+}
 
 /**
  * Un cambio de estado de un viaje. Los reportes por estado cuentan estos cambios,
@@ -63,6 +72,11 @@ export interface RegistroViaje {
   expediente: { origen: string; destino: string };
   /** Histórico append-only. `condiciones_activas` con INCIDENCIA se deriva de las abiertas. */
   incidencias: Incidencia[];
+  /** Bitácora append-only, de la más antigua a la más reciente. */
+  bitacora: EntradaBitacora[];
+  estadias: Estadia[];
+  /** Evidencia subida al viaje (metadatos; los bytes van al almacén de objetos simulado). */
+  adjuntos: AdjuntoRegistro[];
   /** Ids de unidad reservadas para el viaje. */
   escolta: string[];
   emergencias: EmergenciaViaje[];
@@ -80,7 +94,14 @@ export interface AlmacenViajes {
   casos: EmergenciaReaccion[];
   /** Historial de cambios de estado, para los reportes por estado. */
   cambios_estado: CambioEstadoMock[];
-  siguienteId: { viaje: number; caso: number; incidencia: number; estadia: number };
+  siguienteId: {
+    viaje: number;
+    caso: number;
+    incidencia: number;
+    estadia: number;
+    bitacora: number;
+    adjunto: number;
+  };
 }
 
 /** Viajes que existían antes del almacén. Se conservan sus ids para no romper pruebas. */
@@ -110,7 +131,9 @@ function registroBase(
   origen: string,
   destinos: { nombre: string; numero_envio: string }[],
   creadoHaceMs: number,
-  extra: Partial<Pick<RegistroViaje, 'ficha' | 'incidencias' | 'escolta'>> & {
+  extra: Partial<
+    Pick<RegistroViaje, 'ficha' | 'incidencias' | 'escolta' | 'bitacora' | 'estadias'>
+  > & {
     fechaHoraEnMs?: number | null;
     etaEnMs?: number | null;
     cerradoHaceMs?: number | null;
@@ -141,6 +164,9 @@ function registroBase(
     ficha: extra.ficha ?? null,
     expediente: { origen, destino: destinoFinal },
     incidencias: extra.incidencias ?? [],
+    bitacora: extra.bitacora ?? [],
+    estadias: extra.estadias ?? [],
+    adjuntos: [],
     escolta: extra.escolta ?? [],
     emergencias: [],
     creado_en,
@@ -299,6 +325,70 @@ const ESCOLTA_SEMILLA: Record<string, string> = {
   'VJ-1015': 'UN-1010',
 };
 
+/** Bitácora y estadías de la semilla, por viaje. Los autores son personas del directorio. */
+function historiaSemilla(): Record<string, { bitacora: EntradaBitacora[]; estadias: Estadia[] }> {
+  return {
+    'VJ-1001': {
+      bitacora: [
+        {
+          id: 'BIT-1001',
+          viaje_id: 'VJ-1001',
+          texto: 'Unidad en tránsito hacia el destino.',
+          autor: 'Monitorista demo',
+          ts: ahora(-2 * HORA),
+        },
+      ],
+      estadias: [
+        {
+          id: 'EST-1001',
+          viaje_id: 'VJ-1001',
+          motivo: 'descanso',
+          eje_autorizacion: 'autorizada',
+          inicio: ahora(-HORA),
+          cierre: null,
+        },
+      ],
+    },
+    'VJ-1006': {
+      bitacora: [
+        {
+          id: 'BIT-1002',
+          viaje_id: 'VJ-1006',
+          texto: 'Salida de Toluca confirmada por el custodio.',
+          autor: 'Monitorista demo',
+          ts: ahora(-40 * MINUTO),
+        },
+      ],
+      estadias: [],
+    },
+    'VJ-1010': {
+      bitacora: [
+        {
+          id: 'BIT-1003',
+          viaje_id: 'VJ-1010',
+          texto: 'La patrulla reporta desvío de ruta; se abrió incidencia.',
+          autor: 'Monitorista demo',
+          ts: ahora(-15 * MINUTO),
+        },
+      ],
+      estadias: [],
+    },
+    // Viaje de otro cliente (CLI-1003): solo lo ven Sergio y quienes lo tienen a cargo.
+    'VJ-1004': {
+      bitacora: [
+        {
+          id: 'BIT-1004',
+          viaje_id: 'VJ-1004',
+          texto: 'Primer punto de entrega completado.',
+          autor: 'Sergio Monitorista',
+          ts: ahora(-30 * MINUTO),
+        },
+      ],
+      estadias: [],
+    },
+  };
+}
+
 /**
  * Semilla: los viajes históricos más un viaje por cada estado del enum que no
  * cubren. Se recorre `Object.values(EstadoViaje)`, así un estado nuevo del contrato
@@ -384,6 +474,14 @@ export function crearAlmacenSemilla(): AlmacenViajes {
     if (registro) registro.escolta = [unidad];
   }
 
+  // Bitácora y estadías de demo, ligadas a viajes en curso de distintos clientes.
+  for (const [viajeId, historia] of Object.entries(historiaSemilla())) {
+    const registro = viajes[viajeId];
+    if (!registro) continue;
+    registro.bitacora = historia.bitacora;
+    registro.estadias = historia.estadias;
+  }
+
   for (const caso of casos) {
     const viajeId = ligas[caso.id];
     const registro = viajeId ? viajes[viajeId] : undefined;
@@ -404,7 +502,14 @@ export function crearAlmacenSemilla(): AlmacenViajes {
       estado: registro.detalle.viaje.estado,
       ts: registro.creado_en,
     })),
-    siguienteId: { viaje: 2000, caso: 1, incidencia: 2000, estadia: 2000 },
+    siguienteId: {
+      viaje: 2000,
+      caso: 1,
+      incidencia: 2000,
+      estadia: 2000,
+      bitacora: 2000,
+      adjunto: 1,
+    },
   };
 }
 

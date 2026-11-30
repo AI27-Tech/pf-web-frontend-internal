@@ -1,4 +1,5 @@
-import { Alert, PageHeader } from '@ai27-tech/ui';
+import type { ReactNode } from 'react';
+import { Alert, Breadcrumb, PageHeader, Stack } from '@ai27-tech/ui';
 
 import { useSession } from '@/context/SessionContext';
 
@@ -18,6 +19,8 @@ interface AdministracionProps {
  * con un rol distinto de `administrador`, muestra el aviso de acceso no autorizado y
  * no monta `AdministracionAutorizada`: no hay controles, ni consultas, ni llamadas
  * al puerto.
+ *
+ * En el detalle de un usuario, la ruta del encabezado sustituye al botón "Volver".
  */
 export function Administracion({
   seccion,
@@ -27,26 +30,45 @@ export function Administracion({
 }: AdministracionProps) {
   const { usuario } = useSession();
   const autorizado = usuario !== null && puedeAdministrar(usuario.rol);
+  const enDetalleDeUsuario = autorizado && seccion === 'usuarios' && usuarioId !== null;
+
+  const encabezado = (acciones?: ReactNode) => (
+    <PageHeader
+      title={
+        <span id="administracion-titulo" tabIndex={-1}>
+          Administración
+        </span>
+      }
+      description={autorizado ? TEXTOS.administracionDescripcion : undefined}
+      breadcrumb={
+        enDetalleDeUsuario ? (
+          <Breadcrumb
+            items={[
+              { label: TEXTOS.usuariosTitulo, onClick: () => onAbrirUsuario(null) },
+              { label: TEXTOS.detalleUsuario },
+            ]}
+          />
+        ) : undefined
+      }
+      actions={acciones}
+    />
+  );
 
   return (
-    <section aria-labelledby="administracion-titulo" className="flex flex-col gap-4 p-6">
-      <PageHeader
-        title={
-          <span id="administracion-titulo" tabIndex={-1}>
-            Administración
-          </span>
-        }
-      />
-
+    <section aria-labelledby="administracion-titulo">
       {autorizado ? (
         <AdministracionAutorizada
+          encabezado={encabezado}
           seccion={seccion}
           usuarioId={usuarioId}
           onCambiarSeccion={onCambiarSeccion}
           onAbrirUsuario={onAbrirUsuario}
         />
       ) : (
-        <Alert variant="danger">{TEXTOS.accesoNoAutorizado}</Alert>
+        <Stack gap={4}>
+          {encabezado()}
+          <Alert variant="danger">{TEXTOS.accesoNoAutorizado}</Alert>
+        </Stack>
       )}
     </section>
   );

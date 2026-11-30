@@ -168,11 +168,11 @@ function seccion(indice: 0 | 1): HTMLElement {
 const lista = () => seccion(0);
 const panel = () => seccion(1);
 
-/** Filas de la bandeja (las que llevan `aria-pressed`). */
+/** Filas de la bandeja: los botones de la lista de conversaciones. */
 const filas = () =>
   within(lista())
     .queryAllByRole('button')
-    .filter((boton) => boton.hasAttribute('aria-pressed'));
+    .filter((boton) => boton.closest('li') !== null);
 
 const composer = () => within(panel()).getByLabelText('Mensaje') as HTMLTextAreaElement;
 const botonDelPanel = (nombre: string | RegExp) =>
@@ -223,6 +223,34 @@ describe('Bandeja de trabajo (Requirement 1)', () => {
     expect(lista()).not.toHaveTextContent('CLI-1001');
     // La primera carga no envía identificador de bandeja ni `desde_revision`.
     expect(solicitudes('bandeja')[0]?.query).toEqual({});
+  });
+
+  it('carga la siguiente página sola cuando el final de la lista entra en vista', async () => {
+    // jsdom no trae IntersectionObserver: se simula el aviso de que el final está a la vista.
+    const avisos: Array<(entradas: IntersectionObserverEntry[]) => void> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(alAvisar: (entradas: IntersectionObserverEntry[]) => void) {
+          avisos.push(alAvisar);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+    try {
+      renderBandeja();
+      await esperarListaCargada();
+      act(() => avisos.at(-1)?.([{ isIntersecting: true } as IntersectionObserverEntry]));
+      await waitFor(() => expect(filas()).toHaveLength(6));
+      expect(solicitudes('bandeja').at(-1)?.query).toEqual({ cursor: '5' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('pagina por cursor sin confundirlo con la revisión', async () => {
@@ -1139,5 +1167,39 @@ describe('Conversaciones por rol (M10)', () => {
     expect(await within(lista()).findByText('Bandeja no disponible.')).toBeInTheDocument();
     expect(filas()).toHaveLength(0);
     expect(screen.queryByText(/permiso|autoriz/i)).not.toBeInTheDocument();
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Administrador en chats de viaje (bff tracer.48, DEC-152 #11)                */
+/* -------------------------------------------------------------------------- */
+
+describe('Administrador en el chat del viaje', () => {
+  const RECIBO = `POST ${path('/conversaciones/CNV-2/recibos/leido')}`;
+
+  it('el Ejecutivo responsable registra el recibo de lectura y ve Marcar atendida', async () => {
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Marcar atendida');
+    await waitFor(() => expect(urlsSolicitadas).toContain(RECIBO));
+  });
+
+  it('el Administrador responde con su reclamo propio, pero no marca atendida ni registra recibos', async () => {
+    iniciarSesionComo(SUJETO, 'administrador');
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+
+    // Opera como el Ejecutivo: puede escribir y devolver al pool.
+    await usuario.type(
+      await within(panel()).findByLabelText('Mensaje'),
+      'Respuesta del administrador',
+    );
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await within(panel()).findAllByText('Respuesta del administrador');
+    expect(botonDelPanel(/Devolver/)).toBeInTheDocument();
+
+    // Pero no atiende: el contrato le da 403 en atendida y en recibos.
+    expect(sinBotonDelPanel('Marcar atendida')).not.toBeInTheDocument();
+    expect(urlsSolicitadas).not.toContain(RECIBO);
+    expect(solicitudes('atendida')).toHaveLength(0);
   });
 });

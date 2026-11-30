@@ -1,5 +1,16 @@
-import { useRef, useState } from 'react';
-import { Alert, Button, Toast, ToastContainer } from '@ai27-tech/ui';
+import { useRef, useState, type ReactNode } from 'react';
+import { Building2, Plus, PlugZap, Users, type LucideIcon } from 'lucide-react';
+import {
+  Button,
+  EmptyState,
+  Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  Toast,
+  ToastContainer,
+} from '@ai27-tech/ui';
 
 import { useAdministracionPort } from '@/context/AdministracionContext';
 
@@ -19,6 +30,11 @@ interface Aviso {
 }
 
 interface AdministracionAutorizadaProps {
+  /**
+   * Encabezado de la pantalla. Recibe las acciones de la sección (el botón de alta) porque su
+   * estado vive aquí y el encabezado lo pinta Administracion.
+   */
+  readonly encabezado: (acciones: ReactNode) => ReactNode;
   readonly seccion: SeccionAdministracion;
   /** Usuario abierto desde `?usuario=`. Si existe, se muestra su detalle. */
   readonly usuarioId: string | null;
@@ -26,9 +42,13 @@ interface AdministracionAutorizadaProps {
   readonly onAbrirUsuario: (id: string | null) => void;
 }
 
-const SECCIONES: readonly { readonly id: SeccionAdministracion; readonly etiqueta: string }[] = [
-  { id: 'usuarios', etiqueta: TEXTOS.usuariosTitulo },
-  { id: 'organizaciones', etiqueta: TEXTOS.organizacionesTitulo },
+const SECCIONES: readonly {
+  readonly id: SeccionAdministracion;
+  readonly etiqueta: string;
+  readonly icono: LucideIcon;
+}[] = [
+  { id: 'usuarios', etiqueta: TEXTOS.usuariosTitulo, icono: Users },
+  { id: 'organizaciones', etiqueta: TEXTOS.organizacionesTitulo, icono: Building2 },
 ];
 
 /**
@@ -38,6 +58,7 @@ const SECCIONES: readonly { readonly id: SeccionAdministracion; readonly etiquet
  * No decide nada con el rol local: ese control vive en `Administracion`.
  */
 export function AdministracionAutorizada({
+  encabezado,
   seccion,
   usuarioId,
   onCambiarSeccion,
@@ -47,6 +68,7 @@ export function AdministracionAutorizada({
   const envio = useEnvioUnico();
   const [avisos, setAvisos] = useState<readonly Aviso[]>([]);
   const [altaAbierta, setAltaAbierta] = useState(false);
+  const [altaOrganizacionAbierta, setAltaOrganizacionAbierta] = useState(false);
   const contador = useRef(0);
 
   const aviso = (texto: string, tipo: 'exito' | 'error') => {
@@ -61,20 +83,27 @@ export function AdministracionAutorizada({
 
   const contenido = () => {
     if (!publicada) {
-      return <Alert variant="info">{TEXTOS.seccionNoPublicada}</Alert>;
-    }
-    if (seccion === 'organizaciones') {
-      return <SeccionOrganizaciones envio={envio} onAviso={aviso} />;
-    }
-    if (usuarioId !== null) {
       return (
-        <PanelUsuario
-          usuarioId={usuarioId}
-          envio={envio}
-          onVolver={() => onAbrirUsuario(null)}
-          onAviso={aviso}
+        <EmptyState
+          icon={<PlugZap aria-hidden />}
+          title={TEXTOS.seccionNoPublicadaTitulo}
+          description={TEXTOS.seccionNoPublicada}
         />
       );
+    }
+    if (seccion === 'organizaciones') {
+      return (
+        <SeccionOrganizaciones
+          envio={envio}
+          onAviso={aviso}
+          crearAbierto={altaOrganizacionAbierta}
+          onCrear={() => setAltaOrganizacionAbierta(true)}
+          onCerrarCrear={() => setAltaOrganizacionAbierta(false)}
+        />
+      );
+    }
+    if (usuarioId !== null) {
+      return <PanelUsuario usuarioId={usuarioId} envio={envio} onAviso={aviso} />;
     }
     return (
       <>
@@ -92,25 +121,38 @@ export function AdministracionAutorizada({
     );
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      <nav aria-label={TEXTOS.seccionesAdministracion} className="flex gap-2">
-        {SECCIONES.map((item) => {
-          const activa = item.id === seccion;
-          return (
-            <Button
-              key={item.id}
-              variant={activa ? 'primary' : 'outline'}
-              aria-current={activa ? 'page' : undefined}
-              onClick={() => onCambiarSeccion(item.id)}
-            >
-              {item.etiqueta}
-            </Button>
-          );
-        })}
-      </nav>
+  // El alta de usuario solo aplica al listado; el detalle de un usuario no tiene acción de alta.
+  const acciones = !publicada ? null : seccion === 'organizaciones' ? (
+    <Button
+      variant="primary"
+      startIcon={<Plus aria-hidden="true" size={16} />}
+      onClick={() => setAltaOrganizacionAbierta(true)}
+    >
+      {TEXTOS.nuevaOrganizacion}
+    </Button>
+  ) : usuarioId === null ? (
+    <Button
+      variant="primary"
+      startIcon={<Plus aria-hidden="true" size={16} />}
+      onClick={() => setAltaAbierta(true)}
+    >
+      {TEXTOS.nuevoUsuario}
+    </Button>
+  ) : null;
 
-      {contenido()}
+  return (
+    <Stack gap={4}>
+      {encabezado(acciones)}
+      <Tabs value={seccion} onChange={(valor) => onCambiarSeccion(valor as SeccionAdministracion)}>
+        <TabList aria-label={TEXTOS.seccionesAdministracion}>
+          {SECCIONES.map((item) => (
+            <Tab key={item.id} value={item.id} icon={<item.icono size={16} aria-hidden />}>
+              {item.etiqueta}
+            </Tab>
+          ))}
+        </TabList>
+        <TabPanel value={seccion}>{contenido()}</TabPanel>
+      </Tabs>
 
       <ToastContainer position="bottom-right">
         {avisos.map((item) => (
@@ -126,6 +168,6 @@ export function AdministracionAutorizada({
           </Toast>
         ))}
       </ToastContainer>
-    </div>
+    </Stack>
   );
 }

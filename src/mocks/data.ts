@@ -18,6 +18,7 @@ import {
   type AlmacenViajes,
   type RegistroViaje,
 } from './almacen-viajes';
+import { clientesEfectivosDemoPorRol, subDeCuentaDemo } from './directorio';
 import type { ViajeResumen, PaginaViajesResumen, CrearViajeEntrada } from '@/lib/contracts/viajes';
 import type { Cliente, PaginaClientes } from '@/lib/contracts/clientes';
 import type { ViajeDetalle } from '@/lib/contracts/viajeDetalle';
@@ -69,7 +70,7 @@ export type FilaCuentaDemo = (typeof CUENTAS_DEMO)[number];
 
 /** Claim `sub` de la cuenta demo, por ejemplo `usr-demo-operador`. */
 export function sujetoDeCuenta(cuenta: CuentaDemo): string {
-  return `usr-demo-${cuenta}`;
+  return subDeCuentaDemo(cuenta);
 }
 
 /** Claim `sesion_id` de la cuenta demo. No cambia al renovar la sesión. */
@@ -175,14 +176,13 @@ export function createSessionWire(cuenta: CuentaDemo): SesionWire {
  */
 
 /**
- * Clientes efectivos de cada rol con alcance (DEC-149 #18, #24): la unión de los clientes
- * propios y los de los subordinados. Los demás roles no tienen alcance propio.
+ * Clientes efectivos de la cuenta demo de cada rol con alcance (DEC-149 #18, #24), tal como
+ * salen de la semilla del directorio: la unión de los clientes propios y los de los
+ * subordinados. Es una foto de la semilla, para pruebas y para documentar; los handlers leen
+ * el alcance vivo del directorio (`directorio.ts`), que cambia si se reasignan clientes.
  */
-export const CLIENTES_EFECTIVOS_DEMO: Readonly<Record<string, readonly string[]>> = {
-  [Rol.Monitorista]: ['CLI-1001', 'CLI-1002'],
-  [Rol.Supervisor]: ['CLI-1001', 'CLI-1002', 'CLI-1003'],
-  [Rol.Coordinador]: ['CLI-1001', 'CLI-1002', 'CLI-1003'],
-};
+export const CLIENTES_EFECTIVOS_DEMO: Readonly<Record<string, readonly string[]>> =
+  clientesEfectivosDemoPorRol();
 
 /** Resumen de cada viaje del almacén, en el orden en que se creó. */
 function resumenesViajes(): ViajeResumen[] {
@@ -302,12 +302,24 @@ export function guardarFichaMock(id: string, entrada: FichaTecnicaEntrada): Fich
   return siguiente;
 }
 
-/** Crea un viaje APROBADO en el almacén y deja listo su detalle. */
-export function crearViajeMock(entrada: CrearViajeEntrada): ViajeResumen {
+/**
+ * Crea un viaje APROBADO en el almacén y deja listo su detalle. Con `opciones.id` el viaje
+ * toma ese id (la aprobación de una solicitud crea el viaje con el mismo id); si ya existe,
+ * lo devuelve sin duplicarlo.
+ */
+export function crearViajeMock(
+  entrada: CrearViajeEntrada,
+  opciones: { readonly id?: string } = {},
+): ViajeResumen {
   const creado_en = new Date().toISOString();
+  const existente = opciones.id ? registroViaje(opciones.id) : undefined;
+  if (existente) {
+    const { viaje } = existente.detalle;
+    return { id: viaje.id, estado: viaje.estado, origen: viaje.origen };
+  }
   let id = '';
   mutarAlmacen((almacen) => {
-    id = `VJ-${almacen.siguienteId.viaje++}`;
+    id = opciones.id ?? `VJ-${almacen.siguienteId.viaje++}`;
     almacen.viajes[id] = {
       detalle: {
         viaje: {
@@ -324,6 +336,9 @@ export function crearViajeMock(entrada: CrearViajeEntrada): ViajeResumen {
       ficha: null,
       expediente: { origen: entrada.origen, destino: entrada.destinos.at(-1)?.nombre ?? '' },
       incidencias: [],
+      bitacora: [],
+      estadias: [],
+      adjuntos: [],
       escolta: [],
       emergencias: [],
       creado_en,
@@ -398,7 +413,8 @@ export function fijarEtaMock(id: string, eta_estimado: string): boolean {
  * Completa/edita la fecha/hora del servicio del viaje (E8-T9).
  *
  * Simula la operación real `completarFechaHora` del `bff` (contrato tracer.15).
- * Devuelve `false` si el viaje no existe o si la fecha/hora es inválida.
+ * Devuelve `false` si el viaje no existe o si la fecha/hora es inválida o no es posterior al
+ * momento de guardar.
  */
 export function completarFechaHoraMock(id: string, fecha_hora_servicio: string): boolean {
   if (!registroViaje(id)) return false;
@@ -406,6 +422,8 @@ export function completarFechaHoraMock(id: string, fecha_hora_servicio: string):
   if (typeof fecha_hora_servicio !== 'string' || fecha_hora_servicio.trim().length === 0) {
     return false;
   }
+  // Tracer.48 (DEC-152 #14): la fecha debe ser posterior al instante de guardar; si no, 400.
+  if (!(new Date(fecha_hora_servicio).getTime() > Date.now())) return false;
 
   mutarRegistro(id, (registro) => {
     registro.detalle.viaje.fecha_hora_servicio = fecha_hora_servicio;
@@ -413,7 +431,11 @@ export function completarFechaHoraMock(id: string, fecha_hora_servicio: string):
   return true;
 }
 
-/** Roster demo de la asignación: la aptitud de `asignarEscoltaMock` sale de aquí. */
+/**
+ * Roster de respaldo para `asignarEscoltaMock` cuando quien llama no pasa el del roster
+ * simulado. Los handlers pasan `unidadDelRosterMock`, así que la aptitud sale del mismo
+ * roster que ve el Jefe Operativo y no de una copia.
+ */
 export const UNIDADES_DEMO: readonly Unidad[] = [
   {
     id: 'UN-1001',
@@ -446,7 +468,13 @@ function aptitudDemo(recurso: AptitudRecurso['recurso'], recurso_id: string): Ap
  * Aplica la asignación atómica al detalle demo y devuelve su resultado.
  * La aptitud aparece solo aquí, después de reservar, y nunca en el roster.
  */
-export function asignarEscoltaMock(id: string, unidades_ids: string[]): Asignacion | null {
+export function asignarEscoltaMock(
+  id: string,
+  unidades_ids: string[],
+  /** Resuelve una unidad del roster simulado; por omisión, el respaldo `UNIDADES_DEMO`. */
+  unidadPorId: (unidadId: string) => Unidad | null | undefined = (unidadId) =>
+    UNIDADES_DEMO.find((item) => item.id === unidadId),
+): Asignacion | null {
   if (!registroViaje(id)) return null;
 
   mutarAlmacen((almacen) => {
@@ -463,7 +491,7 @@ export function asignarEscoltaMock(id: string, unidades_ids: string[]): Asignaci
     viaje_id: id,
     estado: EstadoViaje.Asignado,
     unidades: unidades_ids.map((unidad_id) => {
-      const unidad = UNIDADES_DEMO.find((item) => item.id === unidad_id);
+      const unidad = unidadPorId(unidad_id);
       return {
         unidad_id,
         aptitud: unidad
@@ -491,26 +519,6 @@ import type {
 } from '@/lib/contracts/historicoViaje';
 
 const TAMANO_PAGINA_HISTORICO = 2;
-const BITACORA_DEMO: EntradaBitacora[] = [
-  {
-    id: 'BIT-1001',
-    viaje_id: 'VJ-1001',
-    texto: 'Unidad en tránsito hacia el destino.',
-    autor: 'Mesa de monitoreo',
-    ts: new Date(Date.now() - 7_200_000).toISOString(),
-  },
-];
-const ESTADIAS_DEMO: Estadia[] = [
-  {
-    id: 'EST-1001',
-    viaje_id: 'VJ-1001',
-    motivo: 'descanso',
-    eje_autorizacion: 'autorizada',
-    inicio: new Date(Date.now() - 3_600_000).toISOString(),
-    cierre: null,
-  },
-];
-let siguienteHistoricoDemo = 2000;
 
 function paginaHistorico<T>(
   items: readonly T[],
@@ -522,46 +530,55 @@ function paginaHistorico<T>(
   return { items: pagina, cursor_siguiente: fin < items.length ? String(fin) : null };
 }
 
-export function listarBitacoraMock(viajeId: string, cursor: string | null): PaginaBitacora {
-  return paginaHistorico(
-    BITACORA_DEMO.filter((entrada) => entrada.viaje_id === viajeId),
-    cursor,
-  );
+/** Siguiente número de un contador del almacén. Se guarda con el resto, así sobrevive a la recarga. */
+function tomarNumero(clave: keyof AlmacenViajes['siguienteId']): number {
+  let numero = 0;
+  mutarAlmacen((almacen) => {
+    numero = almacen.siguienteId[clave]++;
+  });
+  return numero;
 }
 
+export function listarBitacoraMock(viajeId: string, cursor: string | null): PaginaBitacora {
+  return paginaHistorico(registroViaje(viajeId)?.bitacora ?? [], cursor);
+}
+
+/** Registra una nota. `autor` es quien la firma (el usuario de la sesión). */
 export function registrarEntradaBitacoraMock(
   viajeId: string,
   entrada: EntradaBitacoraEntrada,
+  autor = 'Operador demo',
 ): EntradaBitacora {
   const registrada: EntradaBitacora = {
-    id: `BIT-${siguienteHistoricoDemo++}`,
+    id: `BIT-${tomarNumero('bitacora')}`,
     viaje_id: viajeId,
     texto: entrada.texto,
-    autor: 'Operador demo',
+    autor,
     ts: new Date().toISOString(),
   };
-  BITACORA_DEMO.push(registrada);
+  mutarRegistro(viajeId, (registro) => {
+    registro.bitacora.push(registrada);
+  });
   return registrada;
 }
-
 /**
  * Expediente demo del viaje (E8-T17). Respeta `DescargaViaje` y su
  * `additionalProperties: false`: no incluye `cuenta_espejo` ni `clave_amago`.
  * Devuelve `null` si el viaje no existe.
  */
-export function descargarViajeMock(viajeId: string): DescargaViaje | null {
+export function descargarViajeMock(viajeId: string, autor = 'Operador demo'): DescargaViaje | null {
   const registro = registroViaje(viajeId);
   if (!registro) return null;
   return {
     viaje_id: viajeId,
     ficha: {
-      estado: 'en_curso',
+      estado: registro.detalle.viaje.estado,
       origen: registro.expediente.origen,
       destinos: registro.detalle.viaje.destinos,
       fecha_hora_servicio: registro.detalle.viaje.fecha_hora_servicio ?? null,
       tipo_servicio: 'escolta',
     },
-    bitacora: BITACORA_DEMO.filter((entrada) => entrada.viaje_id === viajeId).map((entrada) => ({
+    bitacora: registro.bitacora.map((entrada) => ({
       texto: entrada.texto,
       autor: entrada.autor,
       ts: entrada.ts,
@@ -569,36 +586,32 @@ export function descargarViajeMock(viajeId: string): DescargaViaje | null {
     auditoria: [
       {
         entidad: 'viaje',
-        actor: 'Operador demo',
-        ts: new Date(Date.now() - 3_600_000).toISOString(),
+        actor: autor,
+        ts: registro.creado_en,
       },
     ],
     generado_en: new Date().toISOString(),
   };
 }
-
 /** Origen simulado del almacenamiento de objetos. El `PUT` y la descarga van a este origen. */
 export const ALMACEN_MOCK = 'https://almacenamiento.mock.ai27.local';
-
-interface AdjuntoDemo {
-  readonly viajeId: string;
-  adjunto: Adjunto;
-  lecturas: number;
-}
-const ADJUNTOS_DEMO: AdjuntoDemo[] = [];
-let siguienteAdjuntoDemo = 1;
 
 /**
  * Adjuntos demo (E8-T17, Bloque C). Simula el escáner: un adjunto pasa de `pendiente` a
  * `limpio` después de dos lecturas de la lista. Es comportamiento de mock, no del backend.
  */
 export function listarAdjuntosMock(viajeId: string): PaginaAdjuntos {
-  const items = ADJUNTOS_DEMO.filter((registro) => registro.viajeId === viajeId).map((registro) => {
-    registro.lecturas += 1;
-    if (registro.adjunto.estado_escaneo === 'pendiente' && registro.lecturas >= 2) {
-      registro.adjunto = { ...registro.adjunto, estado_escaneo: 'limpio' };
+  const registro = registroViaje(viajeId);
+  if (!registro) return { items: [] };
+  const items: Adjunto[] = [];
+  mutarRegistro(viajeId, (r) => {
+    for (const guardado of r.adjuntos) {
+      guardado.lecturas += 1;
+      if (guardado.adjunto.estado_escaneo === 'pendiente' && guardado.lecturas >= 2) {
+        guardado.adjunto = { ...guardado.adjunto, estado_escaneo: 'limpio' };
+      }
+      items.push(guardado.adjunto);
     }
-    return registro.adjunto;
   });
   return { items };
 }
@@ -607,20 +620,21 @@ export function crearIntencionSubidaMock(
   viajeId: string,
   entrada: IntencionSubidaAdjuntoEntrada,
 ): IntencionSubidaAdjunto {
-  const adjuntoId = `ADJ-${siguienteAdjuntoDemo++}`;
-  ADJUNTOS_DEMO.push({
-    viajeId,
-    lecturas: 0,
-    adjunto: {
-      id: adjuntoId,
-      viaje_id: viajeId,
-      nombre: entrada.nombre,
-      tipo_medio: entrada.tipo_medio,
-      tamano_bytes: entrada.tamano_bytes,
-      checksum_sha256: entrada.checksum_sha256,
-      estado_escaneo: 'pendiente',
-      creado_en: new Date().toISOString(),
-    },
+  const adjuntoId = `ADJ-${tomarNumero('adjunto')}`;
+  mutarRegistro(viajeId, (registro) => {
+    registro.adjuntos.push({
+      lecturas: 0,
+      adjunto: {
+        id: adjuntoId,
+        viaje_id: viajeId,
+        nombre: entrada.nombre,
+        tipo_medio: entrada.tipo_medio,
+        tamano_bytes: entrada.tamano_bytes,
+        checksum_sha256: entrada.checksum_sha256,
+        estado_escaneo: 'pendiente',
+        creado_en: new Date().toISOString(),
+      },
+    });
   });
   return {
     adjunto_id: adjuntoId,
@@ -630,8 +644,8 @@ export function crearIntencionSubidaMock(
 }
 
 export function descargarAdjuntoMock(viajeId: string, adjuntoId: string): DescargaAdjunto | null {
-  const registro = ADJUNTOS_DEMO.find(
-    (candidato) => candidato.viajeId === viajeId && candidato.adjunto.id === adjuntoId,
+  const registro = registroViaje(viajeId)?.adjuntos.find(
+    (candidato) => candidato.adjunto.id === adjuntoId,
   );
   if (!registro) return null;
   return {
@@ -639,21 +653,33 @@ export function descargarAdjuntoMock(viajeId: string, adjuntoId: string): Descar
     expira_en: new Date(Date.now() + 5 * 60_000).toISOString(),
   };
 }
-
 /**
  * Reportes demo del dashboard (E8-T17, Bloque B). Datos ficticios para desarrollo en modo
  * mock; no son cifras reales. Respetan la forma de `ReporteViajes` y `ReporteEstados`.
  */
 export type VarianteFrescuraMock = 'fresca' | 'atrasada' | 'no_informada' | 'sin_datos';
 
-/** Filas de reporte derivadas del almacén: una por viaje, con su estado actual. */
-function filasReporte(): FilaViaje[] {
-  return Object.values(obtenerAlmacen().viajes).map(({ detalle, creado_en, cerrado_en }) => ({
-    viaje_id: detalle.viaje.id,
-    estado: detalle.viaje.estado,
-    creado_en,
-    ...(cerrado_en && { cerrado_en }),
-  }));
+/**
+ * Viajes que entran en un reporte: `null` son todos; con un conjunto de ids, solo esos.
+ * El reporte de un rol con alcance cuenta únicamente los viajes de sus clientes, para que
+ * el dashboard cuadre con la lista de viajes que ese rol ve.
+ */
+export type ViajesVisiblesMock = ReadonlySet<string> | null;
+
+function esVisible(visibles: ViajesVisiblesMock, viajeId: string): boolean {
+  return visibles === null || visibles.has(viajeId);
+}
+
+/** Filas de reporte derivadas del almacén: una por viaje visible, con su estado actual. */
+function filasReporte(visibles: ViajesVisiblesMock): FilaViaje[] {
+  return Object.values(obtenerAlmacen().viajes)
+    .filter(({ detalle }) => esVisible(visibles, detalle.viaje.id))
+    .map(({ detalle, creado_en, cerrado_en }) => ({
+      viaje_id: detalle.viaje.id,
+      estado: detalle.viaje.estado,
+      creado_en,
+      ...(cerrado_en && { cerrado_en }),
+    }));
 }
 
 /** Frescura del reporte según la variante. `stale` se omite cuando el contrato lo omitiría. */
@@ -678,8 +704,9 @@ function frescuraMock(variante: VarianteFrescuraMock): {
 export function reporteViajesMock(
   consulta: { readonly enCurso: boolean },
   variante: VarianteFrescuraMock,
+  visibles: ViajesVisiblesMock = null,
 ): ReporteViajes {
-  const todas = filasReporte();
+  const todas = filasReporte(visibles);
   const filas = consulta.enCurso ? todas.filter((fila) => fila.cerrado_en === undefined) : todas;
   return { filas, total: filas.length, ...frescuraMock(variante) };
 }
@@ -689,9 +716,13 @@ export function reporteViajesMock(
  * están hoy en cada estado (respuesta de Producto a la Pregunta 9, E8-T17). El mock no
  * filtra por periodo. Solo aparecen los estados con al menos un cambio.
  */
-export function reporteEstadosMock(variante: VarianteFrescuraMock): ReporteEstados {
+export function reporteEstadosMock(
+  variante: VarianteFrescuraMock,
+  visibles: ViajesVisiblesMock = null,
+): ReporteEstados {
   const porEstado = new Map<string, number>();
   for (const cambio of obtenerAlmacen().cambios_estado) {
+    if (!esVisible(visibles, cambio.viaje_id)) continue;
     porEstado.set(cambio.estado, (porEstado.get(cambio.estado) ?? 0) + 1);
   }
   return {
@@ -720,7 +751,7 @@ export function abrirIncidenciaMock(
     return 'condicion_ya_abierta';
   }
   const incidencia: Incidencia = {
-    id: `INC-${siguienteHistoricoDemo++}`,
+    id: `INC-${tomarNumero('incidencia')}`,
     viaje_id: viajeId,
     tipo_interno: entrada.tipo_interno,
     estado: 'en_atencion',
@@ -760,22 +791,21 @@ export function resolverIncidenciaMock(viajeId: string, incidenciaId: string): I
 }
 
 export function listarEstadiasMock(viajeId: string, cursor: string | null): PaginaEstadias {
-  return paginaHistorico(
-    ESTADIAS_DEMO.filter((estadia) => estadia.viaje_id === viajeId),
-    cursor,
-  );
+  return paginaHistorico(registroViaje(viajeId)?.estadias ?? [], cursor);
 }
 
 export function abrirEstadiaMock(viajeId: string, entrada: EstadiaEntrada): Estadia {
   const estadia: Estadia = {
-    id: `EST-${siguienteHistoricoDemo++}`,
+    id: `EST-${tomarNumero('estadia')}`,
     viaje_id: viajeId,
     motivo: entrada.motivo,
     eje_autorizacion: entrada.eje_autorizacion,
     inicio: new Date().toISOString(),
     cierre: null,
   };
-  ESTADIAS_DEMO.push(estadia);
+  mutarRegistro(viajeId, (registro) => {
+    registro.estadias.push(estadia);
+  });
   return estadia;
 }
 
@@ -783,11 +813,15 @@ export function cerrarEstadiaMock(
   viajeId: string,
   estadiaId: string,
 ): Estadia | 'estadia_ya_cerrada' | null {
-  const estadia = ESTADIAS_DEMO.find((item) => item.viaje_id === viajeId && item.id === estadiaId);
+  const estadia = registroViaje(viajeId)?.estadias.find((item) => item.id === estadiaId);
   if (!estadia) return null;
   if (estadia.cierre) return 'estadia_ya_cerrada';
-  estadia.cierre = new Date().toISOString();
-  return { ...estadia };
+  const cierre = new Date().toISOString();
+  mutarRegistro(viajeId, (registro) => {
+    const guardada = registro.estadias.find((item) => item.id === estadiaId);
+    if (guardada) guardada.cierre = cierre;
+  });
+  return { ...estadia, cierre };
 }
 
 /*
@@ -922,6 +956,8 @@ function reclamoDemo(conversacionId: string, responsableId: string, version: num
 function crearConversacionInterna(
   base: {
     id: string;
+    /** Viaje de la conversación. Su cliente es `clienteId`: se corresponde con el del almacén. */
+    viajeId: string;
     clienteId: string;
     version: number;
     responsableId?: string;
@@ -938,7 +974,7 @@ function crearConversacionInterna(
     mensajes,
     conversacion: {
       id: base.id,
-      viaje_id: `VJ-${base.id.replace('CNV-', '100')}`,
+      viaje_id: base.viajeId,
       cliente_id: base.clienteId,
       bandeja_id: 'BDJ-1',
       estado: base.estado ?? 'abierta',
@@ -967,7 +1003,7 @@ function crearEstadoConversaciones(sujetoId: string): EstadoConversacionesMock {
     conversaciones: [
       // En el pool, sin atender, con historial anterior a cualquier alta.
       crearConversacionInterna(
-        { id: c.pool, clienteId: 'CLI-1001', version: 2, revisionCambio: 1 },
+        { id: c.pool, viajeId: 'VJ-1001', clienteId: 'CLI-1001', version: 2, revisionCambio: 1 },
         [
           mensajeDemo(c.pool, 3, 'cliente', 'Buenos días, ¿ya salió la unidad?', o),
           mensajeDemo(c.pool, 7, 'ai27', 'Estamos confirmando con el monitorista.', o),
@@ -978,6 +1014,7 @@ function crearEstadoConversaciones(sujetoId: string): EstadoConversacionesMock {
       crearConversacionInterna(
         {
           id: c.mia,
+          viajeId: 'VJ-1002',
           clienteId: 'CLI-1002',
           version: 3,
           responsableId: sujetoId,
@@ -991,7 +1028,14 @@ function crearEstadoConversaciones(sujetoId: string): EstadoConversacionesMock {
       ),
       // Reclamada por otra persona.
       crearConversacionInterna(
-        { id: c.deOtro, clienteId: 'CLI-1003', version: 5, responsableId: o, revisionCambio: 3 },
+        {
+          id: c.deOtro,
+          viajeId: 'VJ-1004',
+          clienteId: 'CLI-1003',
+          version: 5,
+          responsableId: o,
+          revisionCambio: 3,
+        },
         [
           mensajeDemo(c.deOtro, 2, 'cliente', 'Necesito cambiar el destino.', o),
           mensajeDemo(c.deOtro, 6, 'ai27', 'Lo estamos revisando.', o),
@@ -1001,6 +1045,7 @@ function crearEstadoConversaciones(sujetoId: string): EstadoConversacionesMock {
       crearConversacionInterna(
         {
           id: c.atendida,
+          viajeId: 'VJ-1003',
           clienteId: 'CLI-1001',
           version: 1,
           responsableId: sujetoId,
@@ -1016,6 +1061,7 @@ function crearEstadoConversaciones(sujetoId: string): EstadoConversacionesMock {
       crearConversacionInterna(
         {
           id: c.soloLectura,
+          viajeId: 'VJ-1009',
           clienteId: CLIENTE_SIN_NOMBRE_DEMO,
           version: 4,
           estado: 'solo_lectura',
@@ -1029,7 +1075,13 @@ function crearEstadoConversaciones(sujetoId: string): EstadoConversacionesMock {
       // En el pool, con historial más largo que una página de mensajes. Cae en la
       // segunda página de la bandeja (cursor).
       crearConversacionInterna(
-        { id: c.historialLargo, clienteId: 'CLI-1002', version: 0, revisionCambio: 6 },
+        {
+          id: c.historialLargo,
+          viajeId: 'VJ-1005',
+          clienteId: 'CLI-1002',
+          version: 0,
+          revisionCambio: 6,
+        },
         [
           mensajeDemo(c.historialLargo, 2, 'cliente', 'Mensaje 2 del historial.', o),
           mensajeDemo(c.historialLargo, 5, 'ai27', 'Mensaje 5 del historial.', o),
