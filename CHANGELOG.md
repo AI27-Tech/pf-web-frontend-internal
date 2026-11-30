@@ -14,8 +14,8 @@
 - **Administración:** `SeccionUsuarios` y `SeccionOrganizaciones` con `FilterBar`, `Table` y `Pagination`. El alta de usuario pasa a `GrupoRadios` para el rol. La paginación por cursor admite saltar a una página ya visitada.
 - **Componentes locales:** `EnlaceAccion` (botón con aspecto de enlace) y `GrupoRadios`, marcados como brecha de UI. El inventario completo, con propuestas para la librería y cuatro defectos observados, está en `.kiro/specs/estilos-propios-conversaciones-catalogos/BRECHAS-UI.md`.
 - **Mocks de emergencias:** al reclamar, `responsable_id` es el `sub` del token de quien reclama, para que la interfaz le ofrezca resolver.
-- **Pruebas:** nuevas o ampliadas en `tests/layout` (grupos, tema, configuración de cuenta), `tests/administracion` (alta de usuario, paginación por cursor), `tests/catalogos`, `tests/roster`, `tests/solicitudes` y `tests/conversaciones`.
-  **Verificación:** `vitest run` 114 archivos y 1694 pruebas en verde; `tsc --build --force` y `eslint .` sin errores. `prettier --check` pasa sobre los archivos de la rama; con el checkout de Windows en CRLF, `pnpm run format:check` avisa de todo el repo por los saltos de línea. `playwright test` y la prueba manual en `dev:mock` no se ejecutaron.
+- **Pruebas:** nuevas o ampliadas en `tests/layout` (grupos, tema, configuración de cuenta), `tests/administracion` (alta de usuario, paginación por cursor), `tests/catalogos`, `tests/roster`, `tests/solicitudes` y `tests/conversaciones`. `e2e/roster.spec.ts` se actualiza al formulario nuevo de unidad: vehículo y custodio son selectores con búsqueda (antes botones y casillas) y el paso de página usa el botón "Next page" de `Pagination`, que ya no muestra el número de página.
+  **Verificación:** `vitest run` 114 archivos y 1694 pruebas en verde; `tsc --build --force` y `eslint .` sin errores. `prettier --check` pasa sobre los archivos de la rama; con el checkout de Windows en CRLF, `pnpm run format:check` avisa de todo el repo por los saltos de línea. `playwright test` (`CI=1`, 2 workers): 5 pruebas en verde tras actualizar `e2e/roster.spec.ts`, que antes fallaba en CI. La prueba manual en `dev:mock` no se ejecutó.
   **Pendiente:**
 - Registrar como DEC la excepción de Conversaciones sin la mensajería de la librería (BRECHAS-UI).
 - Migrar a la librería los componentes locales cuando publique el equivalente (`MasterDetail`, lista seleccionable, `PanelHeader`, `Button variant="link"`, `RadioGroup`).
@@ -33,6 +33,7 @@
 - `tests/layout/{configuracion-cuenta.test.tsx,grupos-navegacion.test.ts,tema.test.ts}` (nuevos), `tests/layout/{navigation-visibility.test.ts,requiere-capacidad.test.tsx}`
 - `tests/administracion/{alta-usuario.test.tsx,paginacion-cursor.test.ts}` (nuevos), `tests/administracion/{dod-acceso-administracion,encabezado-administracion,panel-y-secciones}.test.tsx`
 - `tests/catalogos/validaciones.test.ts` (nuevo), `tests/catalogos/Catalogos.test.tsx`
+- `e2e/roster.spec.ts`
 - `tests/roster/Roster.test.tsx`, `tests/solicitudes/{Solicitudes,TransferirSolicitud}.test.tsx`, `tests/conversaciones/BandejaConversaciones.test.tsx`
 - `CHANGELOG.md`
 
