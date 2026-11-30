@@ -60,6 +60,14 @@ function renderCatalogos() {
 
 const filaDe = (texto: string) => screen.getByText(texto).closest('tr');
 
+/** Cada catálogo es una pestaña: se abre antes de leer o escribir en él. */
+const abrirPestana = (nombre: 'Vehículos' | 'Custodios') =>
+  userEvent.click(screen.getByRole('tab', { name: new RegExp(nombre) }));
+
+/** La lista pagina de 10 en 10: lo agregado al final se encuentra buscándolo. */
+const buscar = (placeholder: string, texto: string) =>
+  userEvent.type(screen.getByPlaceholderText(placeholder), texto);
+
 describe('Catálogos — acceso por rol', () => {
   it.each([Rol.Monitorista, Rol.Supervisor, Rol.Ejecutivo, Rol.Reaccion, Rol.Cotizacion])(
     '%s ve "sin permiso" y no se piden vehículos ni custodios',
@@ -78,8 +86,10 @@ describe('Catálogos — acceso por rol', () => {
     renderCatalogos();
 
     expect(await screen.findByText('P-101')).toBeInTheDocument();
-    expect(await screen.findByText('Juan Pérez')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nuevo vehículo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Editar/ })).toBeNull();
+    await abrirPestana('Custodios');
+    expect(await screen.findByText('Juan Pérez')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Nuevo custodio' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Editar/ })).toBeNull();
   });
@@ -92,6 +102,9 @@ describe('Catálogos — acceso por rol', () => {
     expect(
       await screen.findByText('No tienes permiso para consultar los vehículos.'),
     ).toBeInTheDocument();
+    // Si la lista no cargó por falta de permiso, tampoco se ofrece el alta.
+    expect(screen.queryByRole('button', { name: 'Nuevo vehículo' })).toBeNull();
+    await abrirPestana('Custodios');
     expect(
       await screen.findByText('No tienes permiso para consultar los custodios.'),
     ).toBeInTheDocument();
@@ -127,12 +140,13 @@ describe('Catálogos — acceso por rol', () => {
     renderCatalogos();
 
     expect(await screen.findByText('C-01')).toBeInTheDocument();
-    expect(await screen.findByText('Elena Soto')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nuevo vehículo' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nuevo custodio' })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Editar vehículo C-01 · AAA-1' }),
     ).toBeInTheDocument();
+    await abrirPestana('Custodios');
+    expect(await screen.findByText('Elena Soto')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nuevo custodio' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Editar custodio Elena Soto' })).toBeInTheDocument();
   });
 
@@ -144,9 +158,13 @@ describe('Catálogos — acceso por rol', () => {
     );
     renderCatalogos();
 
+    expect(await screen.findByText('P-101')).toBeInTheDocument();
+    await abrirPestana('Custodios');
     expect(
       await screen.findByText('No tienes permiso para consultar los custodios.'),
     ).toBeInTheDocument();
+    // La otra pestaña sigue a la mano.
+    await abrirPestana('Vehículos');
     expect(await screen.findByText('P-101')).toBeInTheDocument();
     expect(logoutSpy).not.toHaveBeenCalled();
   });
@@ -168,16 +186,48 @@ describe('Catálogos — vehículos', () => {
     renderCatalogos();
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo vehículo' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Moto' }));
-    await userEvent.type(screen.getByLabelText('Económico'), 'M-09');
-    await userEvent.type(screen.getByLabelText('Placas'), 'ZZZ-111');
+    await userEvent.type(screen.getByLabelText(/Económico/), 'M-09');
+    await userEvent.type(screen.getByLabelText(/Placas/), 'ZZZ-111');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar vehículo' }));
 
     expect(await screen.findByText('Vehículo creado.')).toBeInTheDocument();
+    // El nuevo queda al final (página 2): se encuentra buscándolo.
+    await buscar('Buscar por económico o placas', 'M-09');
     await waitFor(() => expect(filaDe('M-09')).toHaveTextContent('ZZZ-111'));
     expect(filaDe('M-09')).toHaveTextContent('Activa');
     expect(cuerpos).toEqual([
       { tipo: 'moto', estado: 'activa', economico: 'M-09', placas: 'ZZZ-111' },
     ]);
+  });
+
+  it('al abrir el alta, el foco cae en el tipo (lo único obligatorio)', async () => {
+    renderCatalogos();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo vehículo' }));
+
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Coche' })).toHaveFocus());
+  });
+
+  it('guardar sin tipo marca el error en el campo, no envía nada y devuelve el foco al tipo', async () => {
+    renderCatalogos();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo vehículo' }));
+    // El botón no está gris: el motivo se dice en el campo.
+    const guardar = screen.getByRole('button', { name: 'Guardar vehículo' });
+    expect(guardar).toBeEnabled();
+    await userEvent.click(guardar);
+
+    expect(await screen.findByText('Elige coche o moto.')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Coche' })).toHaveFocus();
+    expect(cuerpos).toEqual([]);
+  });
+
+  it('Enter en un campo envía el alta', async () => {
+    renderCatalogos();
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo vehículo' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Coche' }));
+    await userEvent.type(screen.getByLabelText(/Económico/), 'P-200{Enter}');
+
+    expect(await screen.findByText('Vehículo creado.')).toBeInTheDocument();
+    expect(cuerpos).toEqual([{ tipo: 'coche', estado: 'activa', economico: 'P-200' }]);
   });
 
   it('desactivar envía solo el estado y la lista lo refleja', async () => {
@@ -231,28 +281,208 @@ describe('Catálogos — custodios', () => {
   it('lista nombre, teléfono y estado', async () => {
     renderCatalogos();
 
+    await abrirPestana('Custodios');
     await screen.findByRole('table', { name: 'Custodios' });
     await waitFor(() => expect(filaDe('Juan Pérez')).toHaveTextContent('+52 55 1000 0001'));
-    expect(filaDe('Rosa Díaz')).toHaveTextContent('Inactivo');
+    await buscar('Buscar por nombre o teléfono', 'Rosa');
+    await waitFor(() => expect(filaDe('Rosa Díaz')).toHaveTextContent('Inactivo'));
   });
 
   it('alta feliz con nombre y teléfono', async () => {
     renderCatalogos();
+    await abrirPestana('Custodios');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
     await userEvent.type(screen.getByLabelText(/Nombre/), 'Carla Ruiz');
-    await userEvent.type(screen.getByLabelText('Teléfono'), '+52 55 2000 0000');
+    await userEvent.type(screen.getByLabelText(/Teléfono/), '+52 55 2000 0000');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar custodio' }));
 
     expect(await screen.findByText('Custodio creado.')).toBeInTheDocument();
+    await buscar('Buscar por nombre o teléfono', 'Carla');
     await waitFor(() => expect(filaDe('Carla Ruiz')).toHaveTextContent('Activo'));
     expect(cuerpos).toEqual([
       { nombre: 'Carla Ruiz', estado: 'activo', telefono: '+52 55 2000 0000' },
     ]);
   });
 
-  it('el alta exige nombre', async () => {
+  it('guardar sin nombre marca el error en el campo, no envía nada y deja el foco en el nombre', async () => {
     renderCatalogos();
+    await abrirPestana('Custodios');
     await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
+    // El botón no está gris: el motivo se dice en el campo.
+    const guardar = screen.getByRole('button', { name: 'Guardar custodio' });
+    expect(guardar).toBeEnabled();
+    await userEvent.click(guardar);
+
+    expect(await screen.findByText('Escribe el nombre del custodio.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre/)).toHaveFocus();
+    expect(cuerpos).toEqual([]);
+  });
+
+  it('un nombre de solo espacios cuenta como vacío', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
+    await userEvent.type(screen.getByLabelText(/Nombre/), '   ');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar custodio' }));
+
+    expect(await screen.findByText('Escribe el nombre del custodio.')).toBeInTheDocument();
+    expect(cuerpos).toEqual([]);
+  });
+
+  it('el error se va en cuanto se corrige, sin volver a guardar', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar custodio' }));
+    await screen.findByText('Escribe el nombre del custodio.');
+
+    await userEvent.type(screen.getByLabelText(/Nombre/), 'Carla');
+
+    await waitFor(() => expect(screen.queryByText('Escribe el nombre del custodio.')).toBeNull());
+  });
+
+  it('al abrir el alta, el foco cae en el nombre', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
+
+    await waitFor(() => expect(screen.getByLabelText(/Nombre/)).toHaveFocus());
+  });
+
+  it('un teléfono con letras se avisa al salir del campo y no se envía', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
+    await userEvent.type(screen.getByLabelText(/Nombre/), 'Carla Ruiz');
+    await userEvent.type(screen.getByLabelText(/Teléfono/), '55 abcd 0001');
+    await userEvent.tab();
+
+    expect(await screen.findByText(/Usa solo números/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar custodio' }));
+    expect(screen.getByLabelText(/Teléfono/)).toHaveFocus();
+    expect(cuerpos).toEqual([]);
+  });
+
+  it('un teléfono con muy pocos dígitos dice el rango permitido', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
+    await userEvent.type(screen.getByLabelText(/Nombre/), 'Carla Ruiz');
+    await userEvent.type(screen.getByLabelText(/Teléfono/), '12345');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar custodio' }));
+
+    expect(await screen.findByText(/entre 7 y 15 dígitos/)).toBeInTheDocument();
+    expect(cuerpos).toEqual([]);
+  });
+
+  it('el teléfono es opcional: sin él, el alta se envía', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo custodio' }));
+    await userEvent.type(screen.getByLabelText(/Nombre/), 'Carla Ruiz{Enter}');
+
+    expect(await screen.findByText('Custodio creado.')).toBeInTheDocument();
+    expect(cuerpos).toEqual([{ nombre: 'Carla Ruiz', estado: 'activo' }]);
+  });
+
+  it('un teléfono antiguo con otro formato no impide cambiar el estado', async () => {
+    server.use(
+      http.get(path('/custodios'), () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 'CUS-3006',
+              nombre: 'Rosa Díaz',
+              telefono: 'ext 123',
+              estado: 'activo',
+              version: 1,
+            },
+          ],
+          cursor_siguiente: null,
+        }),
+      ),
+    );
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar custodio Rosa Díaz' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Custodio activo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar custodio' }));
+
+    expect(await screen.findByText('Custodio actualizado.')).toBeInTheDocument();
+    expect(cuerpos).toEqual([{ estado: 'inactivo' }]);
+  });
+
+  it('editar sin cambios deja el guardado deshabilitado', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Editar custodio Juan Pérez' }),
+    );
+
     expect(screen.getByRole('button', { name: 'Guardar custodio' })).toBeDisabled();
+  });
+});
+
+describe('Catálogos — contadores, paginación y búsqueda', () => {
+  it('cada pestaña muestra cuántos registros tiene', async () => {
+    renderCatalogos();
+
+    expect(await screen.findByRole('tab', { name: /Vehículos\s*12/ })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /Custodios\s*14/ })).toBeInTheDocument();
+  });
+
+  it('el botón de alta está en el encabezado y cambia con la pestaña', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+
+    expect(screen.getByRole('button', { name: 'Nuevo vehículo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nuevo custodio' })).toBeNull();
+
+    await abrirPestana('Custodios');
+    expect(await screen.findByRole('button', { name: 'Nuevo custodio' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nuevo vehículo' })).toBeNull();
+
+    // Abre el alta de la pestaña activa, no la de la otra.
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo custodio' }));
+    expect(await screen.findByRole('dialog', { name: 'Nuevo custodio' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Nuevo vehículo' })).toBeNull();
+  });
+
+  it('pagina de 10 en 10 sin volver a pedir la lista', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+    expect(screen.queryByText('P-106')).toBeNull();
+    const pedidos = peticiones.filter((p) => p === 'GET /api/v1/vehiculos').length;
+
+    await userEvent.click(
+      // Pagination de la librería rotula en inglés (Next page); acepta también el texto en español.
+      screen.getByRole('button', { name: /next page|página siguiente/i }),
+    );
+
+    expect(await screen.findByText('P-106')).toBeInTheDocument();
+    expect(screen.queryByText('P-101')).toBeNull();
+    expect(peticiones.filter((p) => p === 'GET /api/v1/vehiculos')).toHaveLength(pedidos);
+  });
+
+  it('la búsqueda ignora acentos y mayúsculas', async () => {
+    renderCatalogos();
+    await abrirPestana('Custodios');
+    await screen.findByText('Ana López');
+
+    await buscar('Buscar por nombre o teléfono', 'PEREZ');
+
+    await waitFor(() => expect(screen.queryByText('Ana López')).toBeNull());
+    expect(screen.getByText('Juan Pérez')).toBeInTheDocument();
+  });
+
+  it('sin coincidencias avisa y "Limpiar filtros" devuelve la lista', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+
+    await buscar('Buscar por económico o placas', 'zzzz');
+    expect(await screen.findByText('Sin resultados')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(await screen.findByText('P-101')).toBeInTheDocument();
   });
 });

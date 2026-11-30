@@ -1,3 +1,4 @@
+/* BRECHA-UI: layout maestro-detalle, lista seleccionable, cabecera de panel, chat, compositor y skeletons propios (BRECHAS-UI #1 a #6). Migrar a la librería: .kiro/specs/estilos-propios-conversaciones-catalogos/BRECHAS-UI.md */
 /*
  * Conversaciones: pantalla dedicada. El listado ocupa la parte media y la conversación abierta
  * va en una columna fija a la derecha, como tarjeta. El chat (lista, burbujas y compositor) es
@@ -145,34 +146,6 @@
 .listaPie {
   padding: var(--ui-space-3) var(--ui-space-4);
   text-align: center;
-}
-
-/* Acción con aspecto de hipervínculo ("Cargar más"). */
-.enlace {
-  padding: 0;
-  color: var(--ui-color-primary);
-  background: none;
-  border: 0;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
-.enlace:hover {
-  color: var(--ui-color-primary-hover);
-}
-
-.enlace:focus-visible {
-  outline: 2px solid var(--ui-color-primary);
-  outline-offset: 2px;
-  border-radius: var(--ui-radius-sm);
-}
-
-.enlace:disabled {
-  color: var(--ui-color-text-muted);
-  text-decoration: none;
-  cursor: progress;
 }
 
 /* ---------- Skeletons: misma medida que la fila, el mensaje y el compositor ---------- */

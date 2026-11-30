@@ -1,7 +1,8 @@
+// BRECHA-UI: burbujas, separador de día y lectura de chat propios; la librería tiene MessageBubble/MessageList por evaluar (BRECHAS-UI #4).
 import { Fragment, useEffect, useRef } from 'react';
 import { EmptyState } from '@ai27-tech/ui';
+import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
 import type { Mensaje } from '@/lib/contracts/conversaciones';
-import { EnlaceAccion } from './EnlaceAccion';
 import estilos from './conversaciones.module.css';
 
 interface ListaMensajesProps {

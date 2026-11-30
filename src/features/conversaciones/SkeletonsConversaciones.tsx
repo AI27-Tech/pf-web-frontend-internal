@@ -1,3 +1,4 @@
+// BRECHA-UI: la librería no tiene skeletons de lista seleccionable ni de chat (BRECHAS-UI #6).
 import { Skeleton } from '@ai27-tech/ui';
 import estilos from './conversaciones.module.css';
 
@@ -23,10 +24,10 @@ export function SkeletonListaConversaciones({ filas = 6 }: { filas?: number }) {
 
 /** Burbujas alternadas (cliente a la izquierda, equipo a la derecha), con su hora. */
 const BURBUJAS = [
-  { lado: 'cliente', ancho: '60%', alto: '2.75rem' },
-  { lado: 'equipo', ancho: '45%', alto: '2.25rem' },
-  { lado: 'cliente', ancho: '35%', alto: '2.25rem' },
-  { lado: 'equipo', ancho: '55%', alto: '3.5rem' },
+  { lado: 'cliente', ancho: '18rem', alto: '2.75rem' },
+  { lado: 'equipo', ancho: '13rem', alto: '2.25rem' },
+  { lado: 'cliente', ancho: '10rem', alto: '2.25rem' },
+  { lado: 'equipo', ancho: '16rem', alto: '3.5rem' },
 ] as const;
 
 /** Cabecera, mensajes y compositor, con las mismas medidas que `PanelConversacion`. */
@@ -49,12 +50,11 @@ export function SkeletonConversacion() {
             className={`${estilos.skeletonMensaje} ${
               lado === 'cliente' ? estilos.mensajeCliente : estilos.mensajeEquipo
             }`}
-            style={{ width: ancho }}
           >
             <Skeleton variant="text" width="3.5rem" />
             <Skeleton
               variant="rect"
-              width="100%"
+              width={ancho}
               height={alto}
               className={estilos.skeletonBurbuja}
             />

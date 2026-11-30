@@ -1,3 +1,4 @@
+// BRECHA-UI: usa cabecera, avisos y nota de solo lectura propios de panel (BRECHAS-UI #3).
 import { useState } from 'react';
 import { Alert, Button, Inline, Modal } from '@ai27-tech/ui';
 import type { Conversacion, Mensaje } from '@/lib/contracts/conversaciones';

@@ -1,9 +1,10 @@
+// BRECHA-UI: la librería no tiene lista seleccionable con fila elegida y marca lateral de atención (BRECHAS-UI #2).
 import { Alert } from '@ai27-tech/ui';
+import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { ErrorSinAcceso, ErrorSinBandeja } from '@/lib/api/conversaciones';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
 import { BannerEstado } from './BannerEstado';
-import { EnlaceAccion } from './EnlaceAccion';
 import { EtiquetasConversacion } from './EtiquetasConversacion';
 import { SkeletonListaConversaciones } from './SkeletonsConversaciones';
 import { useCargaAlFinal } from './useCargaAlFinal';

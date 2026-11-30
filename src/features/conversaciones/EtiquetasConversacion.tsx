@@ -1,3 +1,4 @@
+// BRECHA-UI: estilos de fila de lista seleccionable propios (BRECHAS-UI #2).
 import { Badge } from '@ai27-tech/ui';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
 import { capacidades } from './afordancias';

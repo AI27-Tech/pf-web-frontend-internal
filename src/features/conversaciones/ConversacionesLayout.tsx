@@ -1,3 +1,4 @@
+// BRECHA-UI: la librería no tiene layout maestro-detalle a pantalla completa con un panel a la vez en móvil (BRECHAS-UI #1).
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Badge, Button } from '@ai27-tech/ui';
@@ -47,8 +48,13 @@ export function ConversacionesLayout({
       </section>
       <section className={estilos.detalle} aria-label="Conversación abierta">
         <div className={estilos.volverBarra}>
-          <Button variant="ghost" size="sm" onClick={onVolver}>
-            <ArrowLeft aria-hidden="true" size={16} /> Volver a la lista
+          <Button
+            variant="ghost"
+            size="sm"
+            startIcon={<ArrowLeft aria-hidden="true" size={16} />}
+            onClick={onVolver}
+          >
+            Volver a la lista
           </Button>
         </div>
         {detalle}

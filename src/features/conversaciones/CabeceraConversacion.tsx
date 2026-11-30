@@ -1,3 +1,4 @@
+// BRECHA-UI: la librería no tiene cabecera de panel con indicador de estado de punto (BRECHAS-UI #3).
 import { Badge, Button } from '@ai27-tech/ui';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
 import { EtiquetasConversacion } from './EtiquetasConversacion';

@@ -1,3 +1,4 @@
+// BRECHA-UI: compositor propio; la librería tiene MessageComposer por evaluar (BRECHAS-UI #5).
 import type { KeyboardEvent } from 'react';
 import { Send } from 'lucide-react';
 import { Button } from '@ai27-tech/ui';
