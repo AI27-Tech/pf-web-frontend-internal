@@ -1,5 +1,41 @@
 # CHANGELOG
 
+## 2026:11:30 14:20
+
+**Resumen:** Rediseño visual de la rama `feature/mejora-ui-roles` con `@ai27-tech/ui`: barra lateral por grupos con modal de configuración (tema claro u oscuro), Solicitudes, Roster, Conversaciones, Catálogos y Administración. Es presentación: no cambia contrato, rutas ni facultades por rol. El pin a `tracer.48` y el alcance por rol de los mocks ya están en las dos entradas siguientes (12:37 y 12:20).
+**Cambios:**
+
+- **Barra lateral y cuenta:** las entradas se agrupan en Inicio, Operación y Gestión (`gruposVisiblesPara`; los grupos sin entradas para el rol no se muestran). La cuenta pasa a un `ConfiguracionModal` con datos del usuario, tema y cierre de sesión. `rolLabels` se mueve a `navigationConfig.ts`. El tema (`lib/tema.ts`) se guarda en `localStorage`, por omisión oscuro, y se aplica en `main.tsx` antes del primer render.
+- **Router:** se quita el skeleton genérico de ruta pendiente (`defaultPendingComponent`); cada pantalla pinta su propio skeleton.
+- **Solicitudes:** la bandeja y las conversaciones comparten `PageHeader` con `Tabs`. `DetalleSolicitud` se reordena en columna principal y columna lateral de acciones e histórico, con skeleton de la misma forma.
+- **Roster:** `Roster`, `UnidadForm` y `ClientesMonitoristas` con componentes de la librería. En `UnidadForm` los custodios se buscan en un selector y se quitan con un clic, y los errores salen en su campo tras intentar guardar. Mismos permisos y mismas llamadas.
+- **Conversaciones:** layout de dos paneles a pantalla completa (`ConversacionesLayout`), `ListaTrabajo`, `CabeceraConversacion`, `ListaMensajes` (burbujas por lado, separador de día, carga de mensajes anteriores sin mover la lectura), `Compositor` (Enter envía, Shift+Enter salto de línea) y skeletons con la forma de la pantalla. Excepción a `ai27-tech-library-first`: no usa la mensajería de la librería por indicación del equipo; pendiente de registrarse como DEC.
+- **Catálogos:** pestañas con contador, `FilterTable` y `Pagination`, formularios con `FormField`, y validaciones de captura como funciones puras (`validaciones.ts`). Sin CSS propio.
+- **Administración:** `SeccionUsuarios` y `SeccionOrganizaciones` con `FilterBar`, `Table` y `Pagination`. El alta de usuario pasa a `GrupoRadios` para el rol. La paginación por cursor admite saltar a una página ya visitada.
+- **Componentes locales:** `EnlaceAccion` (botón con aspecto de enlace) y `GrupoRadios`, marcados como brecha de UI. El inventario completo, con propuestas para la librería y cuatro defectos observados, está en `.kiro/specs/estilos-propios-conversaciones-catalogos/BRECHAS-UI.md`.
+- **Mocks de emergencias:** al reclamar, `responsable_id` es el `sub` del token de quien reclama, para que la interfaz le ofrezca resolver.
+- **Pruebas:** nuevas o ampliadas en `tests/layout` (grupos, tema, configuración de cuenta), `tests/administracion` (alta de usuario, paginación por cursor), `tests/catalogos`, `tests/roster`, `tests/solicitudes` y `tests/conversaciones`.
+  **Verificación:** `vitest run` 114 archivos y 1694 pruebas en verde; `tsc --build --force` y `eslint .` sin errores. `prettier --check` pasa sobre los archivos de la rama; con el checkout de Windows en CRLF, `pnpm run format:check` avisa de todo el repo por los saltos de línea. `playwright test` y la prueba manual en `dev:mock` no se ejecutaron.
+  **Pendiente:**
+- Registrar como DEC la excepción de Conversaciones sin la mensajería de la librería (BRECHAS-UI).
+- Migrar a la librería los componentes locales cuando publique el equivalente (`MasterDetail`, lista seleccionable, `PanelHeader`, `Button variant="link"`, `RadioGroup`).
+  **Archivos modificados:**
+- `src/components/layout/{AppShell,NavigationSidebar,SessionTopbar}.tsx`, `src/components/layout/navigationConfig.ts`, `src/components/layout/ConfiguracionModal.tsx` (nuevo)
+- `src/components/acciones/EnlaceAccion.{tsx,module.css}` (nuevo), `src/components/formularios/GrupoRadios.tsx` (nuevo)
+- `src/lib/tema.ts` (nuevo), `src/main.tsx`, `src/app/router.tsx`, `src/routes/_private/jefe-operativo/panel.tsx`
+- `src/features/solicitudes/{Solicitudes,BandejaSolicitudes,DetalleSolicitud}.tsx`, `src/features/solicitudes/useSolicitudes.ts`
+- `src/features/roster/{Roster,UnidadForm,ClientesMonitoristas,ClientesMonitoristaForm}.tsx`, `src/features/roster/useRoster.ts`
+- `src/features/conversaciones/{ConversacionesLayout,CabeceraConversacion,Compositor,EtiquetasConversacion,ListaMensajes,SkeletonsConversaciones}.tsx` (nuevos), `src/features/conversaciones/{useCargaAlFinal.ts,conversaciones.module.css}` (nuevos), `src/features/conversaciones/{BandejaConversaciones,ListaTrabajo,PanelConversacion}.tsx`
+- `src/features/catalogos/{Catalogos,CustodioForm,VehiculoForm}.tsx`, `src/features/catalogos/{EstadoCatalogo,SeccionCatalogo,SeccionCustodios,SeccionVehiculos}.tsx` (nuevos), `src/features/catalogos/validaciones.ts` (nuevo)
+- `src/features/administracion/{Administracion,AdministracionAutorizada,AltaUsuarioDialog,OrganizacionFormDialog,PanelUsuario,SeccionOrganizaciones,SeccionUsuarios}.tsx`, `src/features/administracion/{mensajes,paginacionCursor}.ts`
+- `src/mocks/emergencias.ts`, `src/mocks/browser.ts`
+- `.kiro/specs/estilos-propios-conversaciones-catalogos/BRECHAS-UI.md` (nuevo)
+- `tests/layout/{configuracion-cuenta.test.tsx,grupos-navegacion.test.ts,tema.test.ts}` (nuevos), `tests/layout/{navigation-visibility.test.ts,requiere-capacidad.test.tsx}`
+- `tests/administracion/{alta-usuario.test.tsx,paginacion-cursor.test.ts}` (nuevos), `tests/administracion/{dod-acceso-administracion,encabezado-administracion,panel-y-secciones}.test.tsx`
+- `tests/catalogos/validaciones.test.ts` (nuevo), `tests/catalogos/Catalogos.test.tsx`
+- `tests/roster/Roster.test.tsx`, `tests/solicitudes/{Solicitudes,TransferirSolicitud}.test.tsx`, `tests/conversaciones/BandejaConversaciones.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:11:30 12:37
 
 **Resumen:** El panel y sus mocks pasan a `@ai27-tech/contracts@0.1.0-tracer.48` (roles por operación, DEC-152). El contrato es la fuente de verdad: donde el mock o la matriz de capacidades decían otra cosa, se corrigen. `tracer.48` solo cambia descripciones; no cambia ninguna forma.
