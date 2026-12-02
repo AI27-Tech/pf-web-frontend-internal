@@ -8,10 +8,15 @@
 - **Solicitudes:** «Aprobar» se bloquea de nuevo con la fecha del servicio vencida. `bloqueoAprobacion` comparaba un instante con `Z` usando una función que solo lee hora de pared del panel y nunca bloqueaba.
 - **Pruebas:** `CrearViaje.test.tsx` espera el instante en `America/Mexico_City` (DEC-156 #6) y no el de la zona del navegador.
 - **DEC-156 (ya en el árbol, sin entrada previa):** `src/lib/fechas.ts` con la zona y el formato del panel (#6 y #7), inicio del administrador en `/monitoreo/dashboard` (#4) y subtítulo del login (#8). Pendiente de #8: segunda pantalla para el código y mensajes de código vencido e IdP no disponible.
+- **Dashboard:** una sola vista, los viajes en curso, sin pestañas ni selector de vista. Se retira «Últimos 7 días» (`reporteEstados`, cambios de estado) porque sus cifras no correspondían a la tabla; contradice DEC-136 #3 y queda pendiente registrar la decisión. Filtros: estado, cliente (solo con viajes de dos o más clientes) y fecha de creación. La columna «Cerrado» (siempre vacía en «en curso») se cambia por «Cliente». `lib/api/reportes.ts` y los mocks de `reporteEstados` quedan sin uso.
 - **Viajes:** comentario de `causaTransicion.ts` actualizado: la cancelación en nombre del cliente (DEC-156 #1 y #2, `tracer.49`) volverá a exigir motivo cuando el panel la ofrezca.
 - **Informe de auditoría:** nueva sección 11 con lo anterior, la corrección del inicio del administrador y lo que `tracer.49` deja desactualizado de la sección 7.2.
   **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run --maxWorkers=3` 117 archivos y 1853 pruebas en verde. Cada commit de la rama compila por separado. No se probó contra un backend en ejecución ni se corrió `playwright`.
   **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`
+- `tests/viajes/DashboardMonitoreo.test.tsx`
+- `tests/viajes/parametrosDashboard.property.test.ts`
 - `src/features/solicitudes/afordancias.ts`
 - `src/features/viajes/detalle/causaTransicion.ts`
 - `tests/viajes/CrearViaje.test.tsx`
