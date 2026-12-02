@@ -52,7 +52,8 @@ function normalizar(texto: string): string {
 
 /**
  * Lista plana de organizaciones de Cliente (R9). El tenant es solo lectura. No hay
- * organización padre ni reactivar: desactivar es terminal (PA-8). La lista llega
+ * organización padre ni reactivar: desactivar es terminal (PA-8), así que una
+ * desactivada no ofrece «Editar». La lista llega
  * completa del `bff`, así que la búsqueda, el filtro y la paginación se resuelven aquí.
  */
 export function SeccionOrganizaciones({
@@ -131,14 +132,17 @@ export function SeccionOrganizaciones({
       key: 'acciones',
       header: TEXTOS.columnaAcciones,
       align: 'right',
-      cell: (fila) => (
-        <EnlaceAccion
-          aria-label={`${TEXTOS.editar} ${fila.nombre}`}
-          onClick={() => setDialogo({ tipo: 'editar', organizacion: fila })}
-        >
-          {TEXTOS.editar}
-        </EnlaceAccion>
-      ),
+      // Una organización desactivada no se edita: `actualizarOrganizacion` responde 409
+      // `organizacion_desactivada` y la desactivación es terminal (DEC-139 #4).
+      cell: (fila) =>
+        fila.activa ? (
+          <EnlaceAccion
+            aria-label={`${TEXTOS.editar} ${fila.nombre}`}
+            onClick={() => setDialogo({ tipo: 'editar', organizacion: fila })}
+          >
+            {TEXTOS.editar}
+          </EnlaceAccion>
+        ) : null,
     },
   ];
 

@@ -15,10 +15,13 @@ import { crearAdministracionHttp } from '@/lib/api/administracion';
 import {
   clasificarError,
   ErrorAutoescaladaBloqueada,
+  ErrorConflicto,
   ErrorConflictoAlcance,
   ErrorConflictoRol,
   ErrorOrganizacionDesactivada,
+  ErrorValidacion,
 } from '@/features/administracion/clasificarError';
+import { TEXTOS_ADMINISTRACION } from '@/features/administracion/mensajes';
 
 const TOKEN = 'token-admin';
 let fetchSimulado: ReturnType<typeof vi.fn>;
@@ -359,5 +362,22 @@ describe('clasificarError · códigos de tracer.40', () => {
         ErrorOrganizacionDesactivada,
       );
     }
+  });
+
+  it('alcance: 409 sujeto_desactivado tiene motivo y texto propios (identidad -m, BRECHA-CONTRATO)', () => {
+    const error = clasificarError('fijarAlcance', 409, 'sujeto_desactivado');
+
+    expect(error).toBeInstanceOf(ErrorConflictoAlcance);
+    expect((error as ErrorConflictoAlcance).motivo).toBe('sujeto_desactivado');
+    expect(error.message).toBe(TEXTOS_ADMINISTRACION.conflictoAlcanceSujetoDesactivado);
+  });
+
+  it('códigos retirados de organizaciones caen en las clases genéricas', () => {
+    expect(
+      clasificarError('crearOrganizacion', 409, 'nombre_organizacion_duplicado'),
+    ).toBeInstanceOf(ErrorConflicto);
+    const validacion = clasificarError('altaUsuario', 400, 'organizacion_invalida');
+    expect(validacion).toBeInstanceOf(ErrorValidacion);
+    expect(validacion).toMatchObject({ kind: 'invalido', status: 400 });
   });
 });

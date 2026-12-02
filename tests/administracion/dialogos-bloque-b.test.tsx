@@ -425,10 +425,10 @@ describe('E8-T19 · 14.1 OrganizacionFormDialog', () => {
     expect(onGuardada).toHaveBeenCalledWith(TEXTOS_EXITO.guardarOrganizacion);
   });
 
-  it('un nombre duplicado conserva lo capturado', async () => {
+  it('un 409 organizacion_desactivada conserva lo capturado', async () => {
     const puerto = crearPuertoFalso();
     puerto.espias.crearOrganizacion.mockRejectedValue(
-      new ApiError('conflicto', 'POST → 409', 409, 'nombre_organizacion_duplicado'),
+      new ApiError('conflicto', 'POST → 409', 409, 'organizacion_desactivada'),
     );
     const user = userEvent.setup();
     render(
@@ -445,7 +445,7 @@ describe('E8-T19 · 14.1 OrganizacionFormDialog', () => {
     await user.type(screen.getByLabelText(/Teléfono/), '5551234');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.nombreOrganizacionDuplicado);
+    expect(await screen.findByRole('alert')).toHaveTextContent(TEXTOS.organizacionDesactivada);
     expect(screen.getByLabelText(/Nombre/)).toHaveValue('Acme');
     expect(screen.getByLabelText(/Correo/)).toHaveValue('ventas@acme.mx');
   });

@@ -264,8 +264,10 @@ export const handlersSujetosConsulta = [
     if (actor.rol !== Rol.Administrador && actor.rol !== Rol.JefeOperativo) {
       return prohibido('fijar clientes');
     }
-    const sujeto = buscarSujeto(String(params.id));
-    if (!sujeto) return noEncontrado('el sujeto');
+    // Orden del servidor: el `bff` valida el cuerpo y los clientes contra `catalogos` (400) y
+    // reenvía; `identidad` -m decide autoescalamiento → sujeto (404 / sujeto_desactivado) →
+    // rol_sin_alcance (pf-svc-bff `FijarClientesSujeto`, pf-svc-identidad
+    // internal/gobierno/alcance.go `FijarClientesSujeto`).
     const cuerpo = (await request.json()) as { clientes_ids?: unknown };
     const ids = cuerpo.clientes_ids;
     if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
@@ -275,10 +277,18 @@ export const handlersSujetosConsulta = [
     if (ids.some((id) => !activos.has(id as string))) {
       return error(400, 'validacion', 'algún cliente no existe o está desactivado');
     }
+    const sujeto = buscarSujeto(String(params.id));
+    // BRECHA-CONTRATO: `fijarClientesSujeto` (bff.yaml tracer.48) no declara el 403
+    // `autoescalamiento` ni el 409 `sujeto_desactivado`; identidad -m los emite
+    // (internal/gobierno/alcance.go `ErrAutoescalamientoAlcance`, `guardarSujetoActivo`).
+    if (sujeto?.idp_subject === actor.sub) {
+      return error(403, 'autoescalamiento', 'no puede cambiar su propio alcance');
+    }
+    if (!sujeto) return noEncontrado('el sujeto');
+    if (!sujeto.activo) return error(409, 'sujeto_desactivado', 'el usuario está desactivado');
     if (sujeto.rol !== Rol.Monitorista) {
       return error(409, 'rol_sin_alcance', 'el usuario no tiene rol activo monitorista');
     }
-    if (!sujeto.activo) return error(409, 'sujeto_desactivado', 'el usuario está desactivado');
     sujeto.clientes = [...new Set(ids as string[])];
     return new HttpResponse(null, { status: 204 });
   }),
@@ -309,7 +319,8 @@ export const handlersAdministracion = [
         ? buscarOrganizacion(cuerpo.organizacion_id)
         : undefined;
       if (!organizacion || !organizacion.activa) {
-        return error(400, 'organizacion_invalida', 'la organización no existe o está inactiva');
+        // `altaSujeto` solo declara el 400 genérico (bff.yaml tracer.48): sin código propio.
+        return error(400, 'validacion', 'la organización no existe o está inactiva');
       }
     } else if (cuerpo.organizacion_id !== undefined) {
       return error(400, 'validacion', 'un rol interno no lleva organización');
@@ -499,16 +510,14 @@ export const handlersAdministracion = [
     if (!nombre || !correo || !telefono) {
       return error(400, 'validacion', 'nombre, correo y teléfono son obligatorios');
     }
+    // `crearOrganizacion` solo declara el 409 `organizacion_desactivada` (bff.yaml tracer.48); un
+    // nombre repetido no se rechaza: ni bff ni identidad -m emiten un código para eso.
     if (cuerpo.id) {
       const existente = buscarOrganizacion(cuerpo.id);
+      if (existente && !existente.activa) {
+        return error(409, 'organizacion_desactivada', 'la organización está desactivada');
+      }
       if (existente) return HttpResponse.json(wireOrganizacion(existente), { status: 201 });
-    }
-    if (organizaciones.some((org) => org.nombre.toLowerCase() === nombre.toLowerCase())) {
-      return error(
-        409,
-        'nombre_organizacion_duplicado',
-        'ya existe una organización con ese nombre',
-      );
     }
 
     const nueva: OrganizacionMock = {
@@ -529,22 +538,14 @@ export const handlersAdministracion = [
     if (actor.rol !== Rol.Administrador) return prohibido('editar una organización');
     const organizacion = buscarOrganizacion(String(params.id));
     if (!organizacion) return noEncontrado('la organización');
+    // `actualizarOrganizacion`: la desactivación es terminal (DEC-139 #4, bff.yaml tracer.48).
+    if (!organizacion.activa) {
+      return error(409, 'organizacion_desactivada', 'la organización está desactivada');
+    }
 
     const cambios = (await request.json()) as OrganizacionCambios;
     const nombre = cambios.nombre?.trim();
-    if (nombre !== undefined) {
-      const repetida = organizaciones.some(
-        (org) => org.id !== organizacion.id && org.nombre.toLowerCase() === nombre.toLowerCase(),
-      );
-      if (repetida) {
-        return error(
-          409,
-          'nombre_organizacion_duplicado',
-          'ya existe una organización con ese nombre',
-        );
-      }
-      organizacion.nombre = nombre;
-    }
+    if (nombre !== undefined) organizacion.nombre = nombre;
     if (cambios.correo !== undefined) organizacion.correo = cambios.correo.trim();
     if (cambios.telefono !== undefined) organizacion.telefono = cambios.telefono.trim();
     return HttpResponse.json(wireOrganizacion(organizacion), { status: 200 });
