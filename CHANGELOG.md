@@ -1,5 +1,42 @@
 # CHANGELOG
 
+## 2026:12:02 13:50
+
+**Resumen:** Revisión de la auditoría contra `tracer.48` antes de confirmarla en commits por área. Corrige un defecto de la regla de aprobación, una prueba que dependía de la zona del navegador y deja documentado el trabajo de DEC-156 que la entrada anterior no cubría.
+**Cambios:**
+
+- **Solicitudes:** «Aprobar» se bloquea de nuevo con la fecha del servicio vencida. `bloqueoAprobacion` comparaba un instante con `Z` usando una función que solo lee hora de pared del panel y nunca bloqueaba.
+- **Pruebas:** `CrearViaje.test.tsx` espera el instante en `America/Mexico_City` (DEC-156 #6) y no el de la zona del navegador.
+- **DEC-156 (ya en el árbol, sin entrada previa):** `src/lib/fechas.ts` con la zona y el formato del panel (#6 y #7), inicio del administrador en `/monitoreo/dashboard` (#4) y subtítulo del login (#8). Pendiente de #8: segunda pantalla para el código y mensajes de código vencido e IdP no disponible.
+- **Viajes:** comentario de `causaTransicion.ts` actualizado: la cancelación en nombre del cliente (DEC-156 #1 y #2, `tracer.49`) volverá a exigir motivo cuando el panel la ofrezca.
+- **Informe de auditoría:** nueva sección 11 con lo anterior, la corrección del inicio del administrador y lo que `tracer.49` deja desactualizado de la sección 7.2.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run --maxWorkers=3` 117 archivos y 1853 pruebas en verde. Cada commit de la rama compila por separado. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/solicitudes/afordancias.ts`
+- `src/features/viajes/detalle/causaTransicion.ts`
+- `tests/viajes/CrearViaje.test.tsx`
+- `tests/viajes/causaTransicion.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
+## 2026:11:30 18:00
+
+**Resumen:** Auditoría del panel contra el contrato `tracer.48` y el backend promovido (`-m`: bff v0.1.26, operacion v0.1.23, mensajeria v0.1.12, identidad v0.1.10). La interfaz deja de ofrecer acciones que el backend rechaza y traduce los rechazos reales. Donde el backend y el contrato difieren, manda el backend y el código lleva `BRECHA-CONTRATO`.
+**Cambios:**
+
+- **Errores (`lib/api`):** un 400/422 es `kind: 'invalido'`, ya no `'red'` ("falla de conexión"). Un 2xx sin cuerpo (p. ej. el `201` de la nota de emergencia) es éxito.
+- **Emergencias:** activar solo en `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA` (bff `admiteEmergencia`); en otro estado no terminal el botón sale deshabilitado con la explicación. Se traducen `viaje_no_admite_emergencia`, `transicion_invalida` y el 404 de activación. La nota ya no se reporta como fallo ni se duplica.
+- **Conversaciones:** la escritura respeta `escritura_hasta`; en `tipo=solicitud` el administrador no reclama y sí interviene (envía y transfiere) por herencia (DEC-148 #20, #47); 403 sin reintento; `client_message_id` nuevo tras un 4xx.
+- **Viajes:** alta y asignación con todas las unidades activas (roster completo), columna «Cliente de la unidad» con marca de préstamo, tipo de servicio y cliente en el detalle, mensajes reales para los 400/409 de asignación, fecha y ETA; refresco tras un 409 de transición; bandeja con estado legible y paginación por cursor; sin `PATRULLA_EN_CAMINO` en filtros.
+- **Dashboard:** vista «Últimos 7 días» con `reporteEstados` (DEC-136 #3), indicador de frescura y "Sin clientes asignados" (DEC-149 #24).
+- **Histórico, ficha y evidencia:** cerrar una estadía ya cerrada o resolver una incidencia ya resuelta (404 del backend) avisa y recarga sin sacar del viaje; cualquier 409 al abrir incidencia es "ya hay una abierta" y el botón se deshabilita con una en atención; GPS con todas las páginas; sondeo del escaneo acotado (el backend no escanea, todo queda `pendiente`).
+- **Solicitudes:** no se aprueba con la fecha del servicio vencida, no se confirma un segundo pago tardío, la fecha del pago se acota a la vigencia, textos según el rol y `VENCIDA` con su propio badge.
+- **Sesión y administración:** la caché se vacía al salir, al cortar la sesión y al entrar otro usuario; segundo factor obligatorio (DEC-094; código demo `123456`); una cuenta de cliente no entra al panel; refresco programado coordinado; una organización desactivada no se edita; se retiran códigos que no existen en contrato ni backend.
+- **Permisos:** `solicitud.conversacion.reclamar` (COT) y `solicitud.conversacion.intervenir` (ADM).
+- **Mocks:** códigos, orden de validación y forma de error `{ codigo, mensaje }` como el backend `-m`.
+  **Verificación:** `vitest run` 116 archivos y 1821 pruebas en verde; `tsc --build --force`, `eslint . --max-warnings=0` y `vite build` sin errores. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Pendiente (backend, contrato o Producto):** documentar en el contrato `viaje_no_admite_emergencia`, `transicion_invalida`, los 409 `conflicto`/400 de asignación y transición, el 404 de estadía e incidencia, `sujeto_desactivado`/`autoescalamiento` de `fijarClientesSujeto`; guarda de rol de `asignarRecursos` y de `descargarViaje` (JO) en operacion; escáner de adjuntos; lectura de destinos de transferencia para `cotizacion` (Q-D); condiciones en `ViajeResumen`.
+
 ## 2026:11:30 14:20
 
 **Resumen:** Rediseño visual de la rama `feature/mejora-ui-roles` con `@ai27-tech/ui`: barra lateral por grupos con modal de configuración (tema claro u oscuro), Solicitudes, Roster, Conversaciones, Catálogos y Administración. Es presentación: no cambia contrato, rutas ni facultades por rol. El pin a `tracer.48` y el alcance por rol de los mocks ya están en las dos entradas siguientes (12:37 y 12:20).
