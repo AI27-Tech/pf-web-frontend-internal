@@ -4,6 +4,11 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 
+// Las pruebas corren con una zona del navegador fija y distinta de la del panel
+// (`America/Mexico_City`, DEC-156 #6): así no dependen de la máquina y cualquier conversión que
+// use la zona del navegador en lugar de la del panel falla en la suite. Solo aplica a Vitest.
+if (process.env.VITEST) process.env.TZ = 'Asia/Tokyo';
+
 export default defineConfig({
   plugins: [
     // El plugin del router genera routeTree.gen.ts desde src/routes/. Va antes de react().
