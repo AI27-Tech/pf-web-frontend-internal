@@ -43,6 +43,8 @@ test.describe('login', () => {
 
     await page.getByPlaceholder('nombre@empresa.com').fill('monitorista@demo.ai27');
     await page.getByPlaceholder('••••••••').fill('demo1234');
+    // El segundo factor es obligatorio (DEC-094); el mock acepta el código demo `123456`.
+    await page.getByPlaceholder('Código de 6 dígitos').fill('123456');
     await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 
     await expect(page).toHaveURL(/\/monitoreo\/dashboard$/);

@@ -37,8 +37,9 @@ export function getInitialRouteForRole(rol: Rol): string {
     // Bandeja de solicitudes (decisión del Lead 11)
     cotizacion: '/solicitudes',
 
-    // Cliente (no debería llegar aquí; diferente frontend)
-    cliente: '/dashboard',
+    // Cliente: no entra al panel (DEC-054, DEC-141 #2). `lib/api/sesion.ts` rechaza su sesión al
+    // iniciar o refrescar y el TokenStore descarta una persistida; si aun así llegara, va al login.
+    cliente: '/login',
   };
 
   return routeMap[rol];

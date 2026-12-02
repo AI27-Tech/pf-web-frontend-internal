@@ -13,7 +13,7 @@
  *   - Encabezado: título + subtítulo.
  *   - Campo correo (con icono).
  *   - Campo contraseña (con icono y botón mostrar/ocultar).
- *   - Campo opcional de Segundo_Factor.
+ *   - Campo obligatorio de Segundo_Factor (TOTP; obligatorio en V1 para todo rol, DEC-094).
  *   - Fila auxiliar: recordar sesión + enlace de contraseña olvidada.
  *   - Botón de envío a ancho completo.
  *   - Nota de seguridad al pie.
@@ -37,6 +37,7 @@ function LoginForm({ onSuccess }: LoginFormProps) {
   const [secondFactor, setSecondFactor] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [secondFactorError, setSecondFactorError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
 
@@ -45,17 +46,22 @@ function LoginForm({ onSuccess }: LoginFormProps) {
 
     const emailIsEmpty = email.trim() === '';
     const passwordIsEmpty = password.trim() === '';
+    const secondFactorIsEmpty = secondFactor.trim() === '';
     setEmailError(emailIsEmpty ? 'El correo electrónico es obligatorio.' : null);
     setPasswordError(passwordIsEmpty ? 'La contraseña es obligatoria.' : null);
+    setSecondFactorError(
+      secondFactorIsEmpty ? 'El código de segundo factor es obligatorio.' : null,
+    );
 
-    if (emailIsEmpty || passwordIsEmpty) return;
+    if (emailIsEmpty || passwordIsEmpty || secondFactorIsEmpty) return;
 
-    // La UI captura credenciales y un Segundo_Factor opcional; el contrato los recibe como
-    // `usuario`, `contrasena` y `segundo_factor`.
+    // El segundo factor es obligatorio en V1 para todo rol: el `bff` rechaza uno ausente o vacío
+    // con el mismo 401 que una credencial inválida (bff.yaml `CredencialesEntrada`, DEC-094).
+    // El schema lo conserva opcional solo por compatibilidad.
     const credenciales = {
       usuario: email,
       contrasena: password,
-      ...(secondFactor.trim() !== '' ? { segundo_factor: secondFactor.trim() } : {}),
+      segundo_factor: secondFactor.trim(),
     };
     const ok = await login(credenciales);
     if (ok) onSuccess();
@@ -67,7 +73,7 @@ function LoginForm({ onSuccess }: LoginFormProps) {
         {/* Encabezado */}
         <header className="my-5">
           <h1 className="text-on-surface text-2xl">Iniciar sesión</h1>
-          <p className="text-on-surface-variant mt-1 text-sm">Ingresa a tu Portal de Clientes</p>
+          <p className="text-on-surface-variant mt-1 text-sm">Ingresa al panel interno de AI27</p>
         </header>
 
         <Form onSubmit={handleSubmit} noValidate>
@@ -117,11 +123,18 @@ function LoginForm({ onSuccess }: LoginFormProps) {
             />
           </FormField>
 
-          <FormField label="Código de segundo factor (opcional)">
+          <FormField
+            label="Código de segundo factor"
+            required
+            error={secondFactorError ?? undefined}
+          >
             <Input
               type="text"
               value={secondFactor}
-              onChange={(e) => setSecondFactor(e.target.value)}
+              onChange={(e) => {
+                setSecondFactor(e.target.value);
+                if (e.target.value.trim() !== '') setSecondFactorError(null);
+              }}
               placeholder="Código de 6 dígitos"
               autoComplete="one-time-code"
               inputMode="numeric"

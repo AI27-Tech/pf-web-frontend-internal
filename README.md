@@ -41,7 +41,7 @@ pnpm run dev
 pnpm run dev:mock                          # http://localhost:5173
 ```
 
-En modo mock, la contraseña es **`demo1234`** en las siete cuentas. Cada rol entra con su propio usuario:
+En modo mock, la contraseña es **`demo1234`** y el código de segundo factor es **`123456`** en las siete cuentas. Cada rol entra con su propio usuario:
 
 | Rol              | Usuario                   |
 | ---------------- | ------------------------- |

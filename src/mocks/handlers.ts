@@ -57,7 +57,7 @@ import {
 } from './data';
 import type { TransicionEntrada, EtaEntrada, FechaHoraEntrada } from '@/lib/contracts/viajeDetalle';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
-import { autorizarMock } from './autorizacion';
+import { autorizarMock, CODIGO_SEGUNDO_FACTOR_DEMO } from './autorizacion';
 import {
   autorDeSolicitud,
   clientesDelSolicitante,
@@ -788,7 +788,10 @@ export const handlers = [
     return HttpResponse.json(resultado, { status: 200 });
   }),
 
-  // POST /sesion — login. Valida contra el catálogo de cuentas demo.
+  // POST /sesion — login. Valida contra el catálogo de cuentas demo y exige el segundo factor,
+  // obligatorio en V1 (bff.yaml `CredencialesEntrada`, DEC-094). Código demo fijo de todas las
+  // cuentas: `123456` (CODIGO_SEGUNDO_FACTOR_DEMO). Un factor ausente, vacío o distinto responde
+  // el mismo 401 uniforme que una contraseña incorrecta. El éxito es 201, como el contrato.
   http.post(path('/sesion'), async ({ request }) => {
     // Un cuerpo que no es JSON se trata como credenciales vacías.
     let cuerpo: unknown = null;
@@ -799,12 +802,13 @@ export const handlers = [
     }
     const campos: Record<string, unknown> =
       typeof cuerpo === 'object' && cuerpo !== null ? (cuerpo as Record<string, unknown>) : {};
-    const { usuario, contrasena } = campos;
+    const { usuario, contrasena, segundo_factor } = campos;
     const cuenta =
       typeof usuario === 'string' &&
       typeof contrasena === 'string' &&
       usuario !== '' &&
-      contrasena !== ''
+      contrasena !== '' &&
+      segundo_factor === CODIGO_SEGUNDO_FACTOR_DEMO
         ? cuentaPorCredenciales(usuario, contrasena)
         : undefined;
 
@@ -812,7 +816,7 @@ export const handlers = [
       return HttpResponse.json({ mensaje: 'Credenciales inválidas' }, { status: 401 });
     }
     reiniciarConversacionesMock({ sujetoId: sujetoDeCuenta(cuenta) });
-    return HttpResponse.json(createSessionWire(cuenta), { status: 200 });
+    return HttpResponse.json(createSessionWire(cuenta), { status: 201 });
   }),
 
   // POST /sesion/refresh — renueva la sesión. La cuenta sale del refresh_token, así que
