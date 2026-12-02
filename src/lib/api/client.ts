@@ -113,10 +113,19 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     );
   }
 
+  // Un 2xx puede venir sin cuerpo aunque no sea 204: p. ej. el `201 Nota agregada.` de
+  // `agregarNotaEmergenciaInterno` (bff.yaml). Leerlo como fallo haría reintentar algo ya aplicado.
   if (response.status === 204) return undefined as T;
 
+  let texto: string;
   try {
-    return (await response.json()) as T;
+    texto = await response.text();
+  } catch {
+    throw new ApiError('red', `Respuesta no interpretable de ${path}`, response.status);
+  }
+  if (texto.trim() === '') return undefined as T;
+  try {
+    return JSON.parse(texto) as T;
   } catch {
     throw new ApiError('red', `Respuesta no interpretable de ${path}`, response.status);
   }
