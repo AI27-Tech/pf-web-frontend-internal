@@ -24,6 +24,7 @@ import { BannerActualizacion } from './BannerActualizacion';
 import { DialogoResolucion } from './DialogoResolucion';
 import type { AccionCaso } from './useAccionesCaso';
 import { etiquetaResponsable } from './etiquetas';
+import { formatearFechaHora } from '@/lib/fechas';
 
 const ETIQUETA_AUTOR: Record<NotaEmergencia['audiencia_autor'], string> = {
   Cliente: 'Cliente',
@@ -145,7 +146,7 @@ export function PanelCaso({
                 <li key={indice}>
                   {destino.nombre}
                   {destino.fecha_cita
-                    ? ` · Cita ${new Date(destino.fecha_cita).toLocaleString()}`
+                    ? ` · Cita ${formatearFechaHora(destino.fecha_cita)}`
                     : ' · Sin fecha de cita'}
                   {' · '}
                   {destino.arribo ? 'Arribó' : 'Sin arribo'}
@@ -154,10 +155,10 @@ export function PanelCaso({
             </ul>
             {viaje.tipo_servicio && <p>Tipo de servicio: {viaje.tipo_servicio}</p>}
             {viaje.fecha_hora_servicio && (
-              <p>Fecha y hora: {new Date(viaje.fecha_hora_servicio).toLocaleString()}</p>
+              <p>Fecha y hora: {formatearFechaHora(viaje.fecha_hora_servicio)}</p>
             )}
             {viaje.eta_estimado && (
-              <p>ETA estimado: {new Date(viaje.eta_estimado).toLocaleString()}</p>
+              <p>ETA estimado: {formatearFechaHora(viaje.eta_estimado)}</p>
             )}
           </Stack>
         </Section>
@@ -191,7 +192,7 @@ export function PanelCaso({
                 id: nota.id,
                 title: ETIQUETA_AUTOR[nota.audiencia_autor],
                 description: <span style={{ whiteSpace: 'pre-wrap' }}>{nota.cuerpo}</span>,
-                timestamp: new Date(nota.creado_en).toLocaleString(),
+                timestamp: formatearFechaHora(nota.creado_en),
                 dateTime: nota.creado_en,
                 status: 'completed',
                 content: nota.es_resolucion ? (

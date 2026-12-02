@@ -5,6 +5,7 @@ import { ErrorEmergenciaNoDisponible, ErrorSinAccesoEmergencias } from '@/lib/ap
 import type { EmergenciaReaccion, EstadoEmergencia } from '@/lib/contracts/emergencias';
 import { BannerActualizacion } from './BannerActualizacion';
 import { etiquetaResponsable } from './etiquetas';
+import { formatearFechaHora } from '@/lib/fechas';
 
 const ETIQUETA_ESTADO: Record<EstadoEmergencia, string> = {
   abierta: 'Abierta',
@@ -93,7 +94,7 @@ export function ListaCasos({
                 <Badge variant="neutral">{ETIQUETA_ORIGEN[caso.origen]}</Badge>
                 <span>{etiquetaResponsable(caso, sujetoId)}</span>
               </Inline>
-              <small>Activada {new Date(caso.activada_en).toLocaleString()}</small>
+              <small>Activada {formatearFechaHora(caso.activada_en)}</small>
             </button>
           ))
         )}

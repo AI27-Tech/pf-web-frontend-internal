@@ -20,8 +20,8 @@ import type {
   ActivarEmergenciaInternoEntrada,
   CasoEmergencia,
   DetalleEmergenciaReaccion,
+  EmergenciaReaccion,
   EmergenciaViaje,
-  NotaEmergencia,
   NotaEmergenciaInternoEntrada,
   PaginaBandejaEmergencias,
   PaginaEmergenciasViaje,
@@ -42,14 +42,50 @@ export class ErrorEmergenciaCerrada extends ApiError {
 }
 /** El viaje ya está en estado terminal y no admite activar emergencias. */
 export class ErrorViajeTerminal extends ApiError {
+  constructor(
+    mensaje = 'El viaje ya está cerrado; no se puede activar una emergencia.',
+    codigo = 'viaje_en_estado_terminal',
+  ) {
+    super('conflicto', mensaje, 409, codigo);
+    this.name = 'ErrorViajeTerminal';
+  }
+}
+/**
+ * El viaje no está en el recorrido (en tránsito, en destino o en descarga). Se trata como
+ * `ErrorViajeTerminal`: se recarga el viaje y no se invita a reintentar.
+ *
+ * BRECHA-CONTRATO: tracer.48 no documenta el 409 `viaje_no_admite_emergencia` en
+ * `activarEmergenciaInterno`; lo emite el bff promovido (`internal/agregacion/emergencias.go`,
+ * `rechazarEmergencia`).
+ */
+export class ErrorViajeNoAdmiteEmergencia extends ErrorViajeTerminal {
   constructor() {
     super(
-      'conflicto',
-      'El viaje ya está cerrado; no se puede activar una emergencia.',
-      409,
-      'viaje_en_estado_terminal',
+      'Solo se puede activar una emergencia con el viaje en tránsito, en destino o en descarga.',
+      'viaje_no_admite_emergencia',
     );
-    this.name = 'ErrorViajeTerminal';
+    this.name = 'ErrorViajeNoAdmiteEmergencia';
+  }
+}
+/** 404 al activar: el viaje no existe o está fuera de tu alcance. No se distingue la causa. */
+export class ErrorViajeNoDisponible extends ApiError {
+  constructor() {
+    super('noEncontrado', 'El viaje no está disponible.', 404);
+    this.name = 'ErrorViajeNoDisponible';
+  }
+}
+/**
+ * El caso ya no está en el estado que admite la acción (p. ej. cerrar un caso que no está
+ * `resuelta`). Se recarga la vista; reintentar no tiene sentido.
+ *
+ * BRECHA-CONTRATO: tracer.48 remite el 409 de resolver/cerrar a `ConflictoVersion` y no
+ * nombra `transicion_invalida`; lo emite mensajeria promovida (`emergencias_api.go`,
+ * `traducirEmergencia`).
+ */
+export class ErrorTransicionEmergencia extends ApiError {
+  constructor() {
+    super('conflicto', 'El caso cambió de estado; se actualizó.', 409, 'transicion_invalida');
+    this.name = 'ErrorTransicionEmergencia';
   }
 }
 /** Versión del reclamo obsoleta: el caso cambió. Se resuelve recargando, sin reintento silencioso. */
@@ -92,7 +128,7 @@ export function esSesionFinalizada(error: unknown): boolean {
 }
 export class ErrorNotaInvalida extends ApiError {
   constructor() {
-    super('red', 'La nota no es válida. Revisa el texto e inténtalo de nuevo.', 400);
+    super('invalido', 'La nota no es válida. Revisa el texto e inténtalo de nuevo.', 400);
     this.name = 'ErrorNotaInvalida';
   }
 }
@@ -121,11 +157,16 @@ export function clasificarEmergencia(error: unknown, contexto: ContextoEmergenci
   if (error.status === 401 || error.kind === 'sesionFinalizada') throw error;
   if (error.status === 403)
     throw contexto === 'accion' ? new ErrorAccionNoPermitida() : new ErrorSinAccesoEmergencias();
-  if (error.status === 404) throw new ErrorEmergenciaNoDisponible();
+  if (error.status === 404)
+    throw contexto === 'activacion'
+      ? new ErrorViajeNoDisponible()
+      : new ErrorEmergenciaNoDisponible();
   if (error.status === 400) throw new ErrorNotaInvalida();
   if (error.status === 409) {
     if (error.codigo === 'emergencia_cerrada') throw new ErrorEmergenciaCerrada();
     if (error.codigo === 'viaje_en_estado_terminal') throw new ErrorViajeTerminal();
+    if (error.codigo === 'viaje_no_admite_emergencia') throw new ErrorViajeNoAdmiteEmergencia();
+    if (error.codigo === 'transicion_invalida') throw new ErrorTransicionEmergencia();
     if (error.codigo === 'conflicto_version_reclamo') throw new ErrorVersionReclamoEmergencia();
     // 409 sin código interpretable en una acción de reclamo: tratarlo como cambio de versión.
     if (contexto === 'accion') throw new ErrorVersionReclamoEmergencia();
@@ -213,9 +254,9 @@ export async function resolverEmergencia(
   eid: string,
   entrada: ResolucionEmergenciaEntrada,
   token: string,
-): Promise<unknown> {
+): Promise<EmergenciaReaccion> {
   try {
-    return await request(`/panel/emergencias/${eid}/resolucion`, {
+    return await request<EmergenciaReaccion>(`/panel/emergencias/${eid}/resolucion`, {
       method: 'POST',
       body: entrada,
       accessToken: token,
@@ -273,12 +314,14 @@ export async function agregarNotaEmergenciaInterno(
   eid: string,
   entrada: NotaEmergenciaInternoEntrada,
   token: string,
-): Promise<NotaEmergencia | undefined> {
+): Promise<void> {
   try {
-    return await request<NotaEmergencia | undefined>(
-      `/panel/viajes/${viajeId}/emergencias/${eid}/notas`,
-      { method: 'POST', body: entrada, accessToken: token },
-    );
+    // El 201 llega sin cuerpo (bff.yaml `agregarNotaEmergenciaInterno`): no hay nota que devolver.
+    await request(`/panel/viajes/${viajeId}/emergencias/${eid}/notas`, {
+      method: 'POST',
+      body: entrada,
+      accessToken: token,
+    });
   } catch (error) {
     clasificarEmergencia(error, 'accion');
   }

@@ -68,8 +68,10 @@ function CarrilEmergencias({
     setEnviandoNota(true);
     setErrorNota(null);
     try {
+      // El 201 llega sin cuerpo: no hay nota que insertar; se refresca la lista de casos.
       await emergencias.agregarNota(seleccionado, cuerpo);
       setAviso('Nota guardada.');
+      void emergencias.recargar();
       return true;
     } catch (e) {
       const error = e instanceof Error ? e : new Error('No se pudo agregar la nota');

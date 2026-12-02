@@ -8,8 +8,12 @@ import {
   ErrorEmergenciasNoDisponible,
   ErrorNotaInvalida,
   ErrorSinAccesoEmergencias,
+  ErrorTransicionEmergencia,
+  ErrorViajeNoAdmiteEmergencia,
+  ErrorViajeNoDisponible,
   ErrorViajeTerminal,
   ErrorVersionReclamoEmergencia,
+  cerrarEmergencia,
   listarBandejaEmergencias,
   reclamarEmergencia,
   resolverEmergencia,
@@ -128,6 +132,62 @@ describe('wrapper de emergencias: clasificación de errores', () => {
     await expect(
       activarEmergenciaInterno('v-1', { activacion_id: 'u' }, TOKEN),
     ).rejects.toBeInstanceOf(ErrorViajeTerminal);
+  });
+
+  it('409 viaje_no_admite_emergencia al activar se trata como viaje terminal', async () => {
+    server.use(
+      http.post(path('/panel/viajes/v-1/emergencias'), () =>
+        HttpResponse.json({ codigo: 'viaje_no_admite_emergencia' }, { status: 409 }),
+      ),
+    );
+    const error = await activarEmergenciaInterno('v-1', { activacion_id: 'u' }, TOKEN).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ErrorViajeNoAdmiteEmergencia);
+    expect(error).toBeInstanceOf(ErrorViajeTerminal);
+    expect((error as Error).message).toBe(
+      'Solo se puede activar una emergencia con el viaje en tránsito, en destino o en descarga.',
+    );
+  });
+
+  it('404 al activar es viaje no disponible', async () => {
+    server.use(
+      http.post(path('/panel/viajes/v-1/emergencias'), () =>
+        HttpResponse.json({ codigo: 'no_encontrado' }, { status: 404 }),
+      ),
+    );
+    await expect(
+      activarEmergenciaInterno('v-1', { activacion_id: 'u' }, TOKEN),
+    ).rejects.toBeInstanceOf(ErrorViajeNoDisponible);
+  });
+
+  it('409 transicion_invalida al resolver o cerrar tiene texto propio', async () => {
+    server.use(
+      http.post(path('/panel/emergencias/em-1/resolucion'), () =>
+        HttpResponse.json({ codigo: 'transicion_invalida' }, { status: 409 }),
+      ),
+      http.post(path('/panel/emergencias/em-1/cierre'), () =>
+        HttpResponse.json({ codigo: 'transicion_invalida' }, { status: 409 }),
+      ),
+    );
+    await expect(
+      resolverEmergencia('em-1', { version_esperada: 1, nota: 'x' }, TOKEN),
+    ).rejects.toBeInstanceOf(ErrorTransicionEmergencia);
+    await expect(cerrarEmergencia('em-1', TOKEN)).rejects.toThrow(
+      'El caso cambió de estado; se actualizó.',
+    );
+  });
+
+  it('nota: el 201 sin cuerpo es éxito y no devuelve nada', async () => {
+    server.use(
+      http.post(
+        path('/panel/viajes/v-1/emergencias/em-1/notas'),
+        () => new HttpResponse(null, { status: 201 }),
+      ),
+    );
+    await expect(
+      agregarNotaEmergenciaInterno('v-1', 'em-1', { cuerpo: 'hola' }, TOKEN),
+    ).resolves.toBeUndefined();
   });
 
   it('409 conflicto_version_reclamo al reclamar', async () => {

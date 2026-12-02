@@ -12,7 +12,11 @@ import {
   type AvisoEmergencia,
 } from '@/features/emergencias/activacion/AccionEmergencia';
 import { SeccionEmergenciasViaje } from '@/features/emergencias/activacion/SeccionEmergenciasViaje';
-import { puedeMostrarActivacion } from '@/features/emergencias/afordancias';
+import {
+  MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO,
+  puedeActivar,
+  puedeMostrarActivacion,
+} from '@/features/emergencias/afordancias';
 import { puede } from '@/lib/permisos';
 import { AlertaEmergenciasActivas } from '@/features/emergencias/activacion/AlertaEmergenciasActivas';
 import { useEmergenciasViaje } from '@/features/emergencias/activacion/useEmergenciasViaje';
@@ -79,6 +83,9 @@ function CabeceraDePrueba({
           onActivada={setCasoActivado}
           onViajeTerminal={onViajeCambio}
           onAviso={setAviso}
+          motivoDeshabilitada={
+            puedeActivar(rol, estadoViaje) ? null : MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO
+          }
         />
       )}
       <AvisoActivacionEmergencia />
@@ -126,6 +133,28 @@ describe('carril de emergencias del viaje: visibilidad por rol', () => {
     await screen.findByText('No hay emergencias activas en este viaje.');
     expect(screen.queryByRole('button', { name: 'Activar emergencia' })).not.toBeInTheDocument();
   });
+
+  it.each(['EN_TRANSITO', 'EN_DESTINO', 'EN_DESCARGA'])(
+    'en %s el botón está habilitado y sin explicación',
+    async (estado) => {
+      servirCasos([]);
+      renderSeccion(estado);
+      expect(await screen.findByRole('button', { name: 'Activar emergencia' })).toBeEnabled();
+      expect(screen.queryByText(MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO)).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['ASIGNADO', 'EN_EMBARQUE', 'PATRULLA_EN_CAMINO'])(
+    'en %s el botón se ve deshabilitado con la explicación visible y enlazada',
+    async (estado) => {
+      servirCasos([]);
+      renderSeccion(estado);
+      const boton = await screen.findByRole('button', { name: 'Activar emergencia' });
+      expect(boton).toBeDisabled();
+      expect(boton).toHaveAccessibleDescription(MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO);
+      expect(screen.getByText(MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO)).toBeVisible();
+    },
+  );
 
   it('administrador activa (decisión del Lead 5), anota y cierra', async () => {
     sesion.value = { id: 'sujeto-admin', rol: 'administrador' };
@@ -225,6 +254,37 @@ describe('activación: idempotencia del reintento (P3)', () => {
     expect(await ultimaAlerta()).toHaveTextContent('El viaje ya está cerrado');
     expect(onViajeCambio).toHaveBeenCalled();
   });
+
+  it('409 viaje_no_admite_emergencia explica el recorrido y recarga el viaje sin reintento', async () => {
+    servirCasos([]);
+    server.use(
+      http.post(path(`/panel/viajes/${VIAJE}/emergencias`), () =>
+        HttpResponse.json({ codigo: 'viaje_no_admite_emergencia' }, { status: 409 }),
+      ),
+    );
+    const onViajeCambio = renderSeccion();
+    await pulsarActivar();
+    const alerta = await ultimaAlerta();
+    expect(alerta).toHaveTextContent(
+      'Solo se puede activar una emergencia con el viaje en tránsito, en destino o en descarga.',
+    );
+    expect(within(alerta).queryByRole('button', { name: /Reintentar/ })).not.toBeInTheDocument();
+    expect(onViajeCambio).toHaveBeenCalled();
+  });
+
+  it('404 al activar dice que el viaje no está disponible', async () => {
+    servirCasos([]);
+    server.use(
+      http.post(path(`/panel/viajes/${VIAJE}/emergencias`), () =>
+        HttpResponse.json({ codigo: 'no_encontrado' }, { status: 404 }),
+      ),
+    );
+    renderSeccion();
+    await pulsarActivar();
+    const alerta = await ultimaAlerta();
+    expect(alerta).toHaveTextContent('El viaje no está disponible.');
+    expect(within(alerta).queryByRole('button', { name: /Reintentar/ })).not.toBeInTheDocument();
+  });
 });
 
 describe('nota y cierre (escenarios 7, 14 y 18)', () => {
@@ -249,24 +309,51 @@ describe('nota y cierre (escenarios 7, 14 y 18)', () => {
     server.use(
       http.post(path(`/panel/viajes/${VIAJE}/emergencias/em-9/notas`), async ({ request }) => {
         cuerpo = await request.json();
-        return HttpResponse.json(
-          {
-            id: 'n',
-            emergencia_id: 'em-9',
-            audiencia_autor: 'Interno',
-            cuerpo: 'x',
-            creado_en: '',
-          },
-          { status: 201 },
-        );
+        // El contrato responde 201 sin cuerpo.
+        return new HttpResponse(null, { status: 201 });
+      }),
+    );
+    let listados = 0;
+    server.use(
+      http.get(path(`/panel/viajes/${VIAJE}/emergencias`), () => {
+        listados += 1;
+        return HttpResponse.json({
+          items: [{ id: 'em-9', estado: 'abierta', activada_en: '2026-11-04T09:00:00Z' }],
+        });
       }),
     );
     renderSeccion();
     await userEvent.click(await screen.findByRole('button', { name: /Abierta/ }));
+    const listadosAntes = listados;
     await userEvent.type(screen.getByLabelText(/Nota \(1 a/), '  Llegó la unidad  ');
     await userEvent.click(screen.getByRole('button', { name: 'Agregar nota' }));
     await vi.waitFor(() => expect(cuerpo).toEqual({ cuerpo: 'Llegó la unidad' }));
     expect(await screen.findByLabelText(/Nota \(1 a/)).toHaveValue('');
+    expect(await screen.findByText('Nota guardada.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(listados).toBeGreaterThan(listadosAntes));
+  });
+
+  it('cerrar con 409 transicion_invalida avisa que el caso cambió y recarga', async () => {
+    let listados = 0;
+    server.use(
+      http.get(path(`/panel/viajes/${VIAJE}/emergencias`), () => {
+        listados += 1;
+        return HttpResponse.json({
+          items: [{ id: 'em-9', estado: 'resuelta', activada_en: '2026-11-04T09:00:00Z' }],
+        });
+      }),
+      http.post(path('/panel/emergencias/em-9/cierre'), () =>
+        HttpResponse.json({ codigo: 'transicion_invalida' }, { status: 409 }),
+      ),
+    );
+    renderSeccion();
+    await userEvent.click(await screen.findByRole('button', { name: /Resuelta/ }));
+    const listadosAntes = listados;
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar emergencia' }));
+    const alerta = await ultimaAlerta();
+    expect(alerta).toHaveTextContent('El caso cambió de estado; se actualizó.');
+    expect(within(alerta).queryByRole('button', { name: /Reintentar/ })).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(listados).toBeGreaterThan(listadosAntes));
   });
 
   it('cerrar solo se ofrece para casos resueltos y envía el cierre', async () => {
