@@ -1,8 +1,6 @@
-﻿import type { FilaViaje } from '@/lib/contracts/reportes';
+﻿import { distribucionPorEstado, type ConteoPorEstado } from './distribucion';
 
-import { distribucionPorEstado, type ConteoPorEstado } from './distribucion';
-
-/** KPIs de la vista «En curso». Cifras derivadas de los conteos ya cargados. */
+/** KPIs de los viajes en curso. Cifras derivadas de los conteos ya cargados. */
 export interface KpisEnCurso {
   /** Viajes en curso: suma de los conteos, igual al número de filas. */
   readonly total: number;
@@ -10,16 +8,6 @@ export interface KpisEnCurso {
   readonly predominante: ConteoPorEstado | null;
   /** Número de estados distintos con al menos un viaje. */
   readonly estadosActivos: number;
-}
-
-/** KPIs de la vista «Últimos 7 días». */
-export interface KpisRango {
-  /** Filas del reporte de viajes del periodo. */
-  readonly viajes: number;
-  /** Suma de los conteos de `reporteEstados`: cambios de estado en el periodo. */
-  readonly cambiosDeEstado: number;
-  /** Filas con `cerrado_en` distinto de null. */
-  readonly cerrados: number;
 }
 
 export function kpisEnCurso(conteos: readonly ConteoPorEstado[]): KpisEnCurso {
@@ -30,17 +18,6 @@ export function kpisEnCurso(conteos: readonly ConteoPorEstado[]): KpisEnCurso {
     total,
     predominante: primero ? { estado: primero.estado, conteo: primero.conteo } : null,
     estadosActivos: conConteo.length,
-  };
-}
-
-export function kpisRango(
-  filas: readonly Pick<FilaViaje, 'cerrado_en'>[],
-  conteosEstados: readonly Pick<ConteoPorEstado, 'conteo'>[],
-): KpisRango {
-  return {
-    viajes: filas.length,
-    cambiosDeEstado: conteosEstados.reduce((suma, c) => suma + c.conteo, 0),
-    cerrados: filas.filter((f) => f.cerrado_en !== null && f.cerrado_en !== undefined).length,
   };
 }
 
