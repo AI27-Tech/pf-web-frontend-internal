@@ -14,10 +14,29 @@ const conflicto = (codigo: string) => new ApiError('conflicto', 'x', 409, codigo
 const validacion = () => new ApiError(kindFromStatus(400), 'x', 400);
 
 describe('mensajeErrorSolicitud · códigos de tracer.47', () => {
-  it('409 fecha_hora_servicio_pasada al aprobar manda a reprogramar', () => {
-    const texto = mensajeErrorSolicitud(conflicto('fecha_hora_servicio_pasada'), 'aprobar');
+  it('409 fecha_hora_servicio_pasada al aprobar: el Jefe Operativo se lo pide a Cotización', () => {
+    const texto = mensajeErrorSolicitud(
+      conflicto('fecha_hora_servicio_pasada'),
+      'aprobar',
+      'jefe_operativo',
+    );
     expect(texto).toMatch(/ya pasó/);
     expect(texto).toMatch(/Cotización que la reprograme/);
+  });
+
+  it.each(['fecha_hora_servicio_pasada', 'fecha_hora_servicio_requerida'])(
+    '409 %s al aprobar: el Administrador puede reprogramar y se le dice que lo haga',
+    (codigo) => {
+      const texto = mensajeErrorSolicitud(conflicto(codigo), 'aprobar', 'administrador');
+      expect(texto).toMatch(/Reprográmala y vuelve a aprobar\./);
+      expect(texto).not.toMatch(/Cotización/);
+    },
+  );
+
+  it('sin rol el texto no supone la facultad de reprogramar', () => {
+    expect(mensajeErrorSolicitud(conflicto('fecha_hora_servicio_requerida'), 'aprobar')).toMatch(
+      /Cotización que la reprograme/,
+    );
   });
 
   it('409 transicion_no_permitida al confirmar el pago explica el pago tardío único', () => {
@@ -47,6 +66,18 @@ describe('mensajeErrorSolicitud · códigos de tracer.47', () => {
     );
   });
 
+  it('400 con el código genérico validacion se trata como 400 sin código propio', () => {
+    const error = new ApiError(kindFromStatus(400), 'x', 400, 'validacion');
+    expect(mensajeErrorSolicitud(error, 'reprogramar')).toMatch(/posterior a este momento/);
+  });
+
+  it('422 (invalido) dice que el servidor rechazó los datos, no que falló la conexión', () => {
+    const error = new ApiError(kindFromStatus(422), 'x', 422);
+    expect(mensajeErrorSolicitud(error, 'confirmarPago')).toBe(
+      'El servicio rechazó los datos. Revisa la captura.',
+    );
+  });
+
   it('un código desconocido cae al texto de su status', () => {
     expect(mensajeErrorSolicitud(conflicto('codigo_nuevo'), 'aprobar')).toMatch(
       /cambió en otra operación/,
@@ -55,7 +86,8 @@ describe('mensajeErrorSolicitud · códigos de tracer.47', () => {
 });
 
 describe('esFechaPasada', () => {
-  const ahora = new Date('2026-11-25T12:00:00');
+  // 12:00 en Ciudad de México: el valor del control es hora de pared del panel (DEC-156 #6).
+  const ahora = new Date('2026-11-25T12:00:00-06:00');
 
   it('una fecha anterior o igual al instante actual es pasada', () => {
     expect(esFechaPasada('2026-11-25T11:59', ahora)).toBe(true);

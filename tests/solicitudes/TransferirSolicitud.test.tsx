@@ -182,9 +182,10 @@ describe('15.8 · el Administrador transfiere una conversación de solicitud', (
       responsable_destino_id: 'USR-COT-2',
       motivo: 'Salgo de turno',
     });
-    // El reclamo pasó a otra persona: el diálogo se cierra y ya no ofrece transferir.
+    // El reclamo pasó a otra persona: el diálogo se cierra. El administrador sigue pudiendo
+    // transferir porque interviene sin reclamo propio (DEC-148 #20).
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByRole('button', { name: 'Transferir' })).toBeNull();
+    expect((await screen.findAllByText('Otra persona')).length).toBeGreaterThan(0);
   });
 
   it('sin motivo no manda el campo', async () => {
@@ -266,7 +267,8 @@ describe('15.8 · el Administrador transfiere una conversación de solicitud', (
 describe('15.8 · quién ve el botón', () => {
   beforeEach(() => servirListadoDeUsuarios());
 
-  it('solo el responsable del reclamo: con el reclamo de otra persona no se ofrece', async () => {
+  it('Cotización: solo el responsable; con el reclamo de otra persona no se ofrece', async () => {
+    rolActual = Rol.Cotizacion;
     responsableId = OTRO;
     servirConversacion();
     montar();
@@ -278,13 +280,71 @@ describe('15.8 · quién ve el botón', () => {
     expect(peticiones).toEqual([]);
   });
 
-  it('con la conversación en el pool (sin reclamo) no se ofrece', async () => {
+  it('Cotización con la conversación en el pool: reclama y no transfiere', async () => {
+    rolActual = Rol.Cotizacion;
     responsableId = null;
     servirConversacion();
     montar();
 
     expect(await screen.findByRole('button', { name: 'Reclamar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Transferir' })).toBeNull();
+  });
+});
+
+describe('S-1/S-2 · el Administrador interviene en la solicitud sin reclamo propio', () => {
+  beforeEach(() => servirListadoDeUsuarios());
+
+  it('no ve Reclamar (mensajeria le responde 403) pero escribe en el pool', async () => {
+    responsableId = null;
+    servirConversacion();
+    const enviados: unknown[] = [];
+    server.use(
+      http.post(`*/conversaciones/${CONVERSACION}/mensajes`, async ({ request }) => {
+        const cuerpo = (await request.json()) as { client_message_id: string; cuerpo: string };
+        enviados.push(cuerpo);
+        return HttpResponse.json(
+          {
+            id: 'MSG-1',
+            conversacion_id: CONVERSACION,
+            secuencia: 1,
+            client_message_id: cuerpo.client_message_id,
+            audiencia_autor: 'Interno',
+            alias_mostrado: 'AI27',
+            cuerpo: cuerpo.cuerpo,
+            creado_en: '2026-11-25T10:05:00Z',
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    montar();
+
+    const mensaje = await screen.findByLabelText('Mensaje');
+    await waitFor(() => expect(mensaje).toBeEnabled());
+    expect(screen.queryByRole('button', { name: 'Reclamar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Transferir' })).toBeNull();
+
+    const user = userEvent.setup();
+    await user.type(mensaje, 'Intervengo');
+    await user.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+    await waitFor(() => expect(enviados).toHaveLength(1));
+    // Manda la versión vigente: mensajeria cae a la intervención auditada (DEC-148 #20, #47).
+    expect(enviados[0]).toMatchObject({ cuerpo: 'Intervengo', version_reclamo_esperada: 3 });
+  });
+
+  it('con el reclamo de otra persona transfiere con la versión del reclamo vigente', async () => {
+    responsableId = OTRO;
+    servirConversacion();
+    montar();
+
+    expect(await screen.findByLabelText('Mensaje')).toBeEnabled();
+    const { user, dialogo } = await abrirDialogo();
+    expect(within(dialogo).getByText(/El reclamo vigente se cierra/)).toBeInTheDocument();
+    await elegirDestino(user, dialogo);
+    await user.click(within(dialogo).getByRole('button', { name: 'Transferir' }));
+
+    await waitFor(() => expect(cuerpos).toHaveLength(1));
+    expect(cuerpos[0]).toEqual({ version_esperada: 3, responsable_destino_id: 'USR-COT-2' });
   });
 });
 
@@ -302,8 +362,12 @@ describe('15.8 · Cotización y Q-D (no puede listar usuarios)', () => {
     const { dialogo } = await abrirDialogo();
 
     expect(
-      await within(dialogo).findByText(/no puede consultar la lista de usuarios de Cotización/),
+      await within(dialogo).findByText(
+        /No hay destinos disponibles: tu rol no puede consultar a los demás usuarios de Cotización\./,
+      ),
     ).toBeInTheDocument();
+    // El 403 es la respuesta, no un fallo pasajero: sin reintento.
+    expect(within(dialogo).queryByRole('button', { name: /Reintentar/ })).toBeNull();
     expect(within(dialogo).queryByRole('button', { name: /Destino/ })).toBeNull();
     expect(within(dialogo).getByRole('button', { name: 'Transferir' })).toBeDisabled();
     expect(cuerpos).toEqual([]);

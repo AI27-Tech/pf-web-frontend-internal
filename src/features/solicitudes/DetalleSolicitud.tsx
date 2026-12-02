@@ -39,10 +39,12 @@ import { esNoEncontrado, esProhibido, esSesionInvalida } from '@/lib/api/errors'
 import type { HistoricoSolicitudItem, Solicitud } from '@/lib/contracts/solicitudes';
 import {
   accionesPermitidas,
-  aprobacionBloqueada,
+  bloqueoAprobacion,
+  confirmarPagoBloqueado,
   etiquetaCotizar,
   veDatosComerciales,
   type AccionSolicitud,
+  type BloqueoAprobacion,
 } from './afordancias';
 import {
   DialogoAprobar,
@@ -53,13 +55,14 @@ import {
   DialogoRevertirPago,
 } from './DialogosSolicitud';
 import {
+  APARIENCIA_ESTADO,
   ETIQUETA_ESTADO,
   VARIANTE_ESTADO,
   etiquetaAccion,
   etiquetaAviso,
-  formatearFecha,
-  formatearFechaHora,
 } from './estados';
+import { formatearFecha, formatearFechaHora } from '@/lib/fechas';
+import { pistaReprogramar } from './mensajes';
 import { useHistoricoSolicitud, useSolicitud } from './useSolicitudes';
 import { nombreCliente } from './vista';
 
@@ -77,6 +80,12 @@ const ETIQUETA_BOTON: Record<Exclude<AccionSolicitud, 'cotizar'>, string> = {
   revertirPago: 'Revertir pago',
   aprobar: 'Aprobar',
   rechazar: 'Rechazar',
+};
+
+/** El `bff` responde `409` en ambos casos (DEC-010 #2, DEC-148 #68): se bloquea antes y se explica. */
+const TEXTO_BLOQUEO_APROBAR: Record<BloqueoAprobacion, string> = {
+  sinFecha: 'No se puede aprobar sin fecha y hora del servicio.',
+  fechaPasada: 'No se puede aprobar: la fecha y hora del servicio ya pasó.',
 };
 
 export function DetalleSolicitud({ id, onVolver, onAviso, onVerViaje }: DetalleSolicitudProps) {
@@ -132,7 +141,14 @@ export function DetalleSolicitud({ id, onVolver, onAviso, onVerViaje }: DetalleS
 
   const solicitud = consulta.data;
   const acciones = accionesPermitidas(solicitud.estado, rol);
-  const bloqueadaAprobar = acciones.includes('aprobar') && aprobacionBloqueada(solicitud);
+  const bloqueoAprobar = acciones.includes('aprobar') ? bloqueoAprobacion(solicitud) : null;
+  // El histórico es la fuente del pago tardío ya usado; mientras carga, decide el servidor.
+  const bloqueadoPago =
+    acciones.includes('confirmarPago') &&
+    confirmarPagoBloqueado(solicitud.estado, historico.data?.items);
+  const deshabilitada = (accion: AccionSolicitud) =>
+    (accion === 'aprobar' && bloqueoAprobar !== null) ||
+    (accion === 'confirmarPago' && bloqueadoPago);
 
   const hecho = (accion: AccionSolicitud, texto: string) => {
     onAviso(texto, 'exito');
@@ -149,7 +165,10 @@ export function DetalleSolicitud({ id, onVolver, onAviso, onVerViaje }: DetalleS
         title={
           <Inline gap={2} align="center">
             <span>{`Solicitud de ${nombreCliente(solicitud)}`}</span>
-            <Badge variant={VARIANTE_ESTADO[solicitud.estado]}>
+            <Badge
+              variant={VARIANTE_ESTADO[solicitud.estado]}
+              appearance={APARIENCIA_ESTADO[solicitud.estado]}
+            >
               {ETIQUETA_ESTADO[solicitud.estado]}
             </Badge>
             {solicitud.avisos.map((aviso) => (
@@ -245,17 +264,22 @@ export function DetalleSolicitud({ id, onVolver, onAviso, onVerViaje }: DetalleS
                         accion === 'rechazar' || accion === 'revertirPago' ? 'outline' : 'primary'
                       }
                       onClick={() => setAbierta(accion)}
-                      disabled={accion === 'aprobar' && bloqueadaAprobar}
+                      disabled={deshabilitada(accion)}
                     >
                       {accion === 'cotizar'
                         ? etiquetaCotizar(solicitud.estado)
                         : ETIQUETA_BOTON[accion]}
                     </Button>
                   ))}
-                  {bloqueadaAprobar && (
+                  {bloqueoAprobar && (
                     <Alert variant="info">
-                      No se puede aprobar sin fecha y hora del servicio. Pídele a Cotización que la
-                      reprograme.
+                      {`${TEXTO_BLOQUEO_APROBAR[bloqueoAprobar]} ${pistaReprogramar(rol)}`}
+                    </Alert>
+                  )}
+                  {bloqueadoPago && (
+                    <Alert variant="info">
+                      No se puede confirmar el pago: esta solicitud ya tuvo su pago tardío, que solo
+                      se acepta una vez por solicitud.
                     </Alert>
                   )}
                 </Stack>

@@ -20,6 +20,16 @@ import {
   handlersSolicitudes,
   reiniciarSolicitudesMock,
 } from '@/mocks/solicitudes';
+import { aFechaPanel } from '@/lib/fechas';
+
+/**
+ * `DD/MM/AAAA` de hace `dias` días en la zona del panel (DEC-156 #6): lo que escribe quien captura,
+ * sin depender de la zona de la máquina.
+ */
+function haceDiasPanel(dias: number): string {
+  const [anio, mes, dia] = aFechaPanel(new Date(Date.now() - dias * 24 * 60 * 60 * 1000)).split('-');
+  return `${dia ?? ''}/${mes ?? ''}/${anio ?? ''}`;
+}
 
 const server = setupServer(...handlersSolicitudes);
 const logoutSpy = vi.fn();
@@ -288,8 +298,9 @@ describe('M14 · detalle de Cotización', () => {
     await user.click(await screen.findByRole('button', { name: 'Confirmar pago' }));
     const dialogo = await screen.findByRole('dialog');
     const fecha = within(dialogo).getByLabelText(/Fecha del pago/);
-    // DateInput es texto DD/MM/AAAA y confirma al salir del campo.
-    await user.type(fecha, '01/01/2020');
+    // DateInput es texto DD/MM/AAAA y confirma al salir del campo. El campo ya limita la fecha a
+    // la vigencia: se captura una válida (ayer) y el 409 lo fuerza el servidor.
+    await user.type(fecha, haceDiasPanel(1));
     await user.tab();
     await user.click(within(dialogo).getByRole('button', { name: 'Confirmar pago' }));
 
@@ -509,26 +520,46 @@ describe('M14 · tracer.47: reprogramar y aprobar con fecha pasada (15.9)', () =
       expect(
         await within(dialogo).findByText(/La fecha y hora del servicio ya pasó/),
       ).toBeInTheDocument();
-      expect(within(dialogo).getByText(/Cotización que la reprograme/)).toBeInTheDocument();
+      // Quien puede reprogramar (el administrador) lo hace él; el Jefe Operativo lo pide.
+      expect(
+        within(dialogo).getByText(
+          rol === Rol.Administrador
+            ? /Reprográmala y vuelve a aprobar/
+            : /Cotización que la reprograme/,
+        ),
+      ).toBeInTheDocument();
       expect(onVerViaje).not.toHaveBeenCalled();
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     },
   );
 
-  it('el servidor simulado aplica la misma guarda: aprobar con fecha pasada es 409', async () => {
+  it.each([
+    [Rol.JefeOperativo, /Pídele a Cotización que la reprograme y vuelve a aprobar/],
+    [Rol.Administrador, /Reprográmala y vuelve a aprobar/],
+  ])(
+    '%s: con la fecha y hora del servicio ya pasada, Aprobar se bloquea y se explica',
+    async (rol, pista) => {
+      rolActual = rol;
+      ajustarSolicitudMock('SOL-1003', { fecha_hora_servicio: fechaPasada() });
+      montar('SOL-1003');
+
+      expect(await screen.findByRole('button', { name: 'Aprobar' })).toBeDisabled();
+      expect(
+        screen.getByText(/No se puede aprobar: la fecha y hora del servicio ya pasó/),
+      ).toBeInTheDocument();
+      expect(screen.getByText(pista)).toBeInTheDocument();
+      expect(boton('Rechazar')).toBeEnabled();
+    },
+  );
+
+  it('el Administrador sin fecha y hora del servicio también ve que puede reprogramarla él', async () => {
     rolActual = Rol.Administrador;
-    ajustarSolicitudMock('SOL-1003', { fecha_hora_servicio: fechaPasada() });
-    const user = userEvent.setup();
-    const { onVerViaje } = montar('SOL-1003');
+    montar('SOL-1004');
 
-    await user.click(await screen.findByRole('button', { name: 'Aprobar' }));
-    const dialogo = await screen.findByRole('dialog');
-    await user.click(within(dialogo).getByRole('button', { name: 'Aprobar' }));
-
+    expect(await screen.findByRole('button', { name: 'Aprobar' })).toBeDisabled();
     expect(
-      await within(dialogo).findByText(/La fecha y hora del servicio ya pasó/),
+      screen.getByText(/sin fecha y hora del servicio\. Reprográmala y vuelve a aprobar/),
     ).toBeInTheDocument();
-    expect(onVerViaje).not.toHaveBeenCalled();
   });
 });
 
@@ -537,12 +568,7 @@ describe('M14 · tracer.47: pago tardío VENCIDA → PAGADO (15.9)', () => {
     rolActual = Rol.Cotizacion;
   });
 
-  /** `DD/MM/AAAA` de hace `dias` días, en hora local (lo que escribe quien captura). */
-  function haceDias(dias: number): string {
-    const fecha = new Date(Date.now() - dias * DIA_MS);
-    const dos = (n: number) => String(n).padStart(2, '0');
-    return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}/${fecha.getFullYear()}`;
-  }
+  const haceDias = haceDiasPanel;
 
   it('una solicitud VENCIDA solo ofrece confirmar el pago, como excepción', async () => {
     montar('SOL-1006');
@@ -590,6 +616,62 @@ describe('M14 · tracer.47: pago tardío VENCIDA → PAGADO (15.9)', () => {
       await within(dialogo).findByText(/ya tuvo su pago tardío, que solo se acepta una vez/),
     ).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('si el histórico ya registra el pago tardío, Confirmar pago se deshabilita y se explica', async () => {
+    const { http, HttpResponse } = await import('msw');
+    const en = (dias: number) => new Date(Date.now() - dias * DIA_MS).toISOString();
+    server.use(
+      http.get('*/solicitudes/:id/historico', () =>
+        HttpResponse.json({
+          items: [
+            { accion: 'vencida', de_estado: 'COTIZADO', a_estado: 'VENCIDA', en: en(9) },
+            {
+              accion: 'pago_confirmado_tardio',
+              de_estado: 'VENCIDA',
+              a_estado: 'PAGADO',
+              en: en(8),
+            },
+            { accion: 'pago_revertido', de_estado: 'PAGADO', a_estado: 'COTIZADO', en: en(7) },
+            { accion: 'vencida', de_estado: 'COTIZADO', a_estado: 'VENCIDA', en: en(6) },
+          ],
+        }),
+      ),
+    );
+    montar('SOL-1006');
+
+    await waitFor(() => expect(boton('Confirmar pago')).toBeDisabled());
+    expect(
+      screen.getByText(/ya tuvo su pago tardío, que solo se acepta una vez/),
+    ).toBeInTheDocument();
+  });
+
+  it('la fecha del pago se limita a la vigencia, desde la entrega hasta el último día', async () => {
+    const user = userEvent.setup();
+    montar('SOL-1006');
+
+    await user.click(await screen.findByRole('button', { name: 'Confirmar pago' }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(
+      within(dialogo).getByText(/vigencia: del .+ al .+, ambos incluidos/),
+    ).toBeInTheDocument();
+    const campo = within(dialogo).getByLabelText(/Fecha del pago/);
+    const confirmar = within(dialogo).getByRole('button', { name: 'Confirmar pago' });
+
+    // La cotización se entregó hace 20 días y vale 15: antes de la entrega o después del último
+    // día, el campo no acepta la fecha.
+    await user.type(campo, haceDias(25));
+    await user.tab();
+    expect(confirmar).toBeDisabled();
+    await user.clear(campo);
+    await user.type(campo, haceDias(2));
+    await user.tab();
+    expect(confirmar).toBeDisabled();
+
+    await user.clear(campo);
+    await user.type(campo, haceDias(10));
+    await user.tab();
+    expect(confirmar).toBeEnabled();
   });
 
   it('el servidor simulado rechaza el segundo pago tardío con transicion_no_permitida', async () => {

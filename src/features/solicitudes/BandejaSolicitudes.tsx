@@ -27,7 +27,13 @@ import {
   type Solicitud,
 } from '@/lib/contracts/solicitudes';
 import { estadoFijoDeBandeja, veDatosComerciales } from './afordancias';
-import { ETIQUETA_ESTADO, VARIANTE_ESTADO, etiquetaAviso, formatearFechaHora } from './estados';
+import {
+  APARIENCIA_ESTADO,
+  ETIQUETA_ESTADO,
+  VARIANTE_ESTADO,
+  etiquetaAviso,
+} from './estados';
+import { formatearFechaHora } from '@/lib/fechas';
 import { useBandejaSolicitudes } from './useSolicitudes';
 import { nombreCliente, resumenRuta } from './vista';
 
@@ -62,7 +68,11 @@ export function BandejaSolicitudes({ onAbrir }: BandejaSolicitudesProps) {
     {
       key: 'estado',
       header: 'Estado',
-      cell: (s) => <Badge variant={VARIANTE_ESTADO[s.estado]}>{ETIQUETA_ESTADO[s.estado]}</Badge>,
+      cell: (s) => (
+        <Badge variant={VARIANTE_ESTADO[s.estado]} appearance={APARIENCIA_ESTADO[s.estado]}>
+          {ETIQUETA_ESTADO[s.estado]}
+        </Badge>
+      ),
     },
     {
       key: 'avisos',
