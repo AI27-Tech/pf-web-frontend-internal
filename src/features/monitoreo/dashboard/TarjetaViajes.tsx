@@ -14,6 +14,7 @@ import { ClipboardList } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { FilaViaje } from '@/lib/contracts/reportes';
+import { formatearFechaHora } from '@/lib/fechas';
 
 import { badgeDeEstado } from './estadoBadge';
 import { TAMANOS_PAGINA, paginar } from './paginar';
@@ -28,10 +29,6 @@ export interface TarjetaViajesProps {
   readonly onTamanoChange: (tamano: number) => void;
   /** Enlace «Ver todos los viajes». */
   readonly enlaceVerTodos?: ReactNode;
-}
-
-function formatearFechaHora(valor: string | null | undefined): string {
-  return valor ? new Date(valor).toLocaleString('es-MX') : '—';
 }
 
 function columnasViajes(): Column<FilaViaje>[] {

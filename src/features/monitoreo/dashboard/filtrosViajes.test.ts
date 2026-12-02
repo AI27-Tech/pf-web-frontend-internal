@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   FILTROS_INICIALES,
@@ -7,23 +7,27 @@ import {
   type FilaFiltrable,
 } from './filtrosViajes';
 
-// Viernes 13 de noviembre de 2026, 15:00 en hora local. Las fechas se construyen en hora local
-// para que las pruebas no dependan de la zona horaria de la máquina.
-const AHORA = new Date(2026, 10, 13, 15);
+// Viernes 13 de noviembre de 2026, 15:00 en Ciudad de México (UTC−6). Los cortes se calculan en
+// la zona del panel (DEC-156 #6), así que las fechas se fijan como instantes UTC explícitos y las
+// pruebas no dependen de la zona horaria de la máquina.
+const AHORA = new Date('2026-11-13T21:00:00Z');
 
 const FILAS: FilaFiltrable[] = [
-  { estado: 'EN_TRANSITO', creado_en: new Date(2026, 10, 13, 9).toISOString(), cerrado_en: null },
+  // 13 nov, 09:00 CDMX.
+  { estado: 'EN_TRANSITO', creado_en: '2026-11-13T15:00:00Z', cerrado_en: null },
   {
     estado: 'CERRADO',
-    creado_en: new Date(2026, 10, 9, 8).toISOString(),
-    cerrado_en: new Date(2026, 10, 13, 10).toISOString(),
+    // 9 nov, 08:00 CDMX → cerrado el 13 nov, 10:00 CDMX.
+    creado_en: '2026-11-09T14:00:00Z',
+    cerrado_en: '2026-11-13T16:00:00Z',
   },
   {
     estado: 'CERRADO',
-    creado_en: new Date(2026, 10, 2, 8).toISOString(),
-    cerrado_en: new Date(2026, 10, 3, 10).toISOString(),
+    creado_en: '2026-11-02T14:00:00Z',
+    cerrado_en: '2026-11-03T16:00:00Z',
   },
-  { estado: 'APROBADO', creado_en: new Date(2026, 9, 31, 23).toISOString(), cerrado_en: null },
+  // 31 oct, 23:00 CDMX: en UTC ya es 1 de noviembre, pero en el panel es octubre.
+  { estado: 'APROBADO', creado_en: '2026-11-01T05:00:00Z', cerrado_en: null },
 ];
 
 describe('inicioPeriodo', () => {
@@ -31,16 +35,22 @@ describe('inicioPeriodo', () => {
     expect(inicioPeriodo('todos', AHORA)).toBeNull();
   });
 
-  it('«hoy» empieza a las 00:00 de hoy', () => {
-    expect(inicioPeriodo('hoy', AHORA)).toEqual(new Date(2026, 10, 13, 0, 0, 0, 0));
+  it('«hoy» empieza a las 00:00 de hoy en Ciudad de México', () => {
+    expect(inicioPeriodo('hoy', AHORA)).toEqual(new Date('2026-11-13T06:00:00Z'));
   });
 
   it('«semana» empieza el lunes de la semana', () => {
-    expect(inicioPeriodo('semana', AHORA)).toEqual(new Date(2026, 10, 9, 0, 0, 0, 0));
+    expect(inicioPeriodo('semana', AHORA)).toEqual(new Date('2026-11-09T06:00:00Z'));
   });
 
   it('«mes» empieza el día 1', () => {
-    expect(inicioPeriodo('mes', AHORA)).toEqual(new Date(2026, 10, 1, 0, 0, 0, 0));
+    expect(inicioPeriodo('mes', AHORA)).toEqual(new Date('2026-11-01T06:00:00Z'));
+  });
+
+  it('a las 23:30 de Ciudad de México sigue siendo el mismo día aunque en UTC ya sea el siguiente', () => {
+    expect(inicioPeriodo('hoy', new Date('2026-11-14T05:30:00Z'))).toEqual(
+      new Date('2026-11-13T06:00:00Z'),
+    );
   });
 });
 

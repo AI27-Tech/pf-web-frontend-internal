@@ -110,6 +110,84 @@ describe('DashboardMonitoreo · vista en curso', () => {
     expect(within(tabla).getByText('VJ-C')).toBeInTheDocument();
     expect(within(tabla).queryByText('VJ-B')).not.toBeInTheDocument();
   });
+
+  it('el filtro de estado solo ofrece estados no terminales y alcanzables en V1', async () => {
+    renderDashboard();
+    await screen.findByRole('table', { name: 'Viajes del reporte' });
+    const user = userEvent.setup();
+
+    await user.click(triggerFiltro(0));
+    expect(screen.getByRole('button', { name: 'EN_TRANSITO' })).toBeInTheDocument();
+    for (const estado of ['CERRADO', 'CANCELADO_POR_CLIENTE', 'PATRULLA_EN_CAMINO']) {
+      expect(screen.queryByRole('button', { name: estado })).not.toBeInTheDocument();
+    }
+  });
+
+  it('la fecha se rotula como creación: en curso ningún viaje tiene cierre', async () => {
+    renderDashboard();
+    await screen.findByRole('table', { name: 'Viajes del reporte' });
+    // «Creado» es a la vez el filtro y la columna de la tabla; el rótulo de cierre no aparece.
+    expect(screen.getAllByText('Creado').length).toBeGreaterThan(1);
+    expect(screen.queryByText('Creado o cerrado')).not.toBeInTheDocument();
+  });
+});
+
+describe('DashboardMonitoreo · vista últimos 7 días (DEC-136 #3)', () => {
+  it('pide reporteViajes y reporteEstados con el mismo rango y rotula cambios de estado', async () => {
+    const solicitudesEstados: string[] = [];
+    server.use(
+      http.get(path('/reportes/estados'), ({ request }) => {
+        solicitudesEstados.push(new URL(request.url).search);
+        return HttpResponse.json({
+          conteos: [
+            { estado: 'EN_TRANSITO', conteo: 3, permanencia_promedio_seg: null },
+            { estado: 'CERRADO', conteo: 1, permanencia_promedio_seg: null },
+          ],
+          proyeccion_al: '2026-11-04T10:00:00.000Z',
+          stale: false,
+        });
+      }),
+    );
+    renderDashboard();
+    await screen.findByRole('table', { name: 'Viajes del reporte' });
+    expect(solicitudesEstados).toEqual([]);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Últimos 7 días' }));
+
+    const kpis = await screen.findByRole('group', { name: 'Indicadores del periodo' });
+    expect(within(kpis).getByText('Cambios de estado')).toBeInTheDocument();
+    expect(await within(kpis).findByText('4')).toBeInTheDocument();
+    const desglose = await screen.findByLabelText('Cambios de estado por estado destino');
+    expect(within(desglose).getByText('EN_TRANSITO')).toBeInTheDocument();
+    expect(screen.queryByText(/permanencia/i)).not.toBeInTheDocument();
+
+    const rangoViajes = solicitudes.at(-1) ?? '';
+    expect(rangoViajes).toContain('desde=');
+    expect(rangoViajes).not.toContain('en_curso');
+    expect(solicitudesEstados).toEqual([rangoViajes]);
+  });
+
+  it('vuelve a «En curso» sin pedir reporteEstados de nuevo', async () => {
+    let lecturasEstados = 0;
+    server.use(
+      http.get(path('/reportes/estados'), () => {
+        lecturasEstados += 1;
+        return HttpResponse.json({ conteos: [], proyeccion_al: null });
+      }),
+    );
+    renderDashboard();
+    await screen.findByRole('table', { name: 'Viajes del reporte' });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Últimos 7 días' }));
+    await screen.findByRole('group', { name: 'Indicadores del periodo' });
+    await user.click(screen.getByRole('tab', { name: 'En curso' }));
+
+    expect(
+      await screen.findByRole('group', { name: 'Indicadores de viajes en curso' }),
+    ).toBeInTheDocument();
+    expect(lecturasEstados).toBe(1);
+  });
 });
 
 describe('DashboardMonitoreo · estados de la vista', () => {
@@ -118,10 +196,57 @@ describe('DashboardMonitoreo · estados de la vista', () => {
       http.get(path('/reportes/viajes'), () =>
         HttpResponse.json({ filas: [], total: 0, proyeccion_al: null }),
       ),
+      http.get(path('/sesion/alcance'), () =>
+        HttpResponse.json({ clientes_efectivos_ids: ['CLI-1'] }),
+      ),
     );
     renderDashboard();
 
     expect(await screen.findByText('Sin viajes para mostrar.')).toBeInTheDocument();
+  });
+
+  it('sin clientes asignados lo dice en lugar de "sin viajes" (DEC-149 #24)', async () => {
+    server.use(
+      http.get(path('/reportes/viajes'), () =>
+        HttpResponse.json({ filas: [], total: 0, proyeccion_al: null }),
+      ),
+      http.get(path('/sesion/alcance'), () => HttpResponse.json({ clientes_efectivos_ids: [] })),
+    );
+    renderDashboard();
+
+    expect(await screen.findByText('Sin clientes asignados')).toBeInTheDocument();
+    expect(screen.queryByText('Sin viajes para mostrar.')).not.toBeInTheDocument();
+  });
+
+  it('el administrador, sin alcance propio, no pide su alcance', async () => {
+    sesionFalsa.rol = 'administrador';
+    server.use(
+      http.get(path('/reportes/viajes'), () =>
+        HttpResponse.json({ filas: [], total: 0, proyeccion_al: null }),
+      ),
+    );
+    // `onUnhandledRequest: 'error'`: un GET /sesion/alcance fallaría la prueba.
+    renderDashboard();
+
+    expect(await screen.findByText('Sin viajes para mostrar.')).toBeInTheDocument();
+  });
+
+  it('un reporte atrasado se muestra atrasado (DEC-033)', async () => {
+    server.use(
+      http.get(path('/reportes/viajes'), () =>
+        HttpResponse.json({
+          filas: FILAS,
+          total: FILAS.length,
+          proyeccion_al: '2026-11-04T10:00:00.000Z',
+          stale: true,
+        }),
+      ),
+    );
+    renderDashboard();
+
+    const frescura = await screen.findByLabelText('Frescura del reporte');
+    expect(within(frescura).getByText('Datos atrasados')).toBeInTheDocument();
+    expect(within(frescura).getByText(/Proyección al/)).toBeInTheDocument();
   });
 
   it('error muestra mensaje y reintento que recupera la vista', async () => {

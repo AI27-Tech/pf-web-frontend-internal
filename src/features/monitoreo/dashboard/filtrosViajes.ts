@@ -1,3 +1,5 @@
+import { inicioDiaPanel, inicioMesPanel, inicioSemanaPanel } from '@/lib/fechas';
+
 /** Periodos predefinidos para filtrar por fecha. «Todos» no filtra. */
 export type Periodo = 'todos' | 'hoy' | 'semana' | 'mes';
 
@@ -17,20 +19,15 @@ export interface FilaFiltrable {
 }
 
 /**
- * Inicio del periodo en hora local: hoy a las 00:00, el lunes de la semana, o el día 1 del mes.
+ * Inicio del periodo en la zona del panel, `America/Mexico_City` (DEC-156 #6), sin importar la
+ * zona del navegador: hoy a las 00:00, el lunes de la semana, o el día 1 del mes.
  * Devuelve null para «Todos».
  */
 export function inicioPeriodo(periodo: Periodo, ahora: Date): Date | null {
   if (periodo === 'todos') return null;
-  const inicio = new Date(ahora);
-  inicio.setHours(0, 0, 0, 0);
-  if (periodo === 'semana') {
-    const desdeLunes = (inicio.getDay() + 6) % 7;
-    inicio.setDate(inicio.getDate() - desdeLunes);
-  } else if (periodo === 'mes') {
-    inicio.setDate(1);
-  }
-  return inicio;
+  if (periodo === 'semana') return inicioSemanaPanel(ahora);
+  if (periodo === 'mes') return inicioMesPanel(ahora);
+  return inicioDiaPanel(ahora);
 }
 
 /** Una marca cae en el periodo si es igual o posterior al inicio. Sin marca, no cae. */
