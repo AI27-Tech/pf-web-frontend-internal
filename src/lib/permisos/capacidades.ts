@@ -75,6 +75,7 @@ const BASE = {
   'emergencia.reclamar': [REA],
   'emergencia.resolver': [REA],
   'emergencia.devolver': [REA, SUP, COO],
+  // Sin uso en la UI: la transferencia dirigida del caso se difiere a V2 (DEC-134). No conectarla.
   'emergencia.transferir': [REA, SUP, COO],
   /** Devolver o transferir un caso que atiende otro responsable. */
   'emergencia.gestionarAjeno': [SUP, COO],
@@ -104,6 +105,12 @@ const BASE = {
   'solicitud.aprobar': [JO],
   'solicitud.rechazar': [JO],
   'solicitud.conversacion': [COT],
+  // En `tipo=solicitud` solo reclama `cotizacion` (bff.yaml `reclamarConversacion`, DEC-148 #31).
+  // El administrador interviene por herencia sin reclamo (DEC-148 #20, #47), no reclama.
+  'solicitud.conversacion.reclamar': [COT],
+  // Enviar y transferir sin reclamo propio en `tipo=solicitud`: solo el administrador
+  // (bff.yaml `enviarMensaje` y `transferirConversacion`, DEC-148 #20, #47).
+  'solicitud.conversacion.intervenir': [],
   // Solo el responsable del reclamo transfiere (lo decide el estado); Q-D de BRECHAS.md: COT no lista usuarios.
   'solicitud.transferir': [COT],
 
