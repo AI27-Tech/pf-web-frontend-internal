@@ -23,6 +23,10 @@ describe('E8-T4 · inicio por rol', () => {
     expect(getInitialRouteForRole(Rol.Coordinador)).toBe('/monitoreo/dashboard');
   });
 
+  it('administrador aterriza en el dashboard de monitoreo (DEC-156 #4)', () => {
+    expect(getInitialRouteForRole(Rol.Administrador)).toBe('/monitoreo/dashboard');
+  });
+
   it('ejecutivo aterriza en la bandeja de conversaciones (E8-T15)', () => {
     expect(getInitialRouteForRole(Rol.Ejecutivo)).toBe('/conversaciones');
   });
