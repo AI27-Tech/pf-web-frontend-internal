@@ -24,7 +24,11 @@ vi.mock('@/context/SessionContext', () => ({
 
 // El enlace «Ver todos los viajes» usa el router. Aquí solo se verifica el texto.
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: ReactNode }) => <a href="/viajes">{children}</a>,
+  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
 }));
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
@@ -210,6 +214,17 @@ describe('DashboardMonitoreo · una sola vista', () => {
     expect(
       screen.getAllByRole('button').filter((b) => b.className.includes('_trigger_')),
     ).toHaveLength(2);
+  });
+});
+
+describe('DashboardMonitoreo · enlace a la bandeja', () => {
+  it('«Ver todos los viajes» es un hipervínculo a /viajes con aspecto de enlace', async () => {
+    renderDashboard();
+    await screen.findByRole('table', { name: 'Viajes del reporte' });
+    const enlace = screen.getByRole('link', { name: 'Ver todos los viajes' });
+    expect(enlace).toHaveAttribute('href', '/viajes');
+    // El reinicio de estilos de Tailwind deja los enlaces como texto: color primario y subrayado.
+    expect(enlace).toHaveClass('text-primary', 'underline');
   });
 });
 

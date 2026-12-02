@@ -209,7 +209,11 @@ function DashboardAutorizado() {
               tamano={tamano}
               onPaginaChange={setPagina}
               onTamanoChange={cambiarTamano}
-              enlaceVerTodos={<Link to="/viajes">Ver todos los viajes</Link>}
+              enlaceVerTodos={
+                <Link to="/viajes" className="text-primary ui-text-body-sm underline">
+                  Ver todos los viajes
+                </Link>
+              }
             />
           </Stack>
         </div>
