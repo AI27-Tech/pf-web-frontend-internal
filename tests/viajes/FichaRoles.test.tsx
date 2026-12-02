@@ -79,9 +79,10 @@ function servir(opciones: { ficha?: 'existe' | 'inexistente'; unidades?: unknown
     }),
     http.get(path('/viajes/:id/ficha'), () => {
       llamadas.ficha += 1;
+      // Sin captura, operacion responde 200 con la ficha vacía; el 404 es solo de viaje.
       return ficha === 'existe'
         ? HttpResponse.json(FICHA)
-        : HttpResponse.json({ codigo: 'no_encontrado' }, { status: 404 });
+        : HttpResponse.json({ viaje_id: 'VJ-20', tracto: null, contenedores: [], gps_ids: [] });
     }),
     http.get(path('/gps'), () => {
       llamadas.gps += 1;
@@ -128,11 +129,12 @@ describe('E4: el jefe operativo ve la ficha sin controles de edición', () => {
     expect(screen.queryByRole('button', { name: 'Guardar ficha' })).not.toBeInTheDocument();
   });
 
-  it('sin ficha: lo dice y no ofrece "Capturar ficha"', async () => {
+  it('sin captura: lo dice y no ofrece editar', async () => {
     rolActual = 'jefe_operativo';
     servir({ ficha: 'inexistente' });
     renderFicha();
-    expect(await screen.findByText('La ficha aún no existe para este viaje.')).toBeInTheDocument();
+    expect(await screen.findByText('Sin tracto informado.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar ficha' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Capturar ficha' })).not.toBeInTheDocument();
   });
 });
@@ -150,11 +152,11 @@ describe('E3: quien tiene viaje.ficha.editar edita', () => {
     },
   );
 
-  it('administrador captura una ficha que no existe', async () => {
+  it('administrador captura una ficha sin datos', async () => {
     rolActual = 'administrador';
     servir({ ficha: 'inexistente' });
     renderFicha();
-    expect(await screen.findByRole('button', { name: 'Capturar ficha' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Editar ficha' })).toBeInTheDocument();
   });
 });
 
@@ -184,6 +186,23 @@ describe('escolta y errores', () => {
     renderFicha();
     expect(await screen.findByText('Viaje no encontrado')).toBeInTheDocument();
     expect(screen.queryByText(/permiso|alcance/i)).not.toBeInTheDocument();
+  });
+
+  it('un 404 solo de la ficha es "viaje no encontrado", no "ficha inexistente" (H-9)', async () => {
+    rolActual = 'monitorista';
+    servir();
+    server.use(
+      http.get(path('/viajes/:id/ficha'), () =>
+        HttpResponse.json(
+          { codigo: 'no_encontrado', mensaje: 'Viaje no encontrado' },
+          { status: 404 },
+        ),
+      ),
+    );
+    renderFicha();
+    expect(await screen.findByText('Viaje no encontrado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Capturar ficha' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar ficha' })).not.toBeInTheDocument();
   });
 
   it('un 403 al guardar avisa con Toast y conserva el editor', async () => {

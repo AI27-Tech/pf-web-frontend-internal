@@ -39,10 +39,12 @@ vi.mock('@/context/SessionContext', () => ({
 
 // El Breadcrumb renderiza enlaces con `Link` del router; aquí basta un `<a href>`
 // que conserve la ruta recibida en `to` (la traducción la hace `EnlaceRuta`).
+// `navigate` estable para comprobar que un 404 de estadía o incidencia no saca de la vista.
+const navigateMock = vi.hoisted(() => vi.fn());
 vi.mock('@tanstack/react-router', async () => {
   const { createElement } = await import('react');
   return {
-    useNavigate: () => vi.fn(),
+    useNavigate: () => navigateMock,
     Link: ({ to, children }: { to: string; children?: unknown }) =>
       createElement('a', { href: to }, children as never),
   };
@@ -52,6 +54,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   rolActual = Rol.Supervisor;
+  navigateMock.mockReset();
 });
 afterAll(() => server.close());
 
@@ -83,7 +86,10 @@ function handlersIncidenciasConStore() {
     http.post(path('/viajes/:id/incidencias'), async ({ request }) => {
       const body = (await request.json()) as { tipo_interno: string };
       if (incidencias.some((i) => i.estado === 'en_atencion')) {
-        return HttpResponse.json({ error: { codigo: 'condicion_ya_abierta' } }, { status: 409 });
+        return HttpResponse.json(
+          { codigo: 'condicion_ya_abierta', mensaje: 'Ya abierta' },
+          { status: 409 },
+        );
       }
       const incidencia: IncidenciaWire = {
         id: `INC-${seq++}`,
@@ -325,7 +331,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     expect(screen.getByText(/1h 0m/)).toBeInTheDocument();
   });
 
-  it('rechaza una segunda incidencia del mismo tipo con condicion_ya_abierta', async () => {
+  it('con una incidencia en atención, "Marcar incidencia" queda deshabilitado con su nota (H-7)', async () => {
     server.use(
       http.get(path('/viajes/:id/bitacora'), () => HttpResponse.json(bitacoraVacia)),
       http.get(path('/viajes/:id/estadias'), () => HttpResponse.json(estadiasVacias)),
@@ -333,22 +339,136 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     );
     renderHistorico();
     await screen.findByText('No hay incidencias registradas en este viaje.');
+    expect(screen.getByRole('button', { name: 'Marcar incidencia' })).toBeEnabled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Marcar incidencia' }));
-    let modal = await dentroDelModal();
+    const modal = await dentroDelModal();
     await userEvent.type(modal.getByPlaceholderText(/Desvío de ruta/i), 'Desvío de ruta');
     await userEvent.click(modal.getByRole('button', { name: 'Marcar incidencia' }));
     await waitFor(() => expect(screen.getByText('En atención')).toBeInTheDocument());
 
-    // Segunda del mismo tipo: rechazada sin romper la vista; el modal queda abierto.
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar incidencia' }));
-    modal = await dentroDelModal();
-    await userEvent.type(modal.getByPlaceholderText(/Desvío de ruta/i), 'Otro tipo');
-    await userEvent.click(modal.getByRole('button', { name: 'Marcar incidencia' }));
-    await waitFor(() =>
-      expect(screen.getByText(/Ya existe una incidencia abierta/i)).toBeInTheDocument(),
+    // La segunda siempre se rechazaría (409): el gesto se deshabilita y explica por qué.
+    const boton = screen.getByRole('button', { name: 'Marcar incidencia' });
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveAccessibleDescription(/Ya hay una incidencia en atención/);
+    expect(screen.getByText(/Ya hay una incidencia en atención/)).toBeVisible();
+  });
+
+  it('un 409 genérico al marcar incidencia avisa "ya existe una abierta" y relee la lista (H-3)', async () => {
+    // La lista en pantalla está vieja: el servidor ya tiene una abierta y responde el
+    // `conflicto` genérico que hoy emite operacion -m.
+    let lecturas = 0;
+    server.use(
+      http.get(path('/viajes/:id/bitacora'), () => HttpResponse.json(bitacoraVacia)),
+      http.get(path('/viajes/:id/estadias'), () => HttpResponse.json(estadiasVacias)),
+      http.get(path('/viajes/:id/incidencias'), () => {
+        lecturas += 1;
+        return HttpResponse.json(
+          lecturas === 1
+            ? incidenciasVacias
+            : {
+                items: [
+                  {
+                    id: 'INC-OTRA',
+                    viaje_id: 'VJ-1',
+                    tipo_interno: 'Desvío previo',
+                    estado: 'en_atencion',
+                    abierta_en: '2026-10-29T09:00:00.000Z',
+                    resuelta_en: null,
+                  },
+                ],
+                cursor_siguiente: null,
+              },
+        );
+      }),
+      http.post(path('/viajes/:id/incidencias'), () =>
+        HttpResponse.json({ codigo: 'conflicto', mensaje: 'ya hay una abierta' }, { status: 409 }),
+      ),
     );
-    expect(screen.getByText('En atención')).toBeInTheDocument();
+    renderHistorico();
+    await screen.findByText('No hay incidencias registradas en este viaje.');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar incidencia' }));
+    const modal = await dentroDelModal();
+    await userEvent.type(modal.getByPlaceholderText(/Desvío de ruta/i), 'Desvío');
+    await userEvent.click(modal.getByRole('button', { name: 'Marcar incidencia' }));
+
+    expect(await screen.findByText(/Ya existe una incidencia abierta/i)).toBeInTheDocument();
+    expect(await screen.findByText('Desvío previo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Marcar incidencia' })).toBeDisabled();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('un 404 al cerrar una estadía ya cerrada avisa, relee la tabla y no navega (H-1)', async () => {
+    // Otra persona ya la cerró: operacion -m responde 404, no el 409 del contrato.
+    let lecturas = 0;
+    const estadia = {
+      id: 'EST-1',
+      viaje_id: 'VJ-1',
+      motivo: 'descanso',
+      eje_autorizacion: 'autorizada',
+      inicio: '2026-10-29T10:00:00.000Z',
+      cierre: null as string | null,
+    };
+    server.use(
+      http.get(path('/viajes/:id/bitacora'), () => HttpResponse.json(bitacoraVacia)),
+      http.get(path('/viajes/:id/incidencias'), () => HttpResponse.json(incidenciasVacias)),
+      http.get(path('/viajes/:id/estadias'), () => {
+        lecturas += 1;
+        const cierre = lecturas === 1 ? null : '2026-10-29T11:00:00.000Z';
+        return HttpResponse.json({ items: [{ ...estadia, cierre }], cursor_siguiente: null });
+      }),
+      http.patch(path('/viajes/:id/estadias/:eid'), () =>
+        HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No hay' }, { status: 404 }),
+      ),
+    );
+    renderHistorico();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar' }));
+    const confirmacion = await dentroDelModal();
+    await userEvent.click(confirmacion.getByRole('button', { name: 'Cerrar estadía' }));
+
+    expect(await screen.findByText('La estadía ya estaba cerrada o no existe.')).toBeVisible();
+    await waitFor(() => expect(screen.getByText('Cerrada')).toBeInTheDocument());
+    expect(screen.queryByText('Este viaje ya no está disponible.')).not.toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('un 404 al resolver una incidencia ya resuelta avisa, relee la lista y no navega (H-2)', async () => {
+    let lecturas = 0;
+    const incidencia: IncidenciaWire = {
+      id: 'INC-1',
+      viaje_id: 'VJ-1',
+      tipo_interno: 'Desvío',
+      estado: 'en_atencion',
+      abierta_en: '2026-10-29T10:00:00.000Z',
+      resuelta_en: null,
+    };
+    server.use(
+      http.get(path('/viajes/:id/bitacora'), () => HttpResponse.json(bitacoraVacia)),
+      http.get(path('/viajes/:id/estadias'), () => HttpResponse.json(estadiasVacias)),
+      http.get(path('/viajes/:id/incidencias'), () => {
+        lecturas += 1;
+        const actual: IncidenciaWire =
+          lecturas === 1
+            ? incidencia
+            : { ...incidencia, estado: 'resuelta', resuelta_en: '2026-10-29T11:00:00.000Z' };
+        return HttpResponse.json({ items: [actual], cursor_siguiente: null });
+      }),
+      http.patch(path('/viajes/:id/incidencias/:iid'), () =>
+        HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No hay' }, { status: 404 }),
+      ),
+    );
+    renderHistorico();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Resolver incidencia' }));
+    await userEvent.type(screen.getByPlaceholderText(/Describe la resolución/i), 'Ya resuelta');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar resolución' }));
+
+    expect(await screen.findByText('La incidencia ya fue resuelta o no existe.')).toBeVisible();
+    await waitFor(() => expect(screen.getByText('Resuelta')).toBeInTheDocument());
+    expect(screen.queryByText('Este viaje ya no está disponible.')).not.toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 
   it('un Supervisor resuelve la incidencia; un Monitorista no ve el gesto', async () => {

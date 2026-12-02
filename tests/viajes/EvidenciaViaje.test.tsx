@@ -26,7 +26,7 @@ vi.mock('@/context/SessionContext', () => ({
 vi.mock('@/features/viajes/evidencia/sondeoEscaneo', async (importOriginal) => {
   const original =
     await importOriginal<typeof import('@/features/viajes/evidencia/sondeoEscaneo')>();
-  return { ...original, INTERVALO_SONDEO_ESCANEO_MS: 40 };
+  return { ...original, INTERVALO_SONDEO_ESCANEO_MS: 40, LIMITE_SONDEO_ESCANEO_MS: 400 };
 });
 
 const ALMACEN = 'https://almacen.test';
@@ -274,5 +274,46 @@ describe('EvidenciaViaje · sondeo del escaneo', () => {
     const alTerminar = lecturas;
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(lecturas).toBe(alTerminar);
+  });
+
+  it('con un pendiente que nunca termina, deja de sondear al llegar al límite (H-4)', async () => {
+    // operacion -m no tiene escáner: el adjunto se queda `pendiente` para siempre.
+    let lecturas = 0;
+    server.use(
+      http.get(path('/viajes/:id/adjuntos'), () => {
+        lecturas += 1;
+        return HttpResponse.json({ items: [adjunto({ id: 'A-6', estado_escaneo: 'pendiente' })] });
+      }),
+    );
+    renderEvidencia();
+
+    expect(
+      await screen.findByText('En revisión de seguridad; la descarga se habilita cuando termine.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Descargar' })).not.toBeInTheDocument();
+    // Límite de prueba de 400 ms: pasado ese tiempo ya no hay lecturas nuevas.
+    await waitFor(() => expect(lecturas).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const alDetenerse = lecturas;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(lecturas).toBe(alDetenerse);
+  });
+
+  it('con la pestaña oculta no sondea', async () => {
+    let lecturas = 0;
+    server.use(
+      http.get(path('/viajes/:id/adjuntos'), () => {
+        lecturas += 1;
+        return HttpResponse.json({ items: [adjunto({ id: 'A-7', estado_escaneo: 'pendiente' })] });
+      }),
+    );
+    const visibilidad = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    renderEvidencia();
+
+    expect(await screen.findByText('Escaneo pendiente')).toBeInTheDocument();
+    const alOcultar = lecturas;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(lecturas).toBe(alOcultar);
+    visibilidad.mockRestore();
   });
 });

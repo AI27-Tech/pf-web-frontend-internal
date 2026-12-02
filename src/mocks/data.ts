@@ -772,7 +772,8 @@ export function abrirIncidenciaMock(
 
 export function resolverIncidenciaMock(viajeId: string, incidenciaId: string): Incidencia | null {
   const existente = registroViaje(viajeId)?.incidencias.find((item) => item.id === incidenciaId);
-  if (!existente) return null;
+  // Como operacion -m: solo se resuelve una incidencia en atención; si no, 404 (incidencia.go).
+  if (!existente || existente.estado !== 'en_atencion') return null;
   const resuelta: Incidencia = {
     ...existente,
     estado: 'resuelta',

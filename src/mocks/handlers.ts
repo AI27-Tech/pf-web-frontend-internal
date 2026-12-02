@@ -379,7 +379,10 @@ export const handlers = [
     const ficha = guardarFichaMock(id, body);
 
     if (!ficha) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'Viaje no encontrado' },
+        { status: 404 },
+      );
     }
 
     return HttpResponse.json(ficha, { status: 200 });
@@ -611,7 +614,10 @@ export const handlers = [
     if (denegado) return denegado;
     if (request.headers.get('x-mock-expediente') === 'prohibido') {
       return HttpResponse.json(
-        { mensaje: 'No tienes autorización para descargar este expediente.' },
+        {
+          codigo: 'prohibido',
+          mensaje: 'No tienes autorización para descargar este expediente.',
+        },
         { status: 403 },
       );
     }
@@ -620,7 +626,10 @@ export const handlers = [
         ? null
         : descargarViajeMock(id, autorDeSolicitud(request));
     if (expediente === null) {
-      return HttpResponse.json({ mensaje: 'El viaje no existe.' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'El viaje no existe.' },
+        { status: 404 },
+      );
     }
     return HttpResponse.json(expediente, { status: 200 });
   }),
@@ -679,7 +688,10 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
+        { status: 403 },
+      );
     }
     return HttpResponse.json(listarAdjuntosMock(id), { status: 200 });
   }),
@@ -690,7 +702,10 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
+        { status: 403 },
+      );
     }
     const rechazo = request.headers.get('x-mock-adjunto-rechazo');
     if (rechazo === 'formato' || rechazo === 'tamano') {
@@ -710,11 +725,14 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
+        { status: 403 },
+      );
     }
     const autorizacion = descargarAdjuntoMock(id, aid);
     if (autorizacion === null) {
-      return HttpResponse.json({ mensaje: 'No existe.' }, { status: 404 });
+      return HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No existe.' }, { status: 404 });
     }
     return HttpResponse.json(autorizacion, { status: 200 });
   }),
@@ -763,8 +781,8 @@ export const handlers = [
     });
   }),
 
-  // POST /viajes/{id}/incidencias — abre una incidencia. Una segunda del mismo
-  // tipo abierta responde 409 `condicion_ya_abierta` (índice único parcial).
+  // POST /viajes/{id}/incidencias — abre una incidencia. Con otra abierta en el
+  // viaje responde 409 `condicion_ya_abierta` (índice único parcial).
   http.post(path('/viajes/:id/incidencias'), async ({ params, request }) => {
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'viaje.incidencia.abrir');
@@ -772,7 +790,10 @@ export const handlers = [
     const body = (await request.json()) as IncidenciaEntrada;
     const resultado = abrirIncidenciaMock(id, body);
     if (resultado === 'condicion_ya_abierta') {
-      return HttpResponse.json({ error: { codigo: 'condicion_ya_abierta' } }, { status: 409 });
+      return HttpResponse.json(
+        { codigo: 'condicion_ya_abierta', mensaje: 'Ya existe una incidencia abierta.' },
+        { status: 409 },
+      );
     }
     return HttpResponse.json(resultado, { status: 201 });
   }),
@@ -785,11 +806,26 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'viaje.incidencia.resolver');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-rol-sin-correccion') === '1') {
-      return HttpResponse.json({ mensaje: 'Autorización insuficiente' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Autorización insuficiente' },
+        { status: 403 },
+      );
     }
-    const resuelta = resolverIncidenciaMock(id, iid);
+    // BRECHA-CONTRATO: operacion (rama pf-op-m, internal/viajes/incidencia.go) responde
+    // 404 al resolver una incidencia ya resuelta; el mock reproduce ese 404.
+    let cursor: string | null = null;
+    let actual: ReturnType<typeof listarIncidenciasMock>['items'][number] | undefined;
+    do {
+      const pagina = listarIncidenciasMock(id, cursor);
+      actual = pagina.items.find((incidencia) => incidencia.id === iid);
+      cursor = pagina.cursor_siguiente ?? null;
+    } while (!actual && cursor !== null);
+    const resuelta = actual?.estado === 'en_atencion' ? resolverIncidenciaMock(id, iid) : null;
     if (!resuelta) {
-      return HttpResponse.json({ mensaje: 'Incidencia no encontrada' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'No hay una incidencia abierta con ese id.' },
+        { status: 404 },
+      );
     }
     return HttpResponse.json(resuelta, { status: 200 });
   }),
@@ -814,18 +850,20 @@ export const handlers = [
     return HttpResponse.json(abrirEstadiaMock(id, body), { status: 201 });
   }),
 
-  // PATCH /viajes/{id}/estadias/{eid} — cierra una estadía. Cerrar una ya
-  // cerrada responde 409 `estadia_ya_cerrada`.
+  // PATCH /viajes/{id}/estadias/{eid} — cierra una estadía.
+  // BRECHA-CONTRATO: el contrato responde 409 `estadia_ya_cerrada` a una ya cerrada, pero
+  // operacion (rama pf-op-m, internal/viajes/estadia.go) responde 404; el mock reproduce
+  // el 404 del backend. El 409 del contrato se ejerce en pruebas con server.use.
   http.patch(path('/viajes/:id/estadias/:eid'), ({ params, request }) => {
     const { id, eid } = params as { id: string; eid: string };
     const denegado = denegarAccesoViaje(request, id, 'viaje.estadia.operar');
     if (denegado) return denegado;
     const resultado = cerrarEstadiaMock(id, eid);
-    if (resultado === null) {
-      return HttpResponse.json({ mensaje: 'Estadía no encontrada' }, { status: 404 });
-    }
-    if (resultado === 'estadia_ya_cerrada') {
-      return HttpResponse.json({ error: { codigo: 'estadia_ya_cerrada' } }, { status: 409 });
+    if (resultado === null || resultado === 'estadia_ya_cerrada') {
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'No hay una estadía abierta con ese id.' },
+        { status: 404 },
+      );
     }
     return HttpResponse.json(resultado, { status: 200 });
   }),

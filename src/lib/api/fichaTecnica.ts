@@ -31,8 +31,21 @@ export async function guardarFicha(
   });
 }
 
-/** Obtiene el catálogo registrado de GPS. El BFF devuelve solo activos. */
+/**
+ * Obtiene el catálogo registrado de GPS, siguiendo `cursor_siguiente` hasta la última
+ * página (bff.yaml, listarGps). El BFF devuelve solo activos; el filtro es defensa.
+ */
 export async function listarGps(accessToken: string): Promise<DispositivoGps[]> {
-  const pagina = await request<PaginaGps>('/gps', { accessToken });
-  return pagina.items.filter((dispositivo) => dispositivo.activo);
+  const dispositivos: DispositivoGps[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const query = cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`;
+    const pagina = await request<PaginaGps>(`/gps${query}`, { accessToken });
+    dispositivos.push(...pagina.items);
+    const siguiente = pagina.cursor_siguiente ?? undefined;
+    // Un cursor que no avanza significaría un bucle: se corta en vez de pedirlo otra vez.
+    if (siguiente === undefined || siguiente === cursor) break;
+    cursor = siguiente;
+  }
+  return dispositivos.filter((dispositivo) => dispositivo.activo);
 }

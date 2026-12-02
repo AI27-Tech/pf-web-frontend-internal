@@ -3,6 +3,7 @@ import { ErrorAdjuntosProhibido } from '@/lib/api/adjuntos';
 import { ErrorViajeInexistente } from '@/lib/api/expediente';
 import type { Adjunto, EstadoEscaneo } from '@/lib/contracts/adjuntos';
 import { esDescargable } from './adjuntoDescargable';
+import { formatearFechaHora } from '@/lib/fechas';
 
 export interface ListaAdjuntosProps {
   readonly adjuntos: readonly Adjunto[];
@@ -32,9 +33,16 @@ function formatearTamano(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Motivo visible cuando un adjunto no ofrece descarga: el usuario sabe por qué. */
+/**
+ * Motivo visible cuando un adjunto no ofrece descarga: el usuario sabe por qué.
+ *
+ * BRECHA-CONTRATO: operacion (rama pf-op-m, internal/adjuntos/servicio.go) aún no tiene
+ * escáner y deja todo adjunto en `pendiente`; el texto lo dice sin prometer un plazo.
+ */
 function motivoSinDescarga(estado: EstadoEscaneo): string {
-  return estado === 'infectado' ? 'No descargable' : 'Disponible al terminar el escaneo';
+  return estado === 'infectado'
+    ? 'No descargable'
+    : 'En revisión de seguridad; la descarga se habilita cuando termine.';
 }
 
 /** Lista de evidencia del viaje. No muestra el autor: queda fuera de V1 (DT-11). */
@@ -102,7 +110,7 @@ export function ListaAdjuntos({
         {
           key: 'creado',
           header: 'Creado',
-          cell: (adjunto: Adjunto) => new Date(adjunto.creado_en).toLocaleString('es-MX'),
+          cell: (adjunto: Adjunto) => formatearFechaHora(adjunto.creado_en),
         },
         {
           key: 'accion',

@@ -97,4 +97,50 @@ describe('API de ficha técnica', () => {
       { id: 'GPS-1', identificador: 'A', activo: true },
     ]);
   });
+
+  it('sigue `cursor_siguiente` y junta los GPS de todas las páginas (H-6)', async () => {
+    const cursores: (string | null)[] = [];
+    server.use(
+      http.get(path('/gps'), ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor');
+        cursores.push(cursor);
+        if (cursor === null) {
+          return HttpResponse.json({
+            items: [{ id: 'GPS-1', identificador: 'A', activo: true }],
+            cursor_siguiente: 'pagina 2',
+          });
+        }
+        return HttpResponse.json({
+          items: [
+            { id: 'GPS-2', identificador: 'B', activo: true },
+            { id: 'GPS-3', identificador: 'C', activo: false },
+          ],
+          cursor_siguiente: null,
+        });
+      }),
+    );
+
+    await expect(listarGps('token')).resolves.toEqual([
+      { id: 'GPS-1', identificador: 'A', activo: true },
+      { id: 'GPS-2', identificador: 'B', activo: true },
+    ]);
+    // El cursor viaja codificado y se pide una sola vez por página.
+    expect(cursores).toEqual([null, 'pagina 2']);
+  });
+
+  it('corta si el servidor repite el mismo cursor, sin entrar en bucle', async () => {
+    let lecturas = 0;
+    server.use(
+      http.get(path('/gps'), () => {
+        lecturas += 1;
+        return HttpResponse.json({
+          items: [{ id: `GPS-${lecturas}`, identificador: 'X', activo: true }],
+          cursor_siguiente: 'mismo',
+        });
+      }),
+    );
+
+    await expect(listarGps('token')).resolves.toHaveLength(2);
+    expect(lecturas).toBe(2);
+  });
 });
