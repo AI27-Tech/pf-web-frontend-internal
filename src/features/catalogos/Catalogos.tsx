@@ -3,8 +3,9 @@
  *
  * Leen el Jefe Operativo, el Coordinador y el Administrador (`catalogos.ver`); dan de alta y
  * editan el Coordinador y el Administrador (`catalogos.escribir`). Ocultar los botones es
- * afordancia: la autoridad es el 403 del `bff`, que hoy solo deja escribir al Administrador y
- * aquí se muestra como falta de permiso sin cerrar la sesión (Requirement T2). Los demás
+ * afordancia: la autoridad es el 403 del `bff`, que deja escribir al Coordinador y al
+ * Administrador (DEC-152 #3); un 403 se muestra como falta de permiso sin cerrar la sesión
+ * (Requirement T2). Los demás
  * catálogos de E8-T16 (tipos, contratos y SLA) siguen pendientes.
  *
  * Cada catálogo es una pestaña. Las dos listas se piden al entrar, para que el contador de

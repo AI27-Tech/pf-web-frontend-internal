@@ -11,9 +11,6 @@ import { useSession } from '@/context/SessionContext';
 import { crearUnidad, listarPaginaUnidades, modificarUnidad } from '@/lib/api/unidades';
 import type { UnidadEntrada, UnidadModificacion } from '@/lib/contracts/unidades';
 
-/** El `bff` no publica su tamaño de página: solo posiciona el control de páginas. */
-const TAMANO_PAGINA = 20;
-
 export type GuardadoUnidad =
   | { readonly id: string; readonly cambios: UnidadModificacion }
   | { readonly entrada: UnidadEntrada };
@@ -68,13 +65,11 @@ export function useRoster() {
       else if (numero === numeroPagina + 1) siguiente();
     },
     /**
-     * Total aproximado para el control de páginas, porque el `bff` no publica el total. Si hay
-     * más páginas, deja una página adicional visible.
+     * Páginas que se conocen: las visitadas y, si hay cursor siguiente, una más. El `bff` no
+     * publica total ni tamaño de página (operacion pagina de 50), así que el control cuenta
+     * páginas y no unidades: no se deriva un total de un tamaño supuesto.
      */
-    totalEstimado:
-      cursorSiguiente !== null
-        ? numeroPagina * TAMANO_PAGINA + 1
-        : (numeroPagina - 1) * TAMANO_PAGINA + unidades.length,
+    paginasConocidas: numeroPagina + (cursorSiguiente !== null ? 1 : 0),
     guardar,
   };
 }

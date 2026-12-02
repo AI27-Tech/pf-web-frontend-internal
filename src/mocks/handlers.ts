@@ -281,10 +281,12 @@ export const handlers = [
   ...handlersSolicitudes,
   ...handlersEmergencias,
   ...handlersConversaciones,
-  // GET /clientes ÔÇö cat├ílogo proyectado por el BFF (tracer.20). El mock devuelve
-  // ├║nicamente clientes activos dentro del alcance del operador demo.
+  // GET /clientes — catálogo proyectado por el BFF. El mock devuelve todos los clientes
+  // activos, sin filtro por alcance (DEC-152 #15).
   http.get(path('/clientes'), ({ request }) => {
-    // Jefe Operativo y Administrador (decisión del Lead 3); otro rol recibe 403.
+    // DEC-152 #15 (tracer.48): cualquier rol interno lista todos los clientes activos, sin
+    // filtro por alcance; lo usan la bandeja (nombres) y el alta de viaje. La guarda real
+    // vive en `autorizarMock` con la capacidad `clientes.listar`.
     const denegado = autorizarMock(request, 'clientes.listar', { permitirSinToken: true });
     if (denegado) return denegado;
     const url = new URL(request.url);
