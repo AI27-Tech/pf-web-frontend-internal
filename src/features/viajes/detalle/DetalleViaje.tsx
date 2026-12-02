@@ -24,6 +24,7 @@ import {
   CardBody,
   CardFooter,
   CardHeader,
+  DescriptionList,
   Divider,
   EmptyState,
   Skeleton,
@@ -39,7 +40,11 @@ import {
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { ApiError, esNoEncontrado, esProhibido } from '@/lib/api/errors';
-import { ErrorAsignacion, ErrorTransicion } from '@/lib/api/viajeDetalle';
+import {
+  ErrorAsignacion,
+  ErrorTransicion,
+  MENSAJE_CONFLICTO_ASIGNACION,
+} from '@/lib/api/viajeDetalle';
 import type { CondicionAbierta, ViajeInterno } from '@/lib/contracts/viajeDetalle';
 import { EstadoViaje, esTerminal } from '@/lib/contracts/viajeDetalle';
 import type { MotivoCierre } from '@/lib/contracts/cierreViaje';
@@ -50,6 +55,8 @@ import { bloqueoDeCierre, tipoDeCierre, ventanaTrasCierre } from './cierreViaje'
 import { accionesPermitidas } from './accionesTransicion';
 import { requiereCausa } from './causaTransicion';
 import { AsignacionForm } from './asignacionForm';
+import { nombresDeClientes } from './columnaClienteUnidad';
+import { etiquetaTipoServicio } from '../crear/tipoServicio';
 import { EtaForm } from './etaForm';
 import { nombreEstado, pasosSeguimiento, siguientePaso } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
@@ -61,6 +68,7 @@ import { useEmergenciasViaje } from '@/features/emergencias/activacion/useEmerge
 import { puede } from '@/lib/permisos';
 import { useActivacionEmergencia } from '@/features/viajes/activacionEmergenciaContexto';
 import { AvisoActivacionEmergencia } from '@/features/viajes/AvisoActivacionEmergencia';
+import { formatearFechaHora } from '@/lib/fechas';
 
 export interface DetalleViajeProps {
   readonly id: string;
@@ -213,11 +221,16 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       if (avisarFalloDeAccion(err)) {
         // 403 y 404 ya avisados (E8): el detalle queda intacto.
       } else if (err instanceof ErrorTransicion) {
-        // Requirement 3.3: avisos de carrera (409) sin romper la UI
-        if (err.codigo === 'transicion_no_permitida') {
-          addToast('La transicion no es permitida en este estado.', 'error');
-        } else if (err.codigo === 'viaje_en_estado_terminal') {
+        // Requirement 3.3: avisos de carrera (409) sin romper la UI. El hook ya relee el
+        // detalle. `operacion` -m manda `conflicto` genérico, que cae en
+        // `transicion_no_permitida` (BRECHA-CONTRATO en lib/api/viajeDetalle.ts).
+        if (err.codigo === 'viaje_en_estado_terminal') {
           addToast('No se puede transicionar un viaje terminal.', 'error');
+        } else {
+          addToast(
+            'La transición ya no es posible en el estado actual. Se actualizó el detalle.',
+            'error',
+          );
         }
       } else {
         addToast('Error al transicionar el viaje.', 'error');
@@ -272,20 +285,30 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       setModalAsignacionAbierto(false);
       addToast('Escolta asignada correctamente', 'success');
     } catch (err) {
+      // El formulario conserva la selección y pinta el texto del `Error` que se lanza aquí;
+      // nunca el mensaje técnico del `ApiError`. El hook ya relee detalle y roster en 409/400.
+      if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
+      let mensaje = 'No se pudo asignar la escolta. Por favor, reintenta.';
       if (err instanceof ErrorAsignacion) {
-        // Mensaje de carrera: es distinto del estado de roster vacío.
-        addToast('La asignación no pudo completarse: otro operador reservó una unidad.', 'error');
+        // 409 sin causa distinguible (BRECHA-CONTRATO en lib/api/viajeDetalle.ts).
+        mensaje = MENSAJE_CONFLICTO_ASIGNACION;
+        addToast('No se pudo asignar la escolta.', 'error');
+      } else if (err instanceof ApiError && err.kind === 'invalido') {
+        // 400 de `operacion` -m: viaje sin fecha y hora del servicio o unidad inexistente.
+        mensaje = viajeInterno.fecha_hora_servicio
+          ? 'Una de las unidades seleccionadas ya no existe en el roster. Se actualizó la lista; revisa la selección.'
+          : 'El viaje no tiene fecha y hora del servicio. Complétala antes de asignar la escolta.';
+        addToast('No se pudo asignar la escolta.', 'error');
       } else if (err instanceof ApiError && err.kind === 'prohibido') {
-        const mensaje = 'No tienes permiso para asignar la escolta de este viaje.';
+        mensaje = 'No tienes permiso para asignar la escolta de este viaje.';
         addToast(mensaje, 'error');
-        throw new Error(mensaje, { cause: err });
       } else if (avisarFalloDeAccion(err)) {
         // 404: el viaje ya no está disponible; se avisó y se volvió a la lista.
-      } else if (!(err instanceof ApiError && err.kind === 'noAutorizado')) {
+        mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
+      } else {
         addToast('No se pudo asignar la escolta.', 'error');
       }
-      // El formulario conserva la selección y muestra el error contextual.
-      throw err;
+      throw new Error(mensaje, { cause: err });
     }
   };
 
@@ -335,15 +358,24 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       setModalEtaAbierto(false);
       addToast('ETA actualizado correctamente', 'success');
     } catch (err) {
-      if (avisarFalloDeAccion(err)) {
-        // 403 y 404 ya avisados.
+      // Igual que el cierre: el formulario pinta un texto legible, nunca el del `ApiError`.
+      if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
+      let mensaje = 'No se pudo guardar el ETA. Por favor, reintenta.';
+      if (esProhibido(err)) {
+        mensaje = 'No tienes permiso para fijar el ETA de este viaje.';
+        avisarFalloDeAccion(err);
+      } else if (avisarFalloDeAccion(err)) {
+        mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
       } else if (err instanceof ErrorTransicion) {
-        if (err.codigo === 'viaje_en_estado_terminal') {
-          addToast('No se puede fijar ETA en un viaje terminal.', 'error');
-        }
+        mensaje = 'El viaje ya no admite cambios: está en un estado terminal.';
+        addToast('No se puede fijar ETA en un viaje terminal.', 'error');
+      } else if (err instanceof ApiError && err.kind === 'invalido') {
+        mensaje = 'El ETA no es válido. Revisa la fecha y hora.';
+        addToast('Error al guardar el ETA.', 'error');
       } else {
         addToast('Error al guardar el ETA.', 'error');
       }
+      throw new Error(mensaje, { cause: err });
     }
   };
 
@@ -355,17 +387,33 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       setModalFechaHoraAbierto(false);
       addToast('Fecha y hora del servicio registrada', 'success');
     } catch (err) {
-      if (avisarFalloDeAccion(err)) {
-        // 403 y 404 ya avisados.
+      // Igual que el cierre: el formulario pinta un texto legible, nunca el del `ApiError`.
+      if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
+      let mensaje = 'No se pudo guardar la fecha y hora. Por favor, reintenta.';
+      if (esProhibido(err)) {
+        mensaje = 'No tienes permiso para cambiar la fecha y hora del servicio.';
+        avisarFalloDeAccion(err);
+      } else if (avisarFalloDeAccion(err)) {
+        mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
       } else if (err instanceof ErrorTransicion) {
+        mensaje = 'El viaje ya no admite cambios: está en un estado terminal.';
+        addToast('No se pudo registrar la fecha y hora.', 'error');
+      } else if (err instanceof ApiError && err.kind === 'invalido') {
+        // `operacion` -m rechaza con 400 una fecha no posterior al momento de guardar.
+        mensaje = 'La fecha y hora del servicio debe ser posterior a este momento.';
         addToast('No se pudo registrar la fecha y hora.', 'error');
       } else {
         addToast('Error al guardar la fecha y hora.', 'error');
       }
-      // Repropaga para que el formulario muestre el error en su campo.
-      throw err;
+      throw new Error(mensaje, { cause: err });
     }
   };
+
+  // Nombre del cliente si el catálogo ya está en caché; si no, su id (V-10).
+  const nombresCliente = nombresDeClientes(d.clientes);
+  const clienteViaje = viajeInterno.cliente_id
+    ? (nombresCliente.get(viajeInterno.cliente_id) ?? viajeInterno.cliente_id)
+    : null;
 
   const incidenciaAbierta = condicionesActivas.find((c) => c.tipo === 'INCIDENCIA');
   // Corregir la fecha y hora del servicio: JO y ADM, mientras el viaje no sea terminal (M4).
@@ -387,7 +435,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       {/* Incidencia abierta: aviso arriba del detalle, con enlace al histórico (E8-T8). */}
       {incidenciaAbierta && (
         <Alert variant="warning">
-          {`Incidencia abierta desde ${new Date(incidenciaAbierta.abierta_en).toLocaleString()}. `}
+          {`Incidencia abierta desde ${formatearFechaHora(incidenciaAbierta.abierta_en)}. `}
           <Link
             to="/viajes/$id/historico"
             params={{ id }}
@@ -427,7 +475,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
               label="Fecha y hora del servicio"
               value={
                 viajeInterno.fecha_hora_servicio
-                  ? new Date(viajeInterno.fecha_hora_servicio).toLocaleString()
+                  ? formatearFechaHora(viajeInterno.fecha_hora_servicio)
                   : 'Sin fecha'
               }
               icon={<CalendarClock size={18} aria-hidden="true" />}
@@ -436,13 +484,35 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
               label="ETA estimado (no en vivo)"
               value={
                 viajeInterno.eta_estimado
-                  ? new Date(viajeInterno.eta_estimado).toLocaleString()
+                  ? formatearFechaHora(viajeInterno.eta_estimado)
                   : 'Sin ETA'
               }
               helpText="Valor indicativo"
               icon={<Clock size={18} aria-hidden="true" />}
             />
           </Grid>
+
+          {/* Cliente y tipo de servicio: el monitorista los visualiza (DEC-104 #4, bff.yaml). */}
+          <Card>
+            <CardHeader>
+              <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text)', margin: 0 }}>
+                Datos del servicio
+              </p>
+            </CardHeader>
+            <CardBody>
+              <DescriptionList
+                aria-label="Datos del servicio"
+                columns={2}
+                items={[
+                  { label: 'Cliente', value: clienteViaje },
+                  {
+                    label: 'Tipo de servicio',
+                    value: etiquetaTipoServicio(viajeInterno.tipo_servicio),
+                  },
+                ]}
+              />
+            </CardBody>
+          </Card>
 
           <Card>
             <CardHeader>
@@ -629,6 +699,8 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           onConfirm={handleAsignacionConfirm}
           onCancel={() => setModalAsignacionAbierto(false)}
           onReintentar={d.reintentarUnidades}
+          clienteViajeId={viajeInterno.cliente_id}
+          nombresCliente={nombresCliente}
         />
       </Modal>
 

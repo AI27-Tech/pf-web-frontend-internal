@@ -20,7 +20,12 @@ import fc from 'fast-check';
 
 import { CondicionViaje } from '@/lib/contracts/viajes';
 import type { CondicionViaje as CondicionViajeTipo } from '@/lib/contracts/viajes';
-import { obtenerColumnasViaje, VARIANTE_CONDICION } from '@/features/viajes/filaViaje';
+import {
+  columnaCondiciones,
+  obtenerColumnasViaje,
+  VARIANTE_CONDICION,
+} from '@/features/viajes/filaViaje';
+import { nombreEstado } from '@/features/viajes/detalle/seguimiento';
 import type { ViajeVista } from '@/features/viajes/viajeVista';
 
 /** Valores posibles del enum, tomados del contrato (no definidos aquí). */
@@ -28,9 +33,12 @@ const CONDICIONES = Object.values(CondicionViaje) as CondicionViajeTipo[];
 
 /** Mock de useNavigate para el test */
 
-/** Celda de una columna por su key. Las columnas 'estado'/'condiciones' usan `cell`. */
+/**
+ * Celda de una columna por su key. «Condiciones» no se monta en la bandeja (BRECHA-CONTRATO:
+ * `ViajeResumen` no las trae), así que se toma la columna exportada por separado.
+ */
 function celda(key: string, fila: ViajeVista) {
-  const columnas = obtenerColumnasViaje();
+  const columnas = [...obtenerColumnasViaje(), columnaCondiciones];
   const col = columnas.find((c) => c.key === key);
   if (!col?.cell) throw new Error(`columna ${key} sin cell`);
   return col.cell(fila, 0);
@@ -64,8 +72,8 @@ describe('Feature: e8-t7-bandeja-viajes, Property 3: Estado y condiciones separa
         const slotEstado = screen.getByTestId('estado');
         const slotCondiciones = screen.getByTestId('condiciones');
 
-        // El slot de estado muestra exactamente el token de estado, nunca una condición.
-        expect(slotEstado).toHaveTextContent(estado);
+        // El slot de estado muestra el nombre de negocio del estado, nunca una condición.
+        expect(slotEstado).toHaveTextContent(nombreEstado(estado));
         for (const c of CONDICIONES) {
           // Si el estado generado no es el texto de la condición, la condición no
           // debe aparecer en el slot de estado.
@@ -111,5 +119,16 @@ describe('e8-t7-bandeja-viajes · variantes de condición (ejemplo, tarea 5.3)',
     const slot = screen.getByTestId('condiciones');
     expect(slot).toHaveTextContent('INCIDENCIA');
     expect(slot).toHaveTextContent('SIN_SENAL');
+  });
+
+  it('la bandeja no monta la columna «Condiciones» mientras el listado no las traiga', () => {
+    expect(obtenerColumnasViaje().map((c) => c.key)).not.toContain('condiciones');
+  });
+
+  it('la celda de estado muestra el nombre de negocio, no el token', () => {
+    const fila: ViajeVista = { id: 'v1', estado: 'EN_TRANSITO', origen: 'CDMX', unidades: [] };
+    render(<div>{celda('estado', fila)}</div>);
+    expect(screen.getByTestId('estado')).toHaveTextContent('En recorrido');
+    expect(screen.getByTestId('estado')).not.toHaveTextContent('EN_TRANSITO');
   });
 });

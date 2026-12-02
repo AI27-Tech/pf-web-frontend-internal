@@ -1,24 +1,26 @@
 ﻿/*
  * Columnas y celdas de la tabla de viajes (E8-T7).
  *
- * Define las columnas `id`, `estado`, `origen` y `condiciones` para la `Table`
- * de @ai27-tech/ui. Ninguna columna es sortable: el orden lo fija el bff (P10).
+ * Define las columnas de la `Table` de @ai27-tech/ui. Ninguna columna es
+ * sortable: el orden lo fija el bff (P10).
  *
  * P15: el estado de progreso y las condiciones ortogonales se renderizan en
- * COLUMNAS SEPARADAS. El estado se muestra tal cual lo entrega el bff (sin
- * normalizar, Requirement 1.5); cada condición activa se muestra como un `Badge`
- * en su propia columna (Requirement 2.1–2.4). Las celdas llevan `data-testid`
+ * COLUMNAS SEPARADAS. El estado no se normaliza en el modelo (Requirement 1.5):
+ * la celda muestra su nombre de negocio (`nombreEstado`) con el badge del estado.
+ * Cada condición activa sería un `Badge` en su propia columna (Requirement 2.1–2.4),
+ * hoy oculta porque el listado no las trae. Las celdas llevan `data-testid`
  * distinguibles para verificar que una condición nunca ocupa el slot de estado.
  *
  * E8-T8: Las filas son clickeables y navegan al detalle del viaje.
  */
 
-import { Badge } from '@ai27-tech/ui';
+import { Badge, Inline } from '@ai27-tech/ui';
 import type { BadgeVariant, Column } from '@ai27-tech/ui';
 import { Link } from '@tanstack/react-router';
 
 import { badgeDeEstado } from '@/features/monitoreo/dashboard/estadoBadge';
 import { CondicionViaje } from '@/lib/contracts/viajes';
+import { nombreEstado } from './detalle/seguimiento';
 import type { ViajeVista } from './viajeVista';
 
 /**
@@ -29,6 +31,24 @@ import type { ViajeVista } from './viajeVista';
 export const VARIANTE_CONDICION: Record<CondicionViaje, BadgeVariant> = {
   [CondicionViaje.Incidencia]: 'alert',
   [CondicionViaje.SinSenal]: 'warning',
+};
+
+/**
+ * Columna de condiciones activas (P15: separada del estado). No se monta en la bandeja
+ * mientras `ViajeResumen` no las traiga (BRECHA-CONTRATO, ver `obtenerColumnasViaje`).
+ */
+export const columnaCondiciones: Column<ViajeVista> = {
+  key: 'condiciones',
+  header: 'Condiciones',
+  cell: (v) => (
+    <Inline gap={1} data-testid="condiciones">
+      {(v.condiciones_activas ?? []).map((c) => (
+        <Badge key={c} variant={VARIANTE_CONDICION[c]} dot>
+          {c}
+        </Badge>
+      ))}
+    </Inline>
+  ),
 };
 
 /** Nombre del cliente; si falta, su id; sin cliente, un guion. */
@@ -61,7 +81,8 @@ export function obtenerColumnasViaje(): Column<ViajeVista>[] {
       key: 'estado',
       header: 'Estado',
       cell: (v) => {
-        // Mismo mapa estado a Badge que el dashboard de monitorista (ESTADO_BADGE).
+        // Mismo mapa estado a Badge que el dashboard de monitorista (ESTADO_BADGE), con el
+        // nombre de negocio del estado; un token desconocido se muestra tal cual.
         const descriptor = badgeDeEstado(v.estado);
         return (
           <Badge
@@ -71,7 +92,7 @@ export function obtenerColumnasViaje(): Column<ViajeVista>[] {
             appearance={descriptor.appearance}
             pulse={descriptor.pulse}
           >
-            {v.estado}
+            {nombreEstado(v.estado)}
           </Badge>
         );
       },
@@ -82,22 +103,9 @@ export function obtenerColumnasViaje(): Column<ViajeVista>[] {
       header: 'Escolta',
       cell: (v) => <span data-testid="escolta">{textoEscolta(v)}</span>,
     },
-    {
-      key: 'condiciones',
-      header: 'Condiciones',
-      cell: (v) => (
-        <span
-          data-testid="condiciones"
-          style={{ display: 'inline-flex', gap: 'var(--ui-space-1)' }}
-        >
-          {(v.condiciones_activas ?? []).map((c) => (
-            <Badge key={c} variant={VARIANTE_CONDICION[c]} dot>
-              {c}
-            </Badge>
-          ))}
-        </span>
-      ),
-    },
+    // BRECHA-CONTRATO: `ViajeResumen` (bff.yaml `listarViajes`, tracer.48) no trae
+    // condiciones activas, así que la columna «Condiciones» siempre saldría vacía y se
+    // oculta. `columnaCondiciones` queda lista para cuando el listado las publique.
     {
       key: 'acciones',
       header: 'Acciones',

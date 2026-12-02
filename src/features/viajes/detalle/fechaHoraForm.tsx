@@ -14,10 +14,13 @@ import { useState } from 'react';
 
 import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
 
+import { aHoraDeParedPanel, desdeHoraDeParedPanel } from '@/lib/fechas';
+import { mensajeLegible } from './mensajeError';
+
 export interface FechaHoraFormProps {
   /** Fecha/hora actual (ISO 8601), si existe, para precargar el campo. */
   readonly fechaHoraActual?: string | undefined;
-  /** Callback al confirmar: recibe la fecha/hora en ISO 8601. Retorna una Promise. */
+  /** Callback al confirmar: recibe la hora de pared del panel `YYYY-MM-DDTHH:mm`. Retorna una Promise. */
   readonly onConfirm: (fecha_hora_servicio: string) => Promise<void>;
   /** Callback al cancelar; cierra el modal sin completar. */
   readonly onCancel: () => void;
@@ -33,7 +36,8 @@ export interface FechaHoraFormProps {
  * - Propaga el error de la mutación al campo.
  */
 export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHoraFormProps) {
-  const [valor, setValor] = useState(fechaHoraActual ?? '');
+  // El control trabaja con hora de pared del panel (DEC-156 #6); el contrato entrega el instante en UTC.
+  const [valor, setValor] = useState(() => aHoraDeParedPanel(fechaHoraActual));
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -45,7 +49,8 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
       return;
     }
     // El contrato rechaza con 400 una fecha pasada o igual al momento de guardar (DEC-152 #14).
-    if (new Date(valor).getTime() <= Date.now()) {
+    // Se compara el instante real: la hora de pared se interpreta en la zona del panel.
+    if (new Date(desdeHoraDeParedPanel(valor)).getTime() <= Date.now()) {
       setError('La fecha y hora del servicio deben ser posteriores a este momento.');
       return;
     }
@@ -55,11 +60,7 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
       setCargando(true);
       await onConfirm(valor);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo guardar la fecha y hora. Por favor, reintenta.',
-      );
+      setError(mensajeLegible(err, 'No se pudo guardar la fecha y hora. Por favor, reintenta.'));
     } finally {
       setCargando(false);
     }

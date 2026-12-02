@@ -354,7 +354,10 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'viaje.ficha.ver');
     if (denegado) return denegado;
     if (!obtenerDetalleViajeMock(id)) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'Viaje no encontrado' },
+        { status: 404 },
+      );
     }
     // Ficha sin captura: 200 con la forma vacía del contrato (tracer.40).
     const ficha = obtenerFichaMock(id) ?? {
@@ -462,7 +465,12 @@ export const handlers = [
     const exito = transicionarViajeMock(id, a_estado);
 
     if (!exito) {
-      return HttpResponse.json({ error: { codigo: 'transicion_no_permitida' } }, { status: 409 });
+      // Como `operacion` -m (internal/viajes/transicion.go): 409 `conflicto` genérico.
+      // BRECHA-CONTRATO: bff.yaml declara `transicion_no_permitida`, que el backend no emite.
+      return HttpResponse.json(
+        { codigo: 'conflicto', mensaje: 'La transición no es válida desde el estado actual.' },
+        { status: 409 },
+      );
     }
 
     // Devolver el detalle completo actualizado
@@ -509,7 +517,15 @@ export const handlers = [
     const exito = completarFechaHoraMock(id, fecha_hora_servicio);
 
     if (!exito) {
-      return HttpResponse.json({ error: { codigo: 'fecha_hora_invalida' } }, { status: 400 });
+      // Como `operacion` -m (internal/viajes/servicio.go): 400 `validacion` si falta la fecha
+      // o no es posterior al momento de guardar (bff.yaml `completarFechaHora`).
+      return HttpResponse.json(
+        {
+          codigo: 'validacion',
+          mensaje: 'La fecha y hora del servicio debe ser posterior al momento de guardar.',
+        },
+        { status: 400 },
+      );
     }
 
     // Devolver el detalle completo actualizado
