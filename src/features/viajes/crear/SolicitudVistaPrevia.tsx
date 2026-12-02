@@ -15,6 +15,7 @@ import {
   type DescriptionListItem,
   type TimelineItemData,
 } from '@ai27-tech/ui';
+import { SIN_FECHA, formatearFechaHora } from '@/lib/fechas';
 
 interface SolicitudVistaPreviaProps {
   /** Origen tal como se captura (texto libre). */
@@ -41,15 +42,10 @@ const SIN_DEFINIR = (
   </>
 );
 
-const FORMATO_FECHA_HORA = new Intl.DateTimeFormat('es-MX', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-function formatearFechaHora(valor: string): string {
-  if (valor === '') return '';
-  const fecha = new Date(valor);
-  return Number.isNaN(fecha.getTime()) ? '' : FORMATO_FECHA_HORA.format(fecha);
+/** Fecha y hora del panel (DEC-156 #6 y #7); `''` si falta, para que la ficha muestre "Sin definir". */
+function textoFechaHora(valor: string): string {
+  const texto = formatearFechaHora(valor);
+  return texto === SIN_FECHA ? '' : texto;
 }
 
 function textoDestinos(cantidad: number): string {
@@ -88,7 +84,7 @@ export function SolicitudVistaPrevia({
     { label: 'Destinos intermedios', value: textoDestinos(paradas.length) },
     { label: 'Tipo de escolta', value: tipoEscolta },
     { label: 'Sobreescolta', value: sobreescolta },
-    { label: 'Fecha y hora', value: formatearFechaHora(fechaHora), span: 2 },
+    { label: 'Fecha y hora', value: textoFechaHora(fechaHora), span: 2 },
   ];
 
   return (

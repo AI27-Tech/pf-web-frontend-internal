@@ -537,24 +537,48 @@ export const handlers = [
       unidades_ids.length === 0 ||
       unidades_ids.some((unidad_id) => typeof unidad_id !== 'string' || unidad_id.length === 0)
     ) {
-      return HttpResponse.json({ mensaje: 'Se requiere al menos una unidad.' }, { status: 400 });
+      return HttpResponse.json(
+        { codigo: 'validacion', mensaje: 'Se requiere al menos una unidad.' },
+        { status: 400 },
+      );
     }
 
-    if (!obtenerDetalleViajeMock(id)) {
+    const detalleAsignacion = obtenerDetalleViajeMock(id);
+    if (!detalleAsignacion) {
       return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+    }
+
+    // Mismo orden y códigos que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
+    // `{ codigo, mensaje }` (_comunes.yaml `Error`). BRECHA-CONTRATO: el backend responde 409
+    // `conflicto`, no el `recurso_no_disponible` que declara bff.yaml.
+    const rechazo = (status: 400 | 409, codigo: string, mensaje: string) =>
+      HttpResponse.json({ codigo, mensaje }, { status });
+    if (detalleAsignacion.viaje.estado !== EstadoViaje.Aprobado) {
+      return rechazo(409, 'conflicto', 'Solo se asigna un viaje APROBADO.');
+    }
+    if (!detalleAsignacion.viaje.fecha_hora_servicio) {
+      return rechazo(400, 'validacion', 'Asignar requiere fecha_hora_servicio en el viaje.');
+    }
+    const unidadInexistente = unidades_ids.find((unidad_id) => !unidadDelRosterMock(unidad_id));
+    if (unidadInexistente) {
+      return rechazo(400, 'validacion', `La unidad ${unidadInexistente} no existe en el roster.`);
+    }
+    const unidadInactiva = unidades_ids.find(
+      (unidad_id) => unidadDelRosterMock(unidad_id)?.activa !== true,
+    );
+    if (unidadInactiva) {
+      return rechazo(409, 'conflicto', `La unidad ${unidadInactiva} está desactivada.`);
     }
 
     const url = new URL(request.url);
     const conflictoForzado =
       request.headers.get('x-mock-asignacion-conflicto') === 'true' ||
       url.searchParams.get('conflicto') === '1';
-    const unidadNoDisponible = unidades_ids.some(
-      (unidad_id) =>
-        unidadDelRosterMock(unidad_id)?.activa !== true ||
-        unidadReservadaEnOtroViaje(unidad_id, id),
+    const unidadReservada = unidades_ids.some((unidad_id) =>
+      unidadReservadaEnOtroViaje(unidad_id, id),
     );
-    if (conflictoForzado || unidadNoDisponible) {
-      return HttpResponse.json({ error: { codigo: 'recurso_no_disponible' } }, { status: 409 });
+    if (conflictoForzado || unidadReservada) {
+      return rechazo(409, 'conflicto', 'Una unidad ya está reservada en esa ventana.');
     }
 
     const asignacion = asignarEscoltaMock(id, unidades_ids, unidadDelRosterMock);

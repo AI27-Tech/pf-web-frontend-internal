@@ -329,6 +329,8 @@ export function crearViajeMock(
           origen: entrada.origen,
           destinos: entrada.destinos,
           fecha_hora_servicio: entrada.fecha_hora_servicio ?? null,
+          // Como `operacion`: el tipo de servicio capturado se conserva y el detalle lo muestra.
+          tipo_servicio: entrada.tipo_servicio ?? null,
           creado_en,
         },
         condiciones_activas: [],
