@@ -978,7 +978,13 @@ function crearConversacionInterna(
       cliente_id: base.clienteId,
       bandeja_id: 'BDJ-1',
       estado: base.estado ?? 'abierta',
-      escritura_hasta: soloLectura ? marcaConversaciones(-60) : marcaConversaciones(60 * 24 * 3),
+      // La ventana de una conversación escribible se cuenta desde el reloj real: el panel decide
+      // la escritura también por `escritura_hasta` (DEC-025 #4), y una fecha fija la vencería sola.
+      escritura_hasta: soloLectura
+        ? marcaConversaciones(-60)
+        : new Date(
+            Math.max(Date.now(), INSTANTE_BASE_CONVERSACIONES) + 3 * 24 * 60 * 60_000,
+          ).toISOString(),
       ultima_secuencia: ultima,
       version_reclamo: base.version,
       reclamo_activo: base.responsableId

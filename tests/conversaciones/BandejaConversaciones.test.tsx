@@ -136,7 +136,17 @@ beforeAll(() => {
   });
 });
 
+/*
+ * El dataset fija sus marcas en `INSTANTE_BASE_CONVERSACIONES` (src/mocks/data.ts) y la ventana
+ * de escritura vence tres días después. Como la UI ya respeta `escritura_hasta` (C-1), el reloj
+ * de la prueba corre desde ese instante; el tiempo sigue avanzando para no congelar esperas.
+ */
+const INSTANTE_BASE_DATASET = Date.parse('2026-11-03T10:00:00.000Z');
+const ahoraReal = Date.now.bind(Date);
+const desfaseReloj = ahoraReal() - INSTANTE_BASE_DATASET;
+
 beforeEach(() => {
+  vi.spyOn(Date, 'now').mockImplementation(() => ahoraReal() - desfaseReloj);
   reiniciarConversacionesMock();
   iniciarSesionComo(SUJETO);
   restablecerCorte();
@@ -147,6 +157,7 @@ beforeEach(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  vi.restoreAllMocks();
 });
 
 afterAll(() => server.close());
@@ -989,6 +1000,15 @@ describe('Textos de error claros en español', () => {
     expect(within(panel()).queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
   });
 
+  it('403 al abrir una conversación: texto de lectura y sin reintento (C-2)', async () => {
+    forzarFalloConversaciones('obtener', { tipo: 'http', status: 403, codigo: 'prohibido' });
+    renderBandeja(ID.mia);
+    const alerta = await within(panel()).findByRole('alert');
+    expect(alerta).toHaveTextContent('No tienes acceso a esta conversación.');
+    expect(alerta).not.toHaveTextContent(TEXTO_ERROR.autorizacionInsuficiente);
+    expect(within(panel()).queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+
   it('5xx al abrir una conversación: error recuperable con reintento que carga la conversación', async () => {
     const usuario = userEvent.setup();
     forzarFalloConversaciones('obtener', { tipo: 'http', status: 500 });
@@ -1072,6 +1092,44 @@ describe('Versión vigente y client_message_id', () => {
 
     const [primero, segundo] = solicitudes('enviar');
     expect(segundo?.cuerpo?.client_message_id).toBe(primero?.cuerpo?.client_message_id);
+  });
+
+  it('tras un 4xx definitivo el siguiente envío usa otro client_message_id (C-3)', async () => {
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Devolver al pool');
+
+    forzarFalloConversaciones('enviar', {
+      tipo: 'http',
+      status: 409,
+      codigo: 'conflicto_version_reclamo',
+    });
+    await usuario.type(composer(), 'Mensaje con 409');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await within(panel()).findByRole('alert');
+    await esperarBotonDelPanel('Devolver al pool');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await waitFor(() => expect(solicitudes('enviar')).toHaveLength(2));
+
+    const [primero, segundo] = solicitudes('enviar');
+    expect(segundo?.cuerpo?.client_message_id).not.toBe(primero?.cuerpo?.client_message_id);
+  });
+
+  it('si el texto cambia tras un fallo de red, el envío usa otro client_message_id (C-3)', async () => {
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Devolver al pool');
+
+    forzarFalloConversaciones('enviar', { tipo: 'http', status: 502 });
+    await usuario.type(composer(), 'Texto A');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await within(panel()).findByRole('alert');
+    await usuario.type(composer(), ' corregido');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await waitFor(() => expect(solicitudes('enviar')).toHaveLength(2));
+
+    const [primero, segundo] = solicitudes('enviar');
+    expect(segundo?.cuerpo?.client_message_id).not.toBe(primero?.cuerpo?.client_message_id);
   });
 });
 
