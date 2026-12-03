@@ -385,6 +385,10 @@ export function DialogoConfirmarPago(props: DialogoBaseProps) {
   // entrega en `America/Mexico_City`; aquí se usa la misma zona (DEC-156 #6) y el servidor decide.
   const desde = aFechaPanel(solicitud.cotizacion?.entregada_en);
   const hasta = solicitud.cotizacion?.vigente_hasta ?? '';
+  // Se confirma un pago que ya ocurrió: la fecha no puede ser futura aunque la vigencia siga
+  // abierta. El tope es el menor entre el fin de la vigencia y hoy (zona del panel).
+  const hoy = aFechaPanel(new Date());
+  const tope = hasta && hasta < hoy ? hasta : hoy;
   return (
     <Marco
       titulo="Confirmar pago"
@@ -420,7 +424,7 @@ export function DialogoConfirmarPago(props: DialogoBaseProps) {
           value={fechaPago}
           onChange={setFechaPago}
           {...(desde ? { min: desde } : {})}
-          {...(hasta ? { max: hasta } : {})}
+          max={tope}
           displayFormat="AAAA Mmm DD"
           disabled={enviando}
         />

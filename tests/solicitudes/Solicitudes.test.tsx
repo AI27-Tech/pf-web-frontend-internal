@@ -27,7 +27,9 @@ import { aFechaPanel } from '@/lib/fechas';
  * sin depender de la zona de la máquina.
  */
 function haceDiasPanel(dias: number): string {
-  const [anio, mes, dia] = aFechaPanel(new Date(Date.now() - dias * 24 * 60 * 60 * 1000)).split('-');
+  const [anio, mes, dia] = aFechaPanel(new Date(Date.now() - dias * 24 * 60 * 60 * 1000)).split(
+    '-',
+  );
   return `${dia ?? ''}/${mes ?? ''}/${anio ?? ''}`;
 }
 
@@ -670,6 +672,26 @@ describe('M14 · tracer.47: pago tardío VENCIDA → PAGADO (15.9)', () => {
 
     await user.clear(campo);
     await user.type(campo, haceDias(10));
+    await user.tab();
+    expect(confirmar).toBeEnabled();
+  });
+
+  it('la fecha del pago no puede ser futura aunque la vigencia siga abierta', async () => {
+    const user = userEvent.setup();
+    montar('SOL-1002');
+
+    await user.click(await screen.findByRole('button', { name: 'Confirmar pago' }));
+    const dialogo = await screen.findByRole('dialog');
+    const campo = within(dialogo).getByLabelText(/Fecha del pago/);
+    const confirmar = within(dialogo).getByRole('button', { name: 'Confirmar pago' });
+
+    // Mañana cae dentro de la vigencia (15 días), pero el pago ya tendría que haber ocurrido.
+    await user.type(campo, haceDiasPanel(-1));
+    await user.tab();
+    expect(confirmar).toBeDisabled();
+
+    await user.clear(campo);
+    await user.type(campo, haceDiasPanel(0));
     await user.tab();
     expect(confirmar).toBeEnabled();
   });
