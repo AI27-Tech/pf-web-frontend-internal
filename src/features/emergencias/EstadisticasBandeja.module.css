@@ -1,0 +1,11 @@
+/* BRECHA-UI: `Stat` de @ai27-tech/ui 0.3.0-beta.2 no tiene variante de énfasis. Pedir una prop `tone` a la librería y luego borrar este archivo. */
+/* Solo tokens `--ui-*`. */
+.destacada {
+  border-color: var(--ui-color-danger-border);
+  background: var(--ui-color-danger-container);
+}
+
+.iconoAlerta {
+  display: inline-flex;
+  color: var(--ui-color-danger);
+}
