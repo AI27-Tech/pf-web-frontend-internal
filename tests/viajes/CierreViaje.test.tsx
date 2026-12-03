@@ -17,6 +17,11 @@ const server = setupServer();
 let rolActual: Rol = Rol.JefeOperativo;
 let cerrarLlamadas = 0;
 
+// La posición de la escolta tiene su propia prueba (PosicionesViaje.test.tsx).
+vi.mock('@/features/viajes/posiciones/SeccionPosicionesViaje', () => ({
+  SeccionPosicionesViaje: () => null,
+}));
+
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
     sesion: { accessToken: 'token-de-prueba' },

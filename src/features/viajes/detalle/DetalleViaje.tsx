@@ -54,6 +54,7 @@ import { EtaForm } from './etaForm';
 import { nombreEstado, pasosSeguimiento, siguientePaso } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
 import { useDetalleViaje } from './useDetalleViaje';
+import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
 import { SeccionEmergenciasViaje } from '@/features/emergencias/activacion/SeccionEmergenciasViaje';
 import { AlertaEmergenciasActivas } from '@/features/emergencias/activacion/AlertaEmergenciasActivas';
@@ -616,6 +617,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           />
         </Stack>
       </Grid>
+      {/* Posición de la escolta (DEC-159, corte C). TODO(Angel): ¿aquí o en una pestaña propia? */}
+      <SeccionPosicionesViaje
+        viajeId={id}
+        rol={usuario?.rol ?? null}
+        estado={viajeInterno.estado}
+      />
       <Modal
         open={modalAsignacionAbierto}
         onClose={() => setModalAsignacionAbierto(false)}

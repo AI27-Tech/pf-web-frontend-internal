@@ -66,6 +66,7 @@ import {
 } from './alcance';
 import { capacidadDeTransicion } from '@/lib/permisos/transiciones';
 import { handlersEmergencias } from './emergencias';
+import { handlersPosiciones } from './posiciones';
 import {
   handlersRoster,
   reservarEscoltaMock,
@@ -280,6 +281,7 @@ export const handlers = [
   ...handlersAdministracion,
   ...handlersSolicitudes,
   ...handlersEmergencias,
+  ...handlersPosiciones,
   ...handlersConversaciones,
   // GET /clientes ÔÇö cat├ílogo proyectado por el BFF (tracer.20). El mock devuelve
   // ├║nicamente clientes activos dentro del alcance del operador demo.

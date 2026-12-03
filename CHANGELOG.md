@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## 2026:12:03 13:41
+
+**Resumen:** Maqueta inicial del mapa de posiciones de la escolta en el detalle del viaje (corte C de DEC-159), hecha por Kiro a pedido del Lead para que Angel la retome. Sube `@ai27-tech/contracts` a `0.1.0-tracer.51` (`listarPosicionesViaje`) y monta el mapa con Leaflet y tiles de OpenStreetMap, librería que eligió el Lead. Sin etiqueta `Stale` (DEC-159 #16.9).
+
+**Cambios:**
+
+- **Contrato:** pin a `0.1.0-tracer.51` y su exclusión en `minimumReleaseAgeExclude`. Alias `PosicionesViaje` y `PosicionUnidad` en `lib/contracts/posiciones.ts`; wrapper `listarPosicionesViaje` en `lib/api/posiciones.ts`.
+- **Permiso:** capacidad `viaje.posiciones.ver` para JO, monitorista, supervisor, coordinador y administrador. Reacción, cotización y ejecutivo no ven la sección ni llaman al BFF; si el BFF responde `403`, la sección también desaparece.
+- **Sección "Posición de la escolta"** (`features/viajes/posiciones/`), debajo de las columnas del detalle: mapa con una marca por unidad y, al lado, la lista con hora de `located_at` en `America/Mexico_City` ("30 nov 2026, 14:05", 24 h, DEC-156 #6–#7), antigüedad ("hace 3 min"), velocidad (`0` es valor real) y rumbo ("sin rumbo" si `-1` o ausente). La etiqueta de la unidad sale de la escolta del viaje (`obtenerAsignacion`, misma clave de caché que la ficha); si la unidad no está, se muestra su `unidad_id`. Estados: carga, lista vacía como estado vacío, `404`, `503` degradado como aviso y error genérico con reintento.
+- **Mapa:** `MapaPosiciones.tsx` con Leaflet 1.9.4, cargado de forma perezosa (chunk propio) para no pesar en el bundle inicial ni en jsdom. Marcas con `divIcon` de texto, sin interpolación. TODO del servidor de tiles: los tiles públicos de OSM no admiten tráfico de producción.
+- **Polling:** TanStack Query `refetchInterval` solo con el viaje en curso (`EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO`, `EN_DESCARGA`); se pausa con la pestaña oculta. Cadencia en `VITE_POSICIONES_POLLING_MS`, 30 000 ms por defecto; `leerCadenciaPolling` acepta un defecto propio.
+- **Mock MSW:** `VJ-1001` trae dos unidades sintéticas (rumbo y velocidad en `0`; rumbo `-1`); cualquier otro viaje, lista vacía.
+- **Pruebas:** `tests/viajes/PosicionesViaje.test.tsx` (formato de hora y antigüedad, rumbo `-1` y `0`, lista con dos unidades, lista vacía, `503`, error genérico, `403`, roles sin acceso). Las pruebas que pintan el detalle completo sustituyen la sección para no pedir `/posiciones` sin handler.
+  **Verificación:** `typecheck`, `lint`, `test` (115 archivos, 1714 pruebas) y `build` en verde. Sin prueba manual en `dev:mock` ni e2e.
+  **Pendiente:**
+- Decidir servidor o proveedor de tiles (costo y licencia), si el mapa queda en el detalle o en una pestaña propia, y la unidad de `velocidad` (el contrato dice "tal como la entrega el proveedor").
+- `maplibre-gl` sigue en dependencias sin uso; quitarlo es decisión de Angel.
+  **Archivos modificados:**
+- `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.env.example`
+- `src/lib/contracts/posiciones.ts` (nuevo), `src/lib/api/posiciones.ts` (nuevo), `src/lib/constants.ts`
+- `src/lib/permisos/capacidades.ts`, `src/lib/permisos/permisos.test.ts`
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts}` (nuevos), `src/features/viajes/detalle/DetalleViaje.tsx`
+- `src/mocks/posiciones.ts` (nuevo), `src/mocks/handlers.ts`
+- `tests/viajes/PosicionesViaje.test.tsx` (nuevo), `tests/viajes/{Asignacion,CierreViaje,DetalleViajeRoles,FechaHoraYEta}.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:11:30 14:20
 
 **Resumen:** Rediseño visual de la rama `feature/mejora-ui-roles` con `@ai27-tech/ui`: barra lateral por grupos con modal de configuración (tema claro u oscuro), Solicitudes, Roster, Conversaciones, Catálogos y Administración. Es presentación: no cambia contrato, rutas ni facultades por rol. El pin a `tracer.48` y el alcance por rol de los mocks ya están en las dos entradas siguientes (12:37 y 12:20).
