@@ -80,15 +80,22 @@ export function AsignacionForm({
   // cae al estado "sin unidades disponibles".
   const unidadesAsignables = unidades.filter((unidad) => unidad.activa);
 
+  // `seleccionadas` solo cambia por clics del usuario. Si el roster se refresca
+  // (p. ej. tras un 409/400) y una unidad deja de ser asignable, seguiría en el
+  // `Set` y se reenviaría. La selección vigente es la intersección con el roster
+  // actual; se deriva en cada render, sin efecto.
+  const idsAsignables = new Set(unidadesAsignables.map((unidad) => unidad.id));
+  const vigentes = new Set([...seleccionadas].filter((id) => idsAsignables.has(id)));
+
   const handleConfirm = async () => {
-    if (seleccionadas.size === 0) {
+    if (vigentes.size === 0) {
       setErrorEnvio('Selecciona al menos una unidad para asignar.');
       return;
     }
 
     try {
       setErrorEnvio(null);
-      await onConfirm([...seleccionadas]);
+      await onConfirm([...vigentes]);
     } catch (submissionError) {
       // Nunca el mensaje técnico de un `ApiError` (`POST /viajes/… → 400`).
       setErrorEnvio(
@@ -120,7 +127,7 @@ export function AsignacionForm({
   }
 
   const sinUnidades = unidadesAsignables.length === 0;
-  const bloqueado = enviando || sinUnidades || seleccionadas.size === 0;
+  const bloqueado = enviando || sinUnidades || vigentes.size === 0;
 
   return (
     <Stack
@@ -140,7 +147,7 @@ export function AsignacionForm({
           columns={columnas}
           data={unidadesAsignables}
           rowKey={(unidad) => unidad.id}
-          selectedKeys={seleccionadas}
+          selectedKeys={vigentes}
           onSelectionChange={(keys) => setSeleccionadas(new Set([...keys].map(String)))}
           aria-label="Unidades del roster"
           emptyState="Sin unidades disponibles para asignar."
