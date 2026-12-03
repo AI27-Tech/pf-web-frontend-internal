@@ -25,15 +25,13 @@ export interface TarjetaViajesProps {
   /** Página ya ajustada al rango válido (base 1). */
   readonly pagina: number;
   readonly tamano: number;
-  /** Nombre de cada cliente por id; si falta, se muestra el id. */
-  readonly nombresCliente?: Readonly<Record<string, string>>;
   readonly onPaginaChange: (pagina: number) => void;
   readonly onTamanoChange: (tamano: number) => void;
   /** Enlace «Ver todos los viajes». */
   readonly enlaceVerTodos?: ReactNode;
 }
 
-function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Column<FilaViaje>[] {
+function columnasViajes(): Column<FilaViaje>[] {
   return [
     {
       key: 'viaje',
@@ -58,18 +56,16 @@ function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Colum
       },
     },
     {
-      key: 'cliente',
-      header: 'Cliente',
-      cell: (fila) => (
-        <span className="ui-text-body-sm">
-          {fila.cliente_id ? (nombresCliente[fila.cliente_id] ?? fila.cliente_id) : '—'}
-        </span>
-      ),
-    },
-    {
       key: 'creado',
       header: 'Creado',
       cell: (fila) => <span className="ui-text-body-sm">{formatearFechaHora(fila.creado_en)}</span>,
+    },
+    {
+      key: 'cerrado',
+      header: 'Cerrado',
+      cell: (fila) => (
+        <span className="ui-text-body-sm">{formatearFechaHora(fila.cerrado_en)}</span>
+      ),
     },
   ];
 }
@@ -77,7 +73,6 @@ function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Colum
 /** Tarjeta de la tabla de viajes con encabezado, paginación en cliente y enlace a la bandeja. */
 export function TarjetaViajes({
   filas,
-  nombresCliente = {},
   pagina,
   tamano,
   onPaginaChange,
@@ -101,7 +96,7 @@ export function TarjetaViajes({
             aria-label="Viajes del reporte"
             data={visibles}
             rowKey={(fila) => fila.viaje_id}
-            columns={columnasViajes(nombresCliente)}
+            columns={columnasViajes()}
             hoverable
             stickyHeader
             loading={filas === null}

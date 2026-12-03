@@ -80,35 +80,8 @@ describe('filtrarViajes', () => {
     expect(filas.map((f) => f.estado)).toEqual(['EN_TRANSITO', 'CERRADO', 'CERRADO']);
   });
 
-  it('filtra por cliente; sin cliente elegido no filtra', () => {
-    const filas = [
-      { estado: 'ASIGNADO', cliente_id: 'CLI-1' },
-      { estado: 'EN_TRANSITO', cliente_id: 'CLI-2' },
-      { estado: 'ASIGNADO' },
-    ];
-    expect(filtrarViajes(filas, { ...FILTROS_INICIALES, cliente: 'CLI-1' }, AHORA)).toEqual([
-      { estado: 'ASIGNADO', cliente_id: 'CLI-1' },
-    ]);
-    expect(filtrarViajes(filas, FILTROS_INICIALES, AHORA)).toEqual(filas);
-  });
-
-  it('combina estado, cliente y periodo', () => {
-    const filas = [
-      { estado: 'ASIGNADO', cliente_id: 'CLI-1', creado_en: '2026-11-13T15:00:00Z' },
-      { estado: 'ASIGNADO', cliente_id: 'CLI-2', creado_en: '2026-11-13T15:00:00Z' },
-      { estado: 'ASIGNADO', cliente_id: 'CLI-1', creado_en: '2026-11-02T15:00:00Z' },
-    ];
-    expect(
-      filtrarViajes(filas, { estado: 'ASIGNADO', cliente: 'CLI-1', periodo: 'hoy' }, AHORA),
-    ).toEqual([filas[0]]);
-  });
-
   it('combina estado y periodo', () => {
-    const filas = filtrarViajes(
-      FILAS,
-      { ...FILTROS_INICIALES, estado: 'APROBADO', periodo: 'hoy' },
-      AHORA,
-    );
+    const filas = filtrarViajes(FILAS, { estado: 'APROBADO', periodo: 'hoy' }, AHORA);
     expect(filas).toEqual([]);
   });
 });

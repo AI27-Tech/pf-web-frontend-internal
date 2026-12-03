@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:03 17:30
+
+**Resumen:** Atiende la revisión del PR 43. Restaura la vista «Últimos 7 días» del dashboard, que contradecía DEC-136 #3 (DECIDIDA) sin una DEC que la enmendara, y corrige la selección obsoleta al asignar la escolta.
+**Cambios:**
+
+- **Dashboard de monitoreo:** se revierten `562f4fc` y `e0605d8`. Vuelven las dos vistas de DEC-136 («En curso» y «Últimos 7 días», con `reporteEstados` rotulado como cambios de estado) y se retiran el filtro de cliente y la columna «Cliente» que ese commit agregó. Se conserva el enlace «Ver todos los viajes» de `9bfed94`. El filtro de cliente queda para otro PR, con su decisión de producto.
+- **Asignación de escolta (`AsignacionForm`):** la selección se concilia con las unidades asignables vigentes en cada render. Antes, una unidad que dejaba de ser asignable tras refrescar el roster (409/400) seguía en el `Set` y se reenviaba, y el botón seguía habilitado. Ahora no se envía y el botón se deshabilita si no queda ninguna. Prueba nueva: `asignacionForm.test.tsx`.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run` 118 archivos y 1858 pruebas en verde. La prueba nueva falla sin el arreglo. En una corrida, `BandejaConversaciones.test.tsx` falló una vez con la suite completa bajo carga y pasó sola y en la corrida siguiente. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/viajes/detalle/asignacionForm.tsx`, `src/features/viajes/detalle/asignacionForm.test.tsx` (nuevo)
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; vuelven `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/parametrosDashboard.property.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
 ## 2026:12:03 16:07
 
 **Resumen:** Registra los dos commits de la rama `feature/auditoria-interno` posteriores a la entrada anterior, que no tenían entrada: el enlace del dashboard y la reestructuración de la vista de Reacción en rutas con pestañas. Es presentación y navegación: no cambia contrato, operaciones ni facultades por rol.
@@ -26,15 +41,10 @@
 - **Solicitudes:** «Aprobar» se bloquea de nuevo con la fecha del servicio vencida. `bloqueoAprobacion` comparaba un instante con `Z` usando una función que solo lee hora de pared del panel y nunca bloqueaba.
 - **Pruebas:** `CrearViaje.test.tsx` espera el instante en `America/Mexico_City` (DEC-156 #6) y no el de la zona del navegador.
 - **DEC-156 (ya en el árbol, sin entrada previa):** `src/lib/fechas.ts` con la zona y el formato del panel (#6 y #7), inicio del administrador en `/monitoreo/dashboard` (#4) y subtítulo del login (#8). Pendiente de #8: segunda pantalla para el código y mensajes de código vencido e IdP no disponible.
-- **Dashboard:** una sola vista, los viajes en curso, sin pestañas ni selector de vista. Se retira «Últimos 7 días» (`reporteEstados`, cambios de estado) porque sus cifras no correspondían a la tabla; contradice DEC-136 #3 y queda pendiente registrar la decisión. Filtros: estado, cliente (solo con viajes de dos o más clientes) y fecha de creación. La columna «Cerrado» (siempre vacía en «en curso») se cambia por «Cliente». `lib/api/reportes.ts` y los mocks de `reporteEstados` quedan sin uso.
 - **Viajes:** comentario de `causaTransicion.ts` actualizado: la cancelación en nombre del cliente (DEC-156 #1 y #2, `tracer.49`) volverá a exigir motivo cuando el panel la ofrezca.
 - **Informe de auditoría:** nueva sección 11 con lo anterior, la corrección del inicio del administrador y lo que `tracer.49` deja desactualizado de la sección 7.2.
   **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run --maxWorkers=3` 117 archivos y 1853 pruebas en verde. Cada commit de la rama compila por separado. No se probó contra un backend en ejecución ni se corrió `playwright`.
   **Archivos modificados:**
-- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
-- `src/mocks/data.ts`
-- `tests/viajes/DashboardMonitoreo.test.tsx`
-- `tests/viajes/parametrosDashboard.property.test.ts`
 - `src/features/solicitudes/afordancias.ts`
 - `src/features/viajes/detalle/causaTransicion.ts`
 - `tests/viajes/CrearViaje.test.tsx`

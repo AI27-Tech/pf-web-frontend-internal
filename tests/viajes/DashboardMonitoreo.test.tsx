@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Integración del dashboard de monitoreo con MSW (E8-T17, Bloque B, tarea 21).
  * `onUnhandledRequest: 'error'`: cualquier llamada no prevista falla la prueba.
  */
@@ -36,41 +36,16 @@ const server = setupServer();
 const solicitudes: string[] = [];
 
 const FILAS = [
-  {
-    viaje_id: 'VJ-A',
-    cliente_id: 'CLI-1',
-    estado: 'ASIGNADO',
-    creado_en: '2026-11-04T06:00:00.000Z',
-  },
-  {
-    viaje_id: 'VJ-B',
-    cliente_id: 'CLI-2',
-    estado: 'EN_EMBARQUE',
-    creado_en: '2026-11-04T07:00:00.000Z',
-  },
-  {
-    viaje_id: 'VJ-C',
-    cliente_id: 'CLI-1',
-    estado: 'ASIGNADO',
-    creado_en: '2026-11-03T18:00:00.000Z',
-  },
+  { viaje_id: 'VJ-A', estado: 'ASIGNADO', creado_en: '2026-11-04T06:00:00.000Z' },
+  { viaje_id: 'VJ-B', estado: 'EN_EMBARQUE', creado_en: '2026-11-04T07:00:00.000Z' },
+  { viaje_id: 'VJ-C', estado: 'ASIGNADO', creado_en: '2026-11-03T18:00:00.000Z' },
 ];
-const SOLO_UN_CLIENTE = FILAS.map((fila) => ({ ...fila, cliente_id: 'CLI-1' }));
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 beforeEach(() => {
   sesionFalsa.rol = 'monitorista';
   solicitudes.length = 0;
   server.use(
-    http.get(path('/clientes'), () =>
-      HttpResponse.json({
-        items: [
-          { id: 'CLI-1', nombre: 'Aceros del Norte', activo: true },
-          { id: 'CLI-2', nombre: 'Bebidas del Sur', activo: true },
-        ],
-        cursor_siguiente: null,
-      }),
-    ),
     http.get(path('/reportes/viajes'), ({ request }) => {
       solicitudes.push(new URL(request.url).search);
       return HttpResponse.json({
@@ -161,59 +136,61 @@ describe('DashboardMonitoreo · vista en curso', () => {
   });
 });
 
-describe('DashboardMonitoreo · una sola vista', () => {
-  it('no ofrece selector de vista ni pestañas, y no consulta reporteEstados', async () => {
-    renderDashboard();
-    await screen.findByRole('table', { name: 'Viajes del reporte' });
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Vista del dashboard' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Últimos 7 días')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cambios de estado')).not.toBeInTheDocument();
-    // onUnhandledRequest: 'error': un GET /reportes/estados fallaría la prueba.
-    expect(solicitudes).toEqual(['?en_curso=true']);
-  });
-
-  it('la tabla muestra el cliente (nombre) y no la columna Cerrado', async () => {
-    renderDashboard();
-    const tabla = await screen.findByRole('table', { name: 'Viajes del reporte' });
-    expect(within(tabla).getByRole('columnheader', { name: 'Cliente' })).toBeInTheDocument();
-    expect(within(tabla).queryByRole('columnheader', { name: 'Cerrado' })).not.toBeInTheDocument();
-    expect(await within(tabla).findAllByText('Aceros del Norte')).toHaveLength(2);
-    expect(within(tabla).getByText('Bebidas del Sur')).toBeInTheDocument();
-  });
-
-  it('con viajes de dos clientes ofrece el filtro de cliente y filtra por él', async () => {
-    renderDashboard();
-    await screen.findByRole('table', { name: 'Viajes del reporte' });
-    const user = userEvent.setup();
-    // El cliente es el único filtro con búsqueda ("searchable"): un combobox y no un botón.
-    await user.click(await screen.findByRole('combobox'));
-    await user.click(await screen.findByRole('option', { name: 'Bebidas del Sur' }));
-    const tabla = screen.getByRole('table', { name: 'Viajes del reporte' });
-    expect(within(tabla).getByText('VJ-B')).toBeInTheDocument();
-    expect(within(tabla).queryByText('VJ-A')).not.toBeInTheDocument();
-    expect(within(tabla).queryByText('VJ-C')).not.toBeInTheDocument();
-  });
-
-  it('con viajes de un solo cliente no ofrece el filtro de cliente', async () => {
+describe('DashboardMonitoreo · vista últimos 7 días (DEC-136 #3)', () => {
+  it('pide reporteViajes y reporteEstados con el mismo rango y rotula cambios de estado', async () => {
+    const solicitudesEstados: string[] = [];
     server.use(
-      http.get(path('/reportes/viajes'), () =>
-        HttpResponse.json({
-          filas: SOLO_UN_CLIENTE,
-          total: SOLO_UN_CLIENTE.length,
+      http.get(path('/reportes/estados'), ({ request }) => {
+        solicitudesEstados.push(new URL(request.url).search);
+        return HttpResponse.json({
+          conteos: [
+            { estado: 'EN_TRANSITO', conteo: 3, permanencia_promedio_seg: null },
+            { estado: 'CERRADO', conteo: 1, permanencia_promedio_seg: null },
+          ],
           proyeccion_al: '2026-11-04T10:00:00.000Z',
           stale: false,
-        }),
-      ),
+        });
+      }),
     );
     renderDashboard();
     await screen.findByRole('table', { name: 'Viajes del reporte' });
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    // Solo quedan Estado y Creado.
+    expect(solicitudesEstados).toEqual([]);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Últimos 7 días' }));
+
+    const kpis = await screen.findByRole('group', { name: 'Indicadores del periodo' });
+    expect(within(kpis).getByText('Cambios de estado')).toBeInTheDocument();
+    expect(await within(kpis).findByText('4')).toBeInTheDocument();
+    const desglose = await screen.findByLabelText('Cambios de estado por estado destino');
+    expect(within(desglose).getByText('EN_TRANSITO')).toBeInTheDocument();
+    expect(screen.queryByText(/permanencia/i)).not.toBeInTheDocument();
+
+    const rangoViajes = solicitudes.at(-1) ?? '';
+    expect(rangoViajes).toContain('desde=');
+    expect(rangoViajes).not.toContain('en_curso');
+    expect(solicitudesEstados).toEqual([rangoViajes]);
+  });
+
+  it('vuelve a «En curso» sin pedir reporteEstados de nuevo', async () => {
+    let lecturasEstados = 0;
+    server.use(
+      http.get(path('/reportes/estados'), () => {
+        lecturasEstados += 1;
+        return HttpResponse.json({ conteos: [], proyeccion_al: null });
+      }),
+    );
+    renderDashboard();
+    await screen.findByRole('table', { name: 'Viajes del reporte' });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Últimos 7 días' }));
+    await screen.findByRole('group', { name: 'Indicadores del periodo' });
+    await user.click(screen.getByRole('tab', { name: 'En curso' }));
+
     expect(
-      screen.getAllByRole('button').filter((b) => b.className.includes('_trigger_')),
-    ).toHaveLength(2);
+      await screen.findByRole('group', { name: 'Indicadores de viajes en curso' }),
+    ).toBeInTheDocument();
+    expect(lecturasEstados).toBe(1);
   });
 });
 

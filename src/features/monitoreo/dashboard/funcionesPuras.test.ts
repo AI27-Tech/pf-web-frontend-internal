@@ -10,7 +10,7 @@ const TODOS_LOS_ESTADOS = Object.values(EstadoViaje);
 
 import { ESTADO_BADGE, badgeDeEstado } from './estadoBadge';
 import { distribucionPorEstado } from './distribucion';
-import { conteoDeEstado, kpisEnCurso } from './kpis';
+import { conteoDeEstado, kpisEnCurso, kpisRango } from './kpis';
 import { ajustarPagina, paginar } from './paginar';
 
 describe('estadoBadge (propiedad 3)', () => {
@@ -105,6 +105,18 @@ describe('kpis (propiedades 5 y 6)', () => {
 
   it('en curso sin viajes: sin predominante', () => {
     expect(kpisEnCurso([])).toEqual({ total: 0, predominante: null, estadosActivos: 0 });
+  });
+
+  it('rango: cerrados cuenta filas con cerrado_en no nulo', () => {
+    const kpis = kpisRango(
+      [
+        { cerrado_en: '2026-11-10T10:00:00Z' },
+        { cerrado_en: null },
+        { cerrado_en: '2026-11-11T10:00:00Z' },
+      ],
+      [{ conteo: 4 }, { conteo: 6 }],
+    );
+    expect(kpis).toEqual({ viajes: 3, cambiosDeEstado: 10, cerrados: 2 });
   });
 });
 

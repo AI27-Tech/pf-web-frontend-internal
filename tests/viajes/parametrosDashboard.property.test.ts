@@ -1,11 +1,12 @@
 ﻿/**
  * Parámetros válidos del dashboard (E8-T17, Bloque B, tarea 21): Property 9 y unitarias de
- * conteos.
+ * conteos y del rango de 7 días.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 
 import { consultaReporteViajes, type VistaDashboard } from '@/lib/api/reportes';
+import { rangoUltimosSiete } from '@/features/monitoreo/dashboard/rangoUltimosSiete';
 import { conteosEnCurso } from '@/features/monitoreo/dashboard/conteos';
 
 const arbFecha = fc.date({
@@ -34,6 +35,20 @@ describe('Property 9: parámetros válidos de reporteViajes', () => {
         expect(consulta).toContain('desde=');
         expect(consulta).toContain('hasta=');
         expect(consulta).not.toContain('en_curso');
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe('rangoUltimosSiete', () => {
+  it('desde < hasta, con diferencia exacta de 7 días, y hasta es ahora', () => {
+    fc.assert(
+      fc.property(arbFecha, (ahora) => {
+        const { desde, hasta } = rangoUltimosSiete(ahora);
+        expect(Date.parse(desde)).toBeLessThan(Date.parse(hasta));
+        expect(Date.parse(hasta) - Date.parse(desde)).toBe(7 * 24 * 60 * 60 * 1000);
+        expect(hasta).toBe(ahora.toISOString());
       }),
       { numRuns: 100 },
     );

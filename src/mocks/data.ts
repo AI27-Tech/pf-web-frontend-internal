@@ -678,7 +678,6 @@ function filasReporte(visibles: ViajesVisiblesMock): FilaViaje[] {
     .filter(({ detalle }) => esVisible(visibles, detalle.viaje.id))
     .map(({ detalle, creado_en, cerrado_en }) => ({
       viaje_id: detalle.viaje.id,
-      ...(detalle.viaje.cliente_id && { cliente_id: detalle.viaje.cliente_id }),
       estado: detalle.viaje.estado,
       creado_en,
       ...(cerrado_en && { cerrado_en }),

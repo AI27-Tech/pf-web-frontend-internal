@@ -3,19 +3,17 @@ import { inicioDiaPanel, inicioMesPanel, inicioSemanaPanel } from '@/lib/fechas'
 /** Periodos predefinidos para filtrar por fecha. «Todos» no filtra. */
 export type Periodo = 'todos' | 'hoy' | 'semana' | 'mes';
 
-/** Valores de los filtros de la barra. `estado` y `cliente` vacíos significan todos. */
+/** Valores de los filtros de la barra. `estado` vacío significa todos los estados. */
 export interface FiltrosViajes {
   readonly estado: string;
-  readonly cliente: string;
   readonly periodo: Periodo;
 }
 
-export const FILTROS_INICIALES: FiltrosViajes = { estado: '', cliente: '', periodo: 'todos' };
+export const FILTROS_INICIALES: FiltrosViajes = { estado: '', periodo: 'todos' };
 
 /** Fila mínima que necesita el filtro. Cumple con `FilaViaje` del reporte. */
 export interface FilaFiltrable {
   readonly estado: string;
-  readonly cliente_id?: string | undefined;
   readonly creado_en?: string | undefined;
   readonly cerrado_en?: string | null | undefined;
 }
@@ -42,7 +40,7 @@ function enPeriodo(marca: string | null | undefined, periodo: Periodo, ahora: Da
 }
 
 /**
- * Filas que cumplen el filtro de estado, el de cliente y el de fecha. La fecha coincide si la creación o el
+ * Filas que cumplen el filtro de estado y el de fecha. La fecha coincide si la creación o el
  * cierre caen en el periodo. Función pura: quien la llama fija `ahora`. El orden no cambia.
  */
 export function filtrarViajes<T extends FilaFiltrable>(
@@ -53,7 +51,6 @@ export function filtrarViajes<T extends FilaFiltrable>(
   return filas.filter(
     (fila) =>
       (filtros.estado === '' || fila.estado === filtros.estado) &&
-      (filtros.cliente === '' || fila.cliente_id === filtros.cliente) &&
       (enPeriodo(fila.creado_en, filtros.periodo, ahora) ||
         enPeriodo(fila.cerrado_en, filtros.periodo, ahora)),
   );
