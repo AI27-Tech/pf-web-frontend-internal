@@ -41,10 +41,10 @@ export function textoRumbo(rumbo: number | null | undefined): string {
 }
 
 /**
- * `0` es una unidad detenida, no ausencia.
- * TODO(contrato): la unidad de medida no está en el contrato ("tal como la entrega el
- * proveedor"); Motive REST usa `kph`. Confirmar antes de pintar "km/h".
+ * `0` es una unidad detenida, no ausencia. Motive entrega `kph`; la unidad solo se pinta
+ * cuando la fuente es `motive`, y otra fuente se muestra sin unidad.
  */
-export function textoVelocidad(velocidad: number | null | undefined): string {
-  return velocidad === null || velocidad === undefined ? 'sin dato' : String(velocidad);
+export function textoVelocidad(velocidad: number | null | undefined, fuente?: string): string {
+  if (velocidad === null || velocidad === undefined) return 'sin dato';
+  return fuente === 'motive' ? `${velocidad} km/h` : String(velocidad);
 }

@@ -92,8 +92,11 @@ describe('formato de una posición', () => {
     expect(textoRumbo(null)).toBe('sin rumbo');
     expect(textoRumbo(undefined)).toBe('sin rumbo');
     expect(textoRumbo(0)).toBe('0°');
+    expect(textoVelocidad(0, 'motive')).toBe('0 km/h');
+    expect(textoVelocidad(62, 'motive')).toBe('62 km/h');
+    expect(textoVelocidad(62, 'otra')).toBe('62');
     expect(textoVelocidad(0)).toBe('0');
-    expect(textoVelocidad(null)).toBe('sin dato');
+    expect(textoVelocidad(null, 'motive')).toBe('sin dato');
   });
 
   it('la cadencia del polling usa su propio defecto', () => {
@@ -112,7 +115,7 @@ describe('SeccionPosicionesViaje', () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('ECO-27 · XYZ-1');
     expect(items[0]).toHaveTextContent('hace 3 min');
-    expect(items[0]).toHaveTextContent('Velocidad: 0 · Rumbo: 0°');
+    expect(items[0]).toHaveTextContent('Velocidad: 0 km/h · Rumbo: 0°');
     expect(items[1]).toHaveTextContent('UN-1002');
     expect(items[1]).toHaveTextContent('Rumbo: sin rumbo');
     expect(items[0]?.textContent).toMatch(/\d{1,2} \w{3} \d{4}, \d{2}:\d{2}/);

@@ -93,6 +93,7 @@ export function SeccionPosicionesViaje({ viajeId, rol, estado }: SeccionPosicion
                 display: 'grid',
                 gap: 'var(--ui-space-4)',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(18rem, 1fr))',
+                alignItems: 'start',
               }}
             >
               <Suspense fallback={<Skeleton width="100%" height="20rem" />}>
@@ -148,6 +149,7 @@ function ListaPosiciones({
         padding: 0,
         display: 'grid',
         gap: 'var(--ui-space-3)',
+        alignContent: 'start',
       }}
     >
       {posiciones.map((p) => (
@@ -159,7 +161,7 @@ function ListaPosiciones({
             {`${formatearHoraPosicion(p.located_at)} (${antiguedadPosicion(p.located_at, ahora)})`}
           </p>
           <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
-            {`Velocidad: ${textoVelocidad(p.velocidad)} · Rumbo: ${textoRumbo(p.rumbo)}`}
+            {`Velocidad: ${textoVelocidad(p.velocidad, p.fuente)} · Rumbo: ${textoRumbo(p.rumbo)}`}
           </p>
         </li>
       ))}

@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:03 15:40
+
+**Resumen:** Ajustes del Lead a la maqueta del mapa de la escolta tras ver la pantalla (DEC-159): pin visible en la posición, encuadre con margen, velocidad con unidad y lista compacta.
+
+**Cambios:**
+
+- **Pin:** cada unidad lleva un punto (16 px, color primario con borde claro y aro oscuro, legible sobre el mapa claro del INEGI y con variables del tema) en el punto exacto, y la etiqueta desplazada a su derecha. Nombre de la unidad en `title`, `alt` y `aria-label`.
+- **Encuadre:** `fitBounds` con margen (60 px, 200 px a la derecha por la etiqueta) y `maxZoom` 17, el límite verificado del INEGI. Con una sola unidad, `setView` con zoom fijo 15.
+- **Velocidad:** "62 km/h" cuando `fuente` es `motive` (entrega `kph`); otra fuente, sin unidad; `0` es "0 km/h"; ausente es "sin dato". Se quita el TODO de la unidad.
+- **Lista:** alineada arriba, sin repartir espacio al estirarse a la altura del mapa.
+- **Pruebas:** `textoVelocidad` y la sección actualizadas. No se prueba Leaflet en jsdom.
+  **Verificación:** `typecheck`, `lint`, `test` (1717) y `build` en verde. Chromium headless contra `dev:mock`: pines visibles, etiquetas dentro del mapa, "0 km/h" y "62 km/h", lista compacta.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{MapaPosiciones.tsx,SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`
+
 ## 2026:12:03 16:00
 
 **Resumen:** El mapa base de la escolta pasa de OpenStreetMap al servicio de mapas en línea del INEGI para la prueba (DEC-159 #16.10.1), con la atribución de sus Términos de Libre Uso. El origen es configurable y OSM queda como alternativa documentada.
