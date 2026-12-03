@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026:12:03 18:10
+
+**Resumen:** Atiende las sugerencias pequeñas de la revisión del PR 43. No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Emergencias (Reacción):** `EmergenciaShell` se remonta al cambiar el id de la ruta (`key={id}`), así que ya no se ve el caso anterior bajo la URL nueva.
+- **Solicitudes, confirmar pago:** la fecha del pago no puede ser futura. El tope del campo es el menor entre el último día de la vigencia y hoy en la zona del panel; antes era solo el último día de la vigencia. El servidor sigue decidiendo la vigencia. Prueba nueva en `Solicitudes.test.tsx`.
+- **Dashboard de monitoreo:** el filtro de fecha «Creado» de «En curso» ya no evalúa `cerrado_en`. `filtrarViajes` recibe `incluirCierre` (por omisión `true`) y el dashboard lo activa solo en «Últimos 7 días», cuyo rótulo es «Creado o cerrado». Prueba nueva en `filtrosViajes.test.ts`.
+- **Formato:** `prettier` aplicado a `BandejaSolicitudes.tsx`, `HistoricoViaje.tsx`, `DashboardMonitoreo.tsx` y `Solicitudes.test.tsx`. Solo espacios y saltos de línea.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `prettier` sin diferencias en los archivos del PR (`--end-of-line auto`); `vitest run` 118 archivos y 1860 pruebas en verde. La prueba de la fecha futura falla sin el arreglo. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/routes/_private/emergencias/$id/route.tsx`
+- `src/features/solicitudes/DialogosSolicitud.tsx`, `src/features/solicitudes/BandejaSolicitudes.tsx`, `tests/solicitudes/Solicitudes.test.tsx`
+- `src/features/monitoreo/dashboard/{DashboardMonitoreo.tsx,filtrosViajes.ts,filtrosViajes.test.ts}`
+- `src/features/viajes/historico/HistoricoViaje.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:03 17:30
 
 **Resumen:** Atiende la revisión del PR 43. Restaura la vista «Últimos 7 días» del dashboard, que contradecía DEC-136 #3 (DECIDIDA) sin una DEC que la enmendara, y corrige la selección obsoleta al asignar la escolta.

@@ -582,7 +582,11 @@ function EstadiasTabla({
       ),
     },
     { key: 'inicio', header: 'Inicio', cell: (e) => formatearFechaHora(e.inicio) },
-    { key: 'cierre', header: 'Cierre', cell: (e) => (e.cierre ? formatearFechaHora(e.cierre) : '—') },
+    {
+      key: 'cierre',
+      header: 'Cierre',
+      cell: (e) => (e.cierre ? formatearFechaHora(e.cierre) : '—'),
+    },
     {
       key: 'duracion',
       header: 'Duración',

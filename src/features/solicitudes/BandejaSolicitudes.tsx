@@ -27,12 +27,7 @@ import {
   type Solicitud,
 } from '@/lib/contracts/solicitudes';
 import { estadoFijoDeBandeja, veDatosComerciales } from './afordancias';
-import {
-  APARIENCIA_ESTADO,
-  ETIQUETA_ESTADO,
-  VARIANTE_ESTADO,
-  etiquetaAviso,
-} from './estados';
+import { APARIENCIA_ESTADO, ETIQUETA_ESTADO, VARIANTE_ESTADO, etiquetaAviso } from './estados';
 import { formatearFechaHora } from '@/lib/fechas';
 import { useBandejaSolicitudes } from './useSolicitudes';
 import { nombreCliente, resumenRuta } from './vista';
