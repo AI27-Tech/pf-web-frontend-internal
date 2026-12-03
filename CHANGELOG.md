@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:03 16:00
+
+**Resumen:** El mapa base de la escolta pasa de OpenStreetMap al servicio de mapas en línea del INEGI para la prueba (DEC-159 #16.10.1), con la atribución de sus Términos de Libre Uso. El origen es configurable y OSM queda como alternativa documentada.
+
+**Cambios:**
+
+- **Mapa base INEGI:** `L.tileLayer.wms` contra `https://gaia.inegi.org.mx/mdmCache/service/wms`, capa `MapaBaseTopograficov61_sinsombreado` (Mapa Digital de México v6.1, caché GeoWebCache, EPSG:3857, tiles de 256 px, HTTPS). La caché solo sirve `image/jpeg`; el WMS `wms61` no ofrece capa base opaca (todas transparentes) y su `c200` (carreteras) falla en el servidor, por eso no se compone. Zoom máximo 17, el probado.
+- **Atribución:** "Fuente: INEGI, Mapa Digital de México v6.1" con enlace a los términos, visible junto al control de Leaflet (términos 1.f).
+- **Configurable:** `VITE_MAPA_BASE_TIPO` (`wms`|`xyz`), `VITE_MAPA_BASE_URL`, `VITE_MAPA_BASE_CAPA`, `VITE_MAPA_BASE_ATRIBUCION`, documentadas en `.env.example`. `xyz` usa OSM (no por defecto).
+- **Pruebas:** `tests/viajes/configMapaBase.test.ts` cubre defaults INEGI, override por env, atribución y OSM.
+  **Verificación:** `typecheck`, `lint`, `test` (116 archivos, 1717 pruebas) y `build` en verde. En `dev:mock` con Chromium headless: 6 tiles al INEGI con `200 image/jpeg` y atribución visible con enlace.
+  **Pendiente:** el INEGI es un servidor ajeno sin garantía de servicio publicada; la decisión de producción sigue abierta. Es un mapa topográfico oficial, no un proveedor de tiles comercial.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{MapaPosiciones.tsx,configMapaBase.ts}` (nuevo), `tests/viajes/configMapaBase.test.ts` (nuevo), `.env.example`
+
 ## 2026:12:03 13:41
 
 **Resumen:** Maqueta inicial del mapa de posiciones de la escolta en el detalle del viaje (corte C de DEC-159), hecha por Kiro a pedido del Lead para que Angel la retome. Sube `@ai27-tech/contracts` a `0.1.0-tracer.51` (`listarPosicionesViaje`) y monta el mapa con Leaflet y tiles de OpenStreetMap, librería que eligió el Lead. Sin etiqueta `Stale` (DEC-159 #16.9).

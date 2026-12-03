@@ -1,16 +1,18 @@
 /*
- * Mapa de la escolta con Leaflet y OpenStreetMap (DEC-159, corte C; librería elegida
- * por el Lead). Se carga de forma perezosa desde `SeccionPosicionesViaje` para no meter
- * Leaflet en el bundle inicial ni en jsdom.
+ * Mapa de la escolta con Leaflet (DEC-159, corte C; librería elegida por el Lead). Se carga
+ * de forma perezosa desde `SeccionPosicionesViaje` para no meter Leaflet en el bundle
+ * inicial ni en jsdom.
  *
- * TODO(Angel/Lead): el servidor de tiles es decisión pendiente (costo y licencia). Los
- * tiles públicos de tile.openstreetmap.org sirven para la maqueta; su política de uso no
- * admite tráfico de producción, así que hay que elegir proveedor o servidor propio.
+ * Mapa base: servicio en línea del INEGI para la prueba (DEC-159 #16.10.1), con la
+ * atribución de sus Términos de Libre Uso. Origen configurable en `configMapaBase.ts`.
+ * TODO(Angel/Lead): es un servidor ajeno y sin garantía de servicio publicada; la
+ * decisión del proveedor para producción sigue abierta.
  */
 
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { configMapaBase } from './configMapaBase';
 
 export interface MarcaUnidad {
   readonly unidadId: string;
@@ -18,10 +20,6 @@ export interface MarcaUnidad {
   readonly lat: number;
   readonly lon: number;
 }
-
-const TILES_OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATRIBUCION_OSM =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 /** Escapa la etiqueta antes de meterla al HTML del `divIcon`. */
 function escaparHtml(texto: string): string {
@@ -38,7 +36,17 @@ export default function MapaPosiciones({ marcas }: { readonly marcas: readonly M
   useEffect(() => {
     if (!contenedor.current) return;
     const instancia = L.map(contenedor.current).setView([19.43, -99.13], 5);
-    L.tileLayer(TILES_OSM, { maxZoom: 19, attribution: ATRIBUCION_OSM }).addTo(instancia);
+    const base = configMapaBase(import.meta.env);
+    const opciones = { maxZoom: base.maxZoom, attribution: base.atribucion };
+    (base.tipo === 'wms'
+      ? L.tileLayer.wms(base.url, {
+          ...opciones,
+          layers: base.capa,
+          format: base.formato,
+          version: '1.1.1',
+        })
+      : L.tileLayer(base.url, opciones)
+    ).addTo(instancia);
     mapa.current = instancia;
     return () => {
       instancia.remove();
