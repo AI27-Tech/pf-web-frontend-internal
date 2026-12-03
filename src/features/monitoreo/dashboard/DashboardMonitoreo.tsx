@@ -123,7 +123,9 @@ function DashboardAutorizado() {
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState<number>(TAMANOS_PAGINA[0]);
   const [filtros, setFiltros] = useState<FiltrosViajes>(FILTROS_INICIALES);
-  const filas = d.viajes ? filtrarViajes(d.viajes.filas, filtros, new Date()) : null;
+  const filas = d.viajes
+    ? filtrarViajes(d.viajes.filas, filtros, new Date(), d.vista === 'rango')
+    : null;
   const total = filas?.length ?? 0;
   const paginaVigente = ajustarPagina(pagina, total, tamano);
 

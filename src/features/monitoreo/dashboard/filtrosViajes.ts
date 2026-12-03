@@ -40,18 +40,21 @@ function enPeriodo(marca: string | null | undefined, periodo: Periodo, ahora: Da
 }
 
 /**
- * Filas que cumplen el filtro de estado y el de fecha. La fecha coincide si la creación o el
- * cierre caen en el periodo. Función pura: quien la llama fija `ahora`. El orden no cambia.
+ * Filas que cumplen el filtro de estado y el de fecha. Con `incluirCierre` (por omisión), la fecha
+ * coincide si la creación o el cierre caen en el periodo («Creado o cerrado»); sin él, solo cuenta
+ * la creación («Creado»), que es el rótulo de «En curso», donde ningún viaje tiene cierre. Función
+ * pura: quien la llama fija `ahora`. El orden no cambia.
  */
 export function filtrarViajes<T extends FilaFiltrable>(
   filas: readonly T[],
   filtros: FiltrosViajes,
   ahora: Date,
+  incluirCierre = true,
 ): T[] {
   return filas.filter(
     (fila) =>
       (filtros.estado === '' || fila.estado === filtros.estado) &&
       (enPeriodo(fila.creado_en, filtros.periodo, ahora) ||
-        enPeriodo(fila.cerrado_en, filtros.periodo, ahora)),
+        (incluirCierre && enPeriodo(fila.cerrado_en, filtros.periodo, ahora))),
   );
 }

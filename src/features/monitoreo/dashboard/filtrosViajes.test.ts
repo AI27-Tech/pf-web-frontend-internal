@@ -84,4 +84,9 @@ describe('filtrarViajes', () => {
     const filas = filtrarViajes(FILAS, { estado: 'APROBADO', periodo: 'hoy' }, AHORA);
     expect(filas).toEqual([]);
   });
+  it('sin `incluirCierre` la fecha es solo la de creación («Creado»)', () => {
+    // La fila cerrada hoy pero creada el 9 nov entra con el cierre y no entra sin él.
+    const filas = filtrarViajes(FILAS, { ...FILTROS_INICIALES, periodo: 'hoy' }, AHORA, false);
+    expect(filas.map((f) => f.estado)).toEqual(['EN_TRANSITO']);
+  });
 });
