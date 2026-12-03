@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 2026:12:03 16:07
+
+**Resumen:** Registra los dos commits de la rama `feature/auditoria-interno` posteriores a la entrada anterior, que no tenían entrada: el enlace del dashboard y la reestructuración de la vista de Reacción en rutas con pestañas. Es presentación y navegación: no cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Dashboard de monitoreo:** «Ver todos los viajes» se ve como enlace (`text-primary` y `underline`); ya llevaba a `/viajes`, pero el reinicio de estilos de Tailwind lo dejaba como texto normal.
+- **Emergencias (Reacción):** el caso deja de abrirse en un panel lateral de la bandeja y pasa a su propia ruta `/emergencias/$id`, con un cascarón (`EmergenciaShell`) análogo a `ViajeShell`: encabezado con estado y acciones del caso, y pestañas «Detalle» (`/emergencias/$id`) y «Bitácora» (`/emergencias/$id/bitacora`). El caso se carga una vez y las pestañas lo leen de `CasoEmergenciaContexto`. `/emergencias` queda como bandeja (`emergencias/index.tsx`) con métricas de los casos cargados, aviso de los casos propios en atención y el número de casos abiertos en el título de la pestaña del navegador. El detalle agrupa datos del servicio y ruta en tarjetas, el teléfono del custodio es un enlace `tel:` con botón para copiar y el estado del caso tiene su propio badge. Se retira `PanelCaso.tsx`. Las rutas siguen protegidas por `emergencia.bandeja`.
+- **Componente local:** `EstadisticasBandeja.module.css`, marcado `BRECHA-UI` (a `Stat` de `@ai27-tech/ui` 0.3.0-beta.2 le falta una variante de énfasis), solo con tokens `--ui-*`.
+  **Verificación:** `tsc --build --force`, `eslint . --max-warnings=0` y `vite build` sin errores; `vitest run` 117 archivos y 1858 pruebas en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `tests/viajes/DashboardMonitoreo.test.tsx`
+- `src/features/emergencias/{BandejaEmergencias,DialogoResolucion,ListaCasos}.tsx`, `src/features/emergencias/etiquetas.ts`
+- `src/features/emergencias/{BitacoraEmergencia,EmergenciaShell,EsqueletoEmergencia,EstadisticasBandeja,EstadoEmergenciaBadge,NavegacionEmergencia,ResumenEmergencia,TelefonoCustodio}.tsx`, `src/features/emergencias/CasoEmergenciaContexto.ts`, `src/features/emergencias/EstadisticasBandeja.module.css` (nuevos)
+- `src/features/emergencias/PanelCaso.tsx`, `src/routes/_private/emergencias.tsx` (eliminados)
+- `src/routes/_private/emergencias/index.tsx`, `src/routes/_private/emergencias/$id/{route,index,bitacora}.tsx` (nuevos)
+- `tests/emergencias/BandejaEmergencias.test.tsx`, `tests/emergencias/polling.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:02 13:50
 
 **Resumen:** Revisión de la auditoría contra `tracer.48` antes de confirmarla en commits por área. Corrige un defecto de la regla de aprobación, una prueba que dependía de la zona del navegador y deja documentado el trabajo de DEC-156 que la entrada anterior no cubría.
