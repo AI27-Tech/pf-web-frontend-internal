@@ -23,7 +23,8 @@ function EmergenciaLayout() {
   const { pathname } = useLocation();
   return (
     <RequiereCapacidad capacidad="emergencia.bandeja">
-      <EmergenciaShell id={id} seccion={seccionDeRuta(pathname)}>
+      {/* `key={id}`: al cambiar de caso se remonta el cascarón y no queda el caso anterior. */}
+      <EmergenciaShell key={id} id={id} seccion={seccionDeRuta(pathname)}>
         <Outlet />
       </EmergenciaShell>
     </RequiereCapacidad>
