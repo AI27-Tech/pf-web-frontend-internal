@@ -1,19 +1,20 @@
 /**
  * Validación del archivo de evidencia antes de pedir la intención de subida. Es defensa en
- * profundidad: la validación definitiva es del BFF y de la política del almacén.
+ * profundidad: la validación definitiva es del BFF y del almacén.
  *
- * PROVISIONAL: el contrato (`bff.yaml`, tracer.52) solo exige `tamano_bytes >= 1` y no fija
- * tipos ni tamaño máximo. Seguridad y Producto definen los límites (DEC-040 describe la
- * evidencia como de bajo volumen). Mientras no lo hagan, estos valores son un punto de partida
- * y se cambian solo aquí.
+ * Los límites los fijó DEC-161 (Fabricio y Producto): 10 MB por archivo y los tipos JPG, PNG,
+ * WebP, HEIC y PDF. El contrato (`bff.yaml`, tracer.52) solo exige `tamano_bytes >= 1`; DEC-161
+ * también prevé aplicar el límite en el servidor (ola de contratos y tarea en `pf-svc-operacion`).
+ * Mientras eso llega, esta pantalla es más estricta que el backend, y está aceptado.
  */
 export const TAMANO_MAXIMO_BYTES = 10 * 1024 * 1024;
 
 export const TIPOS_PERMITIDOS: readonly string[] = [
-  'application/pdf',
   'image/jpeg',
   'image/png',
   'image/webp',
+  'image/heic',
+  'application/pdf',
 ];
 
 const MEGABYTE = 1024 * 1024;
@@ -34,7 +35,7 @@ export function validarArchivoEvidencia(archivo: ArchivoParaValidar): string | n
     return `El archivo supera el tamaño máximo de ${TAMANO_MAXIMO_BYTES / MEGABYTE} MB.`;
   }
   if (!TIPOS_PERMITIDOS.includes(archivo.type)) {
-    return 'Este tipo de archivo no está permitido. Usa PDF, JPG, PNG o WebP.';
+    return 'Este tipo de archivo no está permitido. Usa JPG, PNG, WebP, HEIC o PDF.';
   }
   return null;
 }

@@ -9,21 +9,33 @@ import {
   validarArchivoEvidencia,
 } from '@/features/viajes/evidencia/validarArchivo';
 
-describe('esUrlDescargaSegura', () => {
-  it('acepta https', () => {
-    expect(esUrlDescargaSegura('https://almacen.test/descarga/A-1?firma=x')).toBe(true);
+describe('esUrlDescargaSegura (DEC-161)', () => {
+  it.each(['https://almacen.test/descarga/A-1?firma=x', 'https://almacen.local/descarga/A-1'])(
+    'acepta https (%s), también fuera de desarrollo',
+    (url) => {
+      expect(esUrlDescargaSegura(url, false)).toBe(true);
+      expect(esUrlDescargaSegura(url, true)).toBe(true);
+    },
+  );
+
+  it('rechaza http fuera de desarrollo', () => {
+    expect(esUrlDescargaSegura('http://almacen.test/descarga/A-1', false)).toBe(false);
+  });
+
+  it('permite http en desarrollo', () => {
+    expect(esUrlDescargaSegura('http://localhost:9000/descarga/A-1', true)).toBe(true);
   });
 
   it.each([
-    ['http', 'http://almacen.test/descarga/A-1'],
     ['javascript', 'javascript:alert(1)'],
     ['data', 'data:text/html,<script>alert(1)</script>'],
     ['blob', 'blob:https://almacen.test/uuid'],
     ['ruta relativa', '/descarga/A-1'],
     ['sin esquema', 'almacen.test/descarga/A-1'],
     ['vacía', ''],
-  ])('rechaza %s', (_caso, url) => {
-    expect(esUrlDescargaSegura(url)).toBe(false);
+  ])('rechaza %s, incluso en desarrollo', (_caso, url) => {
+    expect(esUrlDescargaSegura(url, false)).toBe(false);
+    expect(esUrlDescargaSegura(url, true)).toBe(false);
   });
 });
 
@@ -52,7 +64,14 @@ describe('validarArchivoEvidencia', () => {
     expect(validarArchivoEvidencia({ ...valido, size: 0 })).toMatch(/vacío/);
   });
 
-  it.each(['application/x-msdownload', 'application/octet-stream', 'text/html'])(
+  it('los tipos permitidos son los de DEC-161: JPG, PNG, WebP, HEIC y PDF', () => {
+    expect([...TIPOS_PERMITIDOS].sort()).toEqual(
+      ['application/pdf', 'image/heic', 'image/jpeg', 'image/png', 'image/webp'].sort(),
+    );
+    expect(TAMANO_MAXIMO_BYTES).toBe(10 * 1024 * 1024);
+  });
+
+  it.each(['application/x-msdownload', 'application/octet-stream', 'text/html', 'image/gif'])(
     'rechaza el tipo %s',
     (type) => {
       expect(validarArchivoEvidencia({ ...valido, type })).toMatch(/no está permitido/);
