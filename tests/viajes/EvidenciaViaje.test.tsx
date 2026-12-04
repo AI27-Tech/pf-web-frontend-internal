@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { EvidenciaViaje } from '@/features/viajes/evidencia/EvidenciaViaje';
 import { calcularSha256 } from '@/features/viajes/evidencia/calcularSha256';
 import { API_PREFIX } from '@/lib/constants';
+import { TAMANO_MAXIMO_BYTES } from '@/features/viajes/evidencia/validarArchivo';
 import type { Adjunto } from '@/lib/contracts/adjuntos';
 
 vi.mock('@/context/SessionContext', () => ({
@@ -165,7 +166,7 @@ describe('EvidenciaViaje · subida en tres pasos', () => {
 
     await user.upload(
       screen.getByLabelText('Archivo de evidencia'),
-      new File(['x'], 'grande.bin', { type: 'application/octet-stream' }),
+      new File(['x'], 'plano.png', { type: 'image/png' }),
     );
     await user.click(screen.getByRole('button', { name: 'Subir evidencia' }));
 
@@ -258,6 +259,63 @@ describe('EvidenciaViaje · estados y descarga', () => {
   });
 });
 
+describe('EvidenciaViaje · validaciones del lado del cliente', () => {
+  it('no abre una URL de descarga que no usa https y avisa al usuario', async () => {
+    server.use(
+      http.get(path('/viajes/:id/adjuntos'), () =>
+        HttpResponse.json({ items: [adjunto({ id: 'A-2', estado_escaneo: 'limpio' })] }),
+      ),
+      http.get(path('/viajes/:id/adjuntos/:aid/descarga'), () =>
+        HttpResponse.json({
+          url_descarga: 'javascript:alert(1)',
+          expira_en: new Date(Date.now() + 300_000).toISOString(),
+        }),
+      ),
+    );
+    renderEvidencia();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Descargar' }));
+    expect(await screen.findByText(/El enlace de descarga no es seguro/)).toBeInTheDocument();
+    expect(clics).toHaveLength(0);
+  });
+
+  it('rechaza antes de subir un archivo que supera el tamaño máximo', async () => {
+    let intenciones = 0;
+    server.use(
+      http.post(path('/viajes/:id/adjuntos/intenciones-subida'), () => {
+        intenciones += 1;
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    renderEvidencia();
+    const user = userEvent.setup();
+    const grande = new File(['x'], 'grande.pdf', { type: 'application/pdf' });
+    Object.defineProperty(grande, 'size', { value: TAMANO_MAXIMO_BYTES + 1 });
+    await user.upload(screen.getByLabelText('Archivo de evidencia'), grande);
+    await user.click(screen.getByRole('button', { name: 'Subir evidencia' }));
+    expect(await screen.findByText(/supera el tamaño máximo/)).toBeInTheDocument();
+    expect(intenciones).toBe(0);
+  });
+
+  it('rechaza antes de subir un tipo de archivo no permitido', async () => {
+    let intenciones = 0;
+    server.use(
+      http.post(path('/viajes/:id/adjuntos/intenciones-subida'), () => {
+        intenciones += 1;
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    renderEvidencia();
+    const user = userEvent.setup();
+    await user.upload(
+      screen.getByLabelText('Archivo de evidencia'),
+      new File(['MZ'], 'instalador.exe', { type: 'application/x-msdownload' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Subir evidencia' }));
+    expect(await screen.findByText(/no está permitido/)).toBeInTheDocument();
+    expect(intenciones).toBe(0);
+  });
+});
 describe('EvidenciaViaje · sondeo del escaneo', () => {
   it('relee la lista mientras haya un pendiente y deja de hacerlo al no quedar ninguno', async () => {
     let lecturas = 0;

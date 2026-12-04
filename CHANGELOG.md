@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026:12:04 11:09
+
+**Resumen:** Valida en el cliente las tres entradas que llegan del exterior: el `redirect` del login, la URL de descarga de evidencia y el archivo a subir. Es defensa en profundidad; la validaciÃ³n definitiva sigue siendo del BFF y del almacÃ©n. No cambia contrato, operaciones ni facultades por rol. Tarjeta de Trello Â«Login y evidencia: validar redirecciÃ³n, URL de descarga y archivos a subirÂ».
+**Cambios:**
+
+- **Login, `redirect`:** `lib/redireccion.ts` (`destinoRedirectSeguro`) acepta solo una ruta interna: empieza con `/` y no con `//` ni `/\`. TambiÃ©n rechaza la barra invertida y los caracteres de control en cualquier posiciÃ³n, porque el navegador los normaliza (`/<tab>/sitio` termina siendo `//sitio`). La ruta `(auth)/login` descarta el valor invÃ¡lido en `validateSearch`, y el login navega a `/`.
+- **Descarga de evidencia:** `useEvidenciaViaje` abre la URL del BFF solo si usa `https:` (`urlDescarga.ts`). Si no, lanza `ErrorUrlDescargaInsegura` y `EvidenciaViaje` muestra un aviso sin abrir nada.
+- **Subida de evidencia:** `validarArchivo.ts` rechaza, antes de pedir la intenciÃ³n de subida, un archivo vacÃ­o (el contrato exige `tamano_bytes >= 1`), uno que supera el tamaÃ±o mÃ¡ximo o uno de un tipo no permitido, con un mensaje en `SubirEvidencia`.
+- **PROVISIONAL, pendiente de Seguridad y Producto:** el contrato (`tracer.52`) no fija tipos ni tamaÃ±o mÃ¡ximo. Se usan 10 MB y PDF, JPG, PNG y WebP como punto de partida; se cambian solo en `validarArchivo.ts` (`TAMANO_MAXIMO_BYTES`, `TIPOS_PERMITIDOS`). Debe registrarse como DEC cuando se definan.
+- **Pruebas:** `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts` y tres casos nuevos en `tests/viajes/EvidenciaViaje.test.tsx` (descarga no `https`, archivo demasiado grande y tipo no permitido, sin llamar al BFF). El caso del rechazo 400 del servidor usaba un `.bin`, que ahora se rechaza en el cliente; pasa a un `.png` para seguir probando el mensaje del servidor.
+  **VerificaciÃ³n:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores en los archivos tocados; `vitest run` 121 archivos y 1912 pruebas en verde. No se probÃ³ contra un backend en ejecuciÃ³n ni se corriÃ³ `playwright`.
+  **Archivos modificados:**
+- `src/lib/redireccion.ts`, `src/routes/(auth)/login.tsx`
+- `src/features/viajes/evidencia/` (`urlDescarga.ts`, `validarArchivo.ts`, `useEvidenciaViaje.ts`, `EvidenciaViaje.tsx`, `SubirEvidencia.tsx`)
+- `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:03 19:00
 
 **Resumen:** El Lead decidió quitar «Últimos 7 días» del dashboard (DEC-160, enmienda DEC-136 #3, según la revisión del PR 43). Se vuelve al dashboard de una sola vista. Los cambios del commit `bc7463f` en el dashboard quedan sin efecto; la selección de la escolta y las sugerencias pequeñas se conservan.
