@@ -55,6 +55,8 @@ const BASE = {
   'viaje.ficha.ver': [JO, ...MONITOREO],
   'viaje.ficha.editar': MONITOREO,
   'viaje.bitacora.registrar': MONITOREO,
+  // Posición de la escolta en el detalle (DEC-159, corte C): REA, COT y EJE reciben 403.
+  'viaje.posiciones.ver': [JO, ...MONITOREO],
 
   // M6: histórico
   'viaje.historico.ver': [JO, ...MONITOREO],

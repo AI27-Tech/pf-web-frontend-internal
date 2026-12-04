@@ -16,6 +16,11 @@ const server = setupServer();
 const logoutSpy = vi.fn();
 const navigateSpy = vi.fn();
 
+// La posición de la escolta tiene su propia prueba (PosicionesViaje.test.tsx).
+vi.mock('@/features/viajes/posiciones/SeccionPosicionesViaje', () => ({
+  SeccionPosicionesViaje: () => null,
+}));
+
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
     sesion: { accessToken: 'token-de-prueba' },

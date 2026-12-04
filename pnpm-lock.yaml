@@ -110,8 +110,8 @@ importers:
   .:
     dependencies:
       '@ai27-tech/contracts':
-        specifier: 0.1.0-tracer.48
-        version: 0.1.0-tracer.48
+        specifier: 0.1.0-tracer.51
+        version: 0.1.0-tracer.51
       '@ai27-tech/ui':
         specifier: 0.3.0-beta.2
         version: 0.3.0-beta.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -124,6 +124,9 @@ importers:
       '@tanstack/react-router':
         specifier: 1.170.33
         version: 1.170.33(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      leaflet:
+        specifier: 1.9.4
+        version: 1.9.4
       lucide-react:
         specifier: 1.43.0
         version: 1.43.0(react@19.2.8)
@@ -158,6 +161,9 @@ importers:
       '@testing-library/user-event':
         specifier: 14.6.1
         version: 14.6.1(@testing-library/dom@10.4.1)
+      '@types/leaflet':
+        specifier: 1.9.23
+        version: 1.9.23
       '@types/node':
         specifier: 24.10.1
         version: 24.10.1
@@ -224,8 +230,8 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@ai27-tech/contracts@0.1.0-tracer.48':
-    resolution: {integrity: sha512-Jo6aHSmO4m9j/aPsiTxaCr+akBloe3n3an7lIHDSFOPN4zi9JHvYxQbKjeM2iFNyfhvXcCFsgV3XrKWo6xhKeg==, tarball: https://npm.pkg.github.com/download/@ai27-tech/contracts/0.1.0-tracer.48/4324768fd25377c1710b57c4344981ff453bc516}
+  '@ai27-tech/contracts@0.1.0-tracer.51':
+    resolution: {integrity: sha512-mr5l5kV83cFARSqamUe+jVwNHjwSBjoS2eLFDrfDiAVl9Pb6lEq4cuT++VLmztZZweHDMmCAdOmZjZMTMJK6XA==, tarball: https://npm.pkg.github.com/download/@ai27-tech/contracts/0.1.0-tracer.51/7b11f43b420b173701516a5b10821e41576a8cd8}
 
   '@ai27-tech/ui@0.3.0-beta.2':
     resolution: {integrity: sha512-SFBQqbOsVDCQAzJhkiZwNE008oy4AryNGrNt4XuP4TJZcwh9C9/OdrWvtTIFj/Hw6IdITjT7dScqfiGnSrxIsQ==, tarball: https://npm.pkg.github.com/download/@ai27-tech/ui/0.3.0-beta.2/c024e1f15553a85e7de004c2264a96a46318f85c}
@@ -856,6 +862,9 @@ packages:
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
 
+  '@types/leaflet@1.9.23':
+    resolution: {integrity: sha512-rpvCoR7fQ2I4tFGIDjuyRAXl25e9YiJ9eE7AdJY5aJF8tkgg4ph3fRb9zafM6ZB1YO5LYziZQwh/vW3IOat/+Q==}
+
   '@types/node@24.10.1':
     resolution: {integrity: sha512-GNWcUTRBgIRJD5zj+Tq0fKOJ5XZajIiBroOF0yvj2bSU1WvNdYS/dn9UxwsujGW4JX06dnHyjV2y9rRaybH0iQ==}
 
@@ -1388,6 +1397,9 @@ packages:
 
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
+
+  leaflet@1.9.4:
+    resolution: {integrity: sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==}
 
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
@@ -2191,7 +2203,7 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@ai27-tech/contracts@0.1.0-tracer.48': {}
+  '@ai27-tech/contracts@0.1.0-tracer.51': {}
 
   '@ai27-tech/ui@0.3.0-beta.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
@@ -2781,6 +2793,10 @@ snapshots:
 
   '@types/json-schema@7.0.15': {}
 
+  '@types/leaflet@1.9.23':
+    dependencies:
+      '@types/geojson': 7946.0.16
+
   '@types/node@24.10.1':
     dependencies:
       undici-types: 7.16.0
@@ -3307,6 +3323,8 @@ snapshots:
   keyv@5.6.0:
     dependencies:
       '@keyv/serialize': 1.1.1
+
+  leaflet@1.9.4: {}
 
   levn@0.4.1:
     dependencies:
