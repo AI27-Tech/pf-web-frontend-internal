@@ -9,4 +9,4 @@ src/lib/api/generated
 
 # Worker de MSW: es un archivo vendido por la libreria. Reformatearlo solo genera
 # ruido en cada subida de version.
-public/mockServiceWorker.js
+public-mock/mockServiceWorker.js
