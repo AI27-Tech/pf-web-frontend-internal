@@ -12,7 +12,9 @@ import {
 // pruebas no dependen de la zona horaria de la máquina.
 const AHORA = new Date('2026-11-13T21:00:00Z');
 
-const FILAS: FilaFiltrable[] = [
+/** Filas del reporte: traen cerrado_en, pero el filtro de fecha no lo usa. */
+type FilaConCierre = FilaFiltrable & { readonly cerrado_en: string | null };
+const FILAS: FilaConCierre[] = [
   // 13 nov, 09:00 CDMX.
   { estado: 'EN_TRANSITO', creado_en: '2026-11-13T15:00:00Z', cerrado_en: null },
   {
@@ -65,28 +67,50 @@ describe('filtrarViajes', () => {
     expect(filas.every((f) => f.estado === 'CERRADO')).toBe(true);
   });
 
-  it('con «hoy» entra la fila creada hoy y la cerrada hoy', () => {
+  it('con «hoy» entra solo la fila creada hoy: la cerrada hoy pero creada antes no entra', () => {
     const filas = filtrarViajes(FILAS, { ...FILTROS_INICIALES, periodo: 'hoy' }, AHORA);
-    expect(filas.map((f) => f.estado)).toEqual(['EN_TRANSITO', 'CERRADO']);
+    expect(filas.map((f) => f.estado)).toEqual(['EN_TRANSITO']);
   });
 
-  it('con «esta semana» entra si la creación o el cierre caen en la semana', () => {
+  it('con «esta semana» entra si la creación cae en la semana', () => {
     const filas = filtrarViajes(FILAS, { ...FILTROS_INICIALES, periodo: 'semana' }, AHORA);
     expect(filas.map((f) => f.estado)).toEqual(['EN_TRANSITO', 'CERRADO']);
   });
 
-  it('con «este mes» entra si la creación o el cierre caen en el mes; sin fecha no entra', () => {
+  it('con «este mes» entra si la creación cae en el mes; sin fecha no entra', () => {
     const filas = filtrarViajes(FILAS, { ...FILTROS_INICIALES, periodo: 'mes' }, AHORA);
     expect(filas.map((f) => f.estado)).toEqual(['EN_TRANSITO', 'CERRADO', 'CERRADO']);
   });
 
-  it('combina estado y periodo', () => {
-    const filas = filtrarViajes(FILAS, { estado: 'APROBADO', periodo: 'hoy' }, AHORA);
-    expect(filas).toEqual([]);
+  it('filtra por cliente; sin cliente elegido no filtra', () => {
+    const filas = [
+      { estado: 'ASIGNADO', cliente_id: 'CLI-1' },
+      { estado: 'EN_TRANSITO', cliente_id: 'CLI-2' },
+      { estado: 'ASIGNADO' },
+    ];
+    expect(filtrarViajes(filas, { ...FILTROS_INICIALES, cliente: 'CLI-1' }, AHORA)).toEqual([
+      { estado: 'ASIGNADO', cliente_id: 'CLI-1' },
+    ]);
+    expect(filtrarViajes(filas, FILTROS_INICIALES, AHORA)).toEqual(filas);
   });
-  it('sin `incluirCierre` la fecha es solo la de creación («Creado»)', () => {
-    // La fila cerrada hoy pero creada el 9 nov entra con el cierre y no entra sin él.
-    const filas = filtrarViajes(FILAS, { ...FILTROS_INICIALES, periodo: 'hoy' }, AHORA, false);
-    expect(filas.map((f) => f.estado)).toEqual(['EN_TRANSITO']);
+
+  it('combina estado, cliente y periodo', () => {
+    const filas = [
+      { estado: 'ASIGNADO', cliente_id: 'CLI-1', creado_en: '2026-11-13T15:00:00Z' },
+      { estado: 'ASIGNADO', cliente_id: 'CLI-2', creado_en: '2026-11-13T15:00:00Z' },
+      { estado: 'ASIGNADO', cliente_id: 'CLI-1', creado_en: '2026-11-02T15:00:00Z' },
+    ];
+    expect(
+      filtrarViajes(filas, { estado: 'ASIGNADO', cliente: 'CLI-1', periodo: 'hoy' }, AHORA),
+    ).toEqual([filas[0]]);
+  });
+
+  it('combina estado y periodo', () => {
+    const filas = filtrarViajes(
+      FILAS,
+      { ...FILTROS_INICIALES, estado: 'APROBADO', periodo: 'hoy' },
+      AHORA,
+    );
+    expect(filas).toEqual([]);
   });
 });

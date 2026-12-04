@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:03 19:00
+
+**Resumen:** El Lead decidió quitar «Últimos 7 días» del dashboard (DEC-160, enmienda DEC-136 #3, según la revisión del PR 43). Se vuelve al dashboard de una sola vista. Los cambios del commit `bc7463f` en el dashboard quedan sin efecto; la selección de la escolta y las sugerencias pequeñas se conservan.
+**Cambios:**
+
+- **Dashboard de monitoreo:** vuelve el estado de `3149b24`: una sola vista, los viajes en curso, con filtros de estado, cliente y fecha de creación, y la columna «Cliente». Se retiran de nuevo `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`. El informe de auditoría y el CHANGELOG citan DEC-160 en lugar de «pendiente de registro».
+- **Filtro «Creado»:** al haber una sola vista, `filtrarViajes` evalúa solo `creado_en` y se elimina la bandera `incluirCierre` que se agregó en `e53f839`. `FilaFiltrable` ya no tiene `cerrado_en`. El rótulo coincide con lo que se evalúa.
+- **Pendiente para otro PR:** retirar el código muerto que deja la decisión: `VistaDashboard` y `reporteEstados` en `lib/api/reportes.ts`, sus mocks (`reporteEstadosMock` y el handler) y la rama `rango` de `tests/viajes/parametrosDashboard.property.test.ts`. No se hace aquí para no agrandar el PR.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run` en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/parametrosDashboard.property.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
 ## 2026:12:03 18:10
 
 **Resumen:** Atiende las sugerencias pequeñas de la revisión del PR 43. No cambia contrato, operaciones ni facultades por rol.
@@ -58,10 +73,15 @@
 - **Solicitudes:** «Aprobar» se bloquea de nuevo con la fecha del servicio vencida. `bloqueoAprobacion` comparaba un instante con `Z` usando una función que solo lee hora de pared del panel y nunca bloqueaba.
 - **Pruebas:** `CrearViaje.test.tsx` espera el instante en `America/Mexico_City` (DEC-156 #6) y no el de la zona del navegador.
 - **DEC-156 (ya en el árbol, sin entrada previa):** `src/lib/fechas.ts` con la zona y el formato del panel (#6 y #7), inicio del administrador en `/monitoreo/dashboard` (#4) y subtítulo del login (#8). Pendiente de #8: segunda pantalla para el código y mensajes de código vencido e IdP no disponible.
+- **Dashboard:** una sola vista, los viajes en curso, sin pestañas ni selector de vista. Se retira «Últimos 7 días» (`reporteEstados`, cambios de estado) porque sus cifras no correspondían a la tabla; lo decidió el Lead y enmienda DEC-136 #3 (DEC-160). Filtros: estado, cliente (solo con viajes de dos o más clientes) y fecha de creación. La columna «Cerrado» (siempre vacía en «en curso») se cambia por «Cliente». `lib/api/reportes.ts` y los mocks de `reporteEstados` quedan sin uso; su retiro queda para otro PR.
 - **Viajes:** comentario de `causaTransicion.ts` actualizado: la cancelación en nombre del cliente (DEC-156 #1 y #2, `tracer.49`) volverá a exigir motivo cuando el panel la ofrezca.
 - **Informe de auditoría:** nueva sección 11 con lo anterior, la corrección del inicio del administrador y lo que `tracer.49` deja desactualizado de la sección 7.2.
   **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run --maxWorkers=3` 117 archivos y 1853 pruebas en verde. Cada commit de la rama compila por separado. No se probó contra un backend en ejecución ni se corrió `playwright`.
   **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`
+- `tests/viajes/DashboardMonitoreo.test.tsx`
+- `tests/viajes/parametrosDashboard.property.test.ts`
 - `src/features/solicitudes/afordancias.ts`
 - `src/features/viajes/detalle/causaTransicion.ts`
 - `tests/viajes/CrearViaje.test.tsx`

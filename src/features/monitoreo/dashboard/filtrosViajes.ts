@@ -3,19 +3,20 @@ import { inicioDiaPanel, inicioMesPanel, inicioSemanaPanel } from '@/lib/fechas'
 /** Periodos predefinidos para filtrar por fecha. «Todos» no filtra. */
 export type Periodo = 'todos' | 'hoy' | 'semana' | 'mes';
 
-/** Valores de los filtros de la barra. `estado` vacío significa todos los estados. */
+/** Valores de los filtros de la barra. `estado` y `cliente` vacíos significan todos. */
 export interface FiltrosViajes {
   readonly estado: string;
+  readonly cliente: string;
   readonly periodo: Periodo;
 }
 
-export const FILTROS_INICIALES: FiltrosViajes = { estado: '', periodo: 'todos' };
+export const FILTROS_INICIALES: FiltrosViajes = { estado: '', cliente: '', periodo: 'todos' };
 
 /** Fila mínima que necesita el filtro. Cumple con `FilaViaje` del reporte. */
 export interface FilaFiltrable {
   readonly estado: string;
+  readonly cliente_id?: string | undefined;
   readonly creado_en?: string | undefined;
-  readonly cerrado_en?: string | null | undefined;
 }
 
 /**
@@ -40,21 +41,19 @@ function enPeriodo(marca: string | null | undefined, periodo: Periodo, ahora: Da
 }
 
 /**
- * Filas que cumplen el filtro de estado y el de fecha. Con `incluirCierre` (por omisión), la fecha
- * coincide si la creación o el cierre caen en el periodo («Creado o cerrado»); sin él, solo cuenta
- * la creación («Creado»), que es el rótulo de «En curso», donde ningún viaje tiene cierre. Función
- * pura: quien la llama fija `ahora`. El orden no cambia.
+ * Filas que cumplen el filtro de estado, el de cliente y el de fecha. La fecha es la de creación («Creado»):
+ * en «En curso» ningún viaje tiene cierre, y el cierre no cuenta. Función pura: quien la llama fija `ahora`.
+ * El orden no cambia.
  */
 export function filtrarViajes<T extends FilaFiltrable>(
   filas: readonly T[],
   filtros: FiltrosViajes,
   ahora: Date,
-  incluirCierre = true,
 ): T[] {
   return filas.filter(
     (fila) =>
       (filtros.estado === '' || fila.estado === filtros.estado) &&
-      (enPeriodo(fila.creado_en, filtros.periodo, ahora) ||
-        (incluirCierre && enPeriodo(fila.cerrado_en, filtros.periodo, ahora))),
+      (filtros.cliente === '' || fila.cliente_id === filtros.cliente) &&
+      enPeriodo(fila.creado_en, filtros.periodo, ahora),
   );
 }
