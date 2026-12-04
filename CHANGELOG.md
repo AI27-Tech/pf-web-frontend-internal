@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026:12:04 11:09
+
+**Resumen:** Valida en el cliente las tres entradas que llegan del exterior: el `redirect` del login, la URL de descarga de evidencia y el archivo a subir. Es defensa en profundidad; la validación definitiva sigue siendo del BFF y del almacén. Los límites de archivo y el esquema de la URL los fijó DEC-161 (Fabricio y Producto). No cambia contrato, operaciones ni facultades por rol. Tarjeta de Trello «Login y evidencia: validar redirección, URL de descarga y archivos a subir».
+**Cambios:**
+
+- **Login, `redirect`:** `lib/redireccion.ts` (`destinoRedirectSeguro`) acepta solo una ruta interna: empieza con `/` y no con `//` ni `/\`. También rechaza la barra invertida y los caracteres de control en cualquier posición, porque el navegador los normaliza (`/<tab>/sitio` termina siendo `//sitio`). La ruta `(auth)/login` descarta el valor inválido en `validateSearch`, y el login navega a `/`.
+- **Descarga de evidencia:** `useEvidenciaViaje` abre la URL del BFF solo si usa `https:` (`urlDescarga.ts`). `http:` se permite únicamente en desarrollo (`import.meta.env.DEV`), nunca en un build de producción (DEC-161 #5). El marcador `https://almacen.local` y el S3 real usan `https` y pasan. Si el esquema no es válido, lanza `ErrorUrlDescargaInsegura` y `EvidenciaViaje` muestra un aviso sin abrir nada.
+- **Subida de evidencia:** `validarArchivo.ts` rechaza, antes de pedir la intención de subida, un archivo vacío (el contrato exige `tamano_bytes >= 1`), uno de más de 10 MB o uno que no sea JPG, PNG, WebP, HEIC o PDF (DEC-161 #2 y #3), con un mensaje en `SubirEvidencia`.
+- **Pendiente por DEC-161 #4:** el límite también se aplicará en el servidor (ola de contratos en `pf-pkg-contracts` y rechazo en `pf-svc-operacion`), pero se difiere hasta que exista el almacén real (S3, DT-14). Mientras tanto la pantalla es más estricta que el backend, y está aceptado.
+- **Pruebas:** `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts` y tres casos nuevos en `tests/viajes/EvidenciaViaje.test.tsx` (descarga no `https`, archivo demasiado grande y tipo no permitido, sin llamar al BFF). El caso del rechazo 400 del servidor usaba un `.bin`, que ahora se rechaza en el cliente; pasa a un `.png` para seguir probando el mensaje del servidor.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores en los archivos tocados; `vitest run` en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/lib/redireccion.ts`, `src/routes/(auth)/login.tsx`
+- `src/features/viajes/evidencia/` (`urlDescarga.ts`, `validarArchivo.ts`, `useEvidenciaViaje.ts`, `EvidenciaViaje.tsx`, `SubirEvidencia.tsx`)
+- `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:03 19:00
 
 **Resumen:** El Lead decidió quitar «Últimos 7 días» del dashboard (DEC-160, enmienda DEC-136 #3, según la revisión del PR 43). Se vuelve al dashboard de una sola vista. Los cambios del commit `bc7463f` en el dashboard quedan sin efecto; la selección de la escolta y las sugerencias pequeñas se conservan.

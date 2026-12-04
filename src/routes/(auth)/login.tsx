@@ -5,6 +5,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import LoginForm from '@/features/sesion/LoginForm';
 import type { SessionCutReason } from '@/lib/api/sessionCut';
 import { tokenStore } from '@/lib/api/tokenStore';
+import { DESTINO_POR_DEFECTO, destinoRedirectSeguro } from '@/lib/redireccion';
 
 type LoginSearch = {
   redirect?: string;
@@ -23,13 +24,17 @@ function esMotivo(valor: unknown): valor is SessionCutReason {
 }
 
 export const Route = createFileRoute('/(auth)/login')({
-  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
-    ...(typeof search['redirect'] === 'string' ? { redirect: search['redirect'] } : {}),
-    ...(esMotivo(search['motivo']) ? { motivo: search['motivo'] } : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>): LoginSearch => {
+    // `redirect` llega de la URL: solo se conserva una ruta interna (ver `lib/redireccion.ts`).
+    const destino = destinoRedirectSeguro(search['redirect']);
+    return {
+      ...(destino !== undefined ? { redirect: destino } : {}),
+      ...(esMotivo(search['motivo']) ? { motivo: search['motivo'] } : {}),
+    };
+  },
   beforeLoad: ({ search }) => {
     if (tokenStore.cargar()) {
-      throw redirect({ to: search.redirect ?? '/' });
+      throw redirect({ to: search.redirect ?? DESTINO_POR_DEFECTO });
     }
   },
   component: LoginPage,
@@ -40,7 +45,7 @@ function LoginPage() {
   const search = Route.useSearch();
 
   function handleSuccess() {
-    void navigate({ to: search.redirect ?? '/' });
+    void navigate({ to: search.redirect ?? DESTINO_POR_DEFECTO });
   }
 
   return (

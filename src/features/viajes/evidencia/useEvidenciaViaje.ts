@@ -19,6 +19,7 @@ import {
   LIMITE_SONDEO_ESCANEO_MS,
   type SeguimientoSondeo,
 } from './sondeoEscaneo';
+import { ErrorUrlDescargaInsegura, esUrlDescargaSegura } from './urlDescarga';
 import { urlVigente } from './vigenciaUrl';
 
 export interface EvidenciaViajeHook {
@@ -113,6 +114,8 @@ export function useEvidenciaViaje(id: string): EvidenciaViajeHook {
       if (!urlVigente(autorizacion.expira_en, Date.now())) {
         throw new Error('La URL de descarga ya expiró. Vuelve a intentarlo.');
       }
+      // Solo `https:`: la URL viene del exterior y un `javascript:` se ejecutaría al abrirla.
+      if (!esUrlDescargaSegura(autorizacion.url_descarga)) throw new ErrorUrlDescargaInsegura();
       abrirUrl(autorizacion.url_descarga);
     },
     retry: false,
