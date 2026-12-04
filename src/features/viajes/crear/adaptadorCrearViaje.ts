@@ -12,14 +12,17 @@ import type { CrearViajeEntrada, ViajeResumen } from '@/lib/contracts/viajes';
 import { ApiError } from '@/lib/api/errors';
 import { asignarEscolta } from '@/lib/api/viajeDetalle';
 import { crearViaje } from '@/lib/api/viajes';
+import { desdeHoraDeParedPanel } from '@/lib/fechas';
 
 export interface DatosCrearViaje {
   readonly clienteId: string;
   readonly origen: string;
   readonly destinos: readonly string[];
-  /** Valor del input datetime-local, en la zona local del operador. */
+  /** Valor de DateTimeInput (`YYYY-MM-DDTHH:mm`), en la zona local del operador. */
   readonly fechaHora: string;
   readonly unidadesIds: readonly string[];
+  /** Código de `tipo_servicio` (`local` o `foraneo`). Opcional. */
+  readonly tipoServicio?: string;
 }
 
 export interface ErroresCrearViaje {
@@ -75,9 +78,18 @@ export function validarDatosCrearViaje(datos: DatosCrearViaje): ErroresCrearViaj
   return errores;
 }
 
-/** Convierte la fecha local del control a la marca de tiempo contractual. */
+/** Fecha y hora con zona explícita (`Z` o `±hh:mm`). */
+const PATRON_CON_ZONA = /T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Convierte el valor del control a la marca de tiempo contractual (UTC). Una hora de pared sin
+ * zona (`YYYY-MM-DDTHH:mm`) se interpreta en la zona del panel (DEC-156 #6); un instante que ya
+ * trae zona (p. ej. el `iso` de `resolverFechaHora`) solo se normaliza.
+ */
 export function fechaHoraAISO(fechaHora: string): string {
-  const fecha = new Date(fechaHora);
+  const pared = desdeHoraDeParedPanel(fechaHora);
+  if (pared !== '') return pared;
+  const fecha = PATRON_CON_ZONA.test(fechaHora) ? new Date(fechaHora) : new Date(Number.NaN);
   if (Number.isNaN(fecha.getTime())) {
     throw new Error('La fecha y hora del servicio no es válida.');
   }
@@ -90,6 +102,7 @@ export function construirCrearViajeEntrada(datos: DatosCrearViaje): CrearViajeEn
     origen: datos.origen.trim(),
     destinos: datos.destinos.map((nombre) => ({ nombre: nombre.trim() })),
     fecha_hora_servicio: fechaHoraAISO(datos.fechaHora),
+    ...(datos.tipoServicio ? { tipo_servicio: datos.tipoServicio } : {}),
   };
 }
 
@@ -116,20 +129,43 @@ function errorRespuestaInsuficiente(etapa: 'crearViaje' | 'asignarRecursos'): Er
   );
 }
 
+/** Etapa de la secuencia en la que ocurrió el fallo. */
+export type EtapaCreacion = 'crearViaje' | 'asignarRecursos';
+
 /**
  * Clasifica un error de API para que la pantalla pueda ofrecer una acción
  * recuperable sin decidir autorización, alcance o disponibilidad localmente.
+ *
+ * El 400 y el 409 dependen de la etapa: al crear, un 400 son datos rechazados y un
+ * 409 un conflicto con el estado del servidor; al asignar, `operacion` -m responde
+ * 400 si una unidad no existe y 409 `conflicto` genérico si una unidad está
+ * reservada o desactivada (BRECHA-CONTRATO: el contrato solo declara
+ * `recurso_no_disponible`, ver lib/api/viajeDetalle.ts).
  */
-export function mensajeErrorCrearViaje(error: unknown): string {
+export function mensajeErrorCrearViaje(
+  error: unknown,
+  etapa: EtapaCreacion = 'crearViaje',
+): string {
   if (error instanceof ApiError) {
     if (error.kind === 'noAutorizado') return 'Tu sesión ya no es válida. Vuelve a iniciar sesión.';
-    if (error.kind === 'prohibido') return 'No tienes permiso para crear viajes.';
+    if (error.kind === 'prohibido')
+      return etapa === 'asignarRecursos'
+        ? 'No tienes permiso para asignar la escolta.'
+        : 'No tienes permiso para crear viajes.';
     if (error.kind === 'conflicto')
-      return 'La escolta ya no está disponible. Revisa las unidades seleccionadas.';
+      return etapa === 'asignarRecursos'
+        ? 'La escolta ya no está disponible. Revisa las unidades seleccionadas.'
+        : 'El servicio rechazó la creación por un conflicto con datos vigentes. Revisa los datos y reintenta.';
+    if (error.kind === 'invalido')
+      return etapa === 'asignarRecursos'
+        ? 'Una de las unidades seleccionadas ya no existe en el roster. Revisa la escolta.'
+        : 'El servicio rechazó los datos del viaje. Revisa los campos y reintenta.';
     if (error.kind === 'degradado') return 'El servicio no está disponible. Reintenta más tarde.';
     if (error.kind === 'red')
       return 'No se pudo conectar con el servicio. Revisa la conexión y reintenta.';
     if (error.kind === 'noEncontrado') return 'El recurso solicitado ya no está disponible.';
+    // Nunca el mensaje técnico del `ApiError` (`POST /viajes → 4xx`).
+    return 'No se pudo crear el viaje. Revisa los datos y reintenta.';
   }
   return error instanceof Error
     ? error.message
@@ -184,7 +220,10 @@ export async function ejecutarCreacion(
     return {
       tipo: 'asignacion_fallida',
       viaje,
-      error: error instanceof Error ? error : new Error(mensajeErrorCrearViaje(error)),
+      error:
+        error instanceof Error
+          ? error
+          : new Error(mensajeErrorCrearViaje(error, 'asignarRecursos')),
     };
   }
 }

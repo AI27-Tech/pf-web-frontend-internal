@@ -1,334 +1,175 @@
 /*
  * Catálogos: vehículos y custodios (adelanto de E8-T16, DEC-142 #6, tracer.39).
  *
- * Leen el Jefe Operativo y el Administrador; dan de alta y editan solo el
- * Administrador. Ocultar los botones es afordancia: la autoridad es el 403 del
- * `bff`, que aquí se muestra como falta de permiso sin cerrar la sesión. Los demás
+ * Leen el Jefe Operativo, el Coordinador y el Administrador (`catalogos.ver`); dan de alta y
+ * editan el Coordinador y el Administrador (`catalogos.escribir`). Ocultar los botones es
+ * afordancia: la autoridad es el 403 del `bff`, que deja escribir al Coordinador y al
+ * Administrador (DEC-152 #3); un 403 se muestra como falta de permiso sin cerrar la sesión
+ * (Requirement T2). Los demás
  * catálogos de E8-T16 (tipos, contratos y SLA) siguen pendientes.
+ *
+ * Cada catálogo es una pestaña. Las dos listas se piden al entrar, para que el contador de
+ * cada pestaña esté listo antes de abrirla. El botón de alta vive en el encabezado de la
+ * página y cambia con la pestaña ("Nuevo vehículo" / "Nuevo custodio").
  */
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
 
-import { Badge, Button, Card, CardBody, CardHeader, Modal, Table } from '@ai27-tech/ui';
-import type { Column } from '@ai27-tech/ui';
+import {
+  Alert,
+  Button,
+  PageHeader,
+  Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  Toast,
+  ToastContainer,
+} from '@ai27-tech/ui';
 
+import { RequiereCapacidad } from '@/components/permisos/RequiereCapacidad';
 import { useSession } from '@/context/SessionContext';
-import { esProhibido } from '@/lib/api/errors';
 import type { Custodio, Vehiculo } from '@/lib/contracts/catalogos';
+import { puede } from '@/lib/permisos';
 
-import { puedeArmarRoster, puedeEscribirCatalogos } from './afordancias';
-import { CustodioForm } from './CustodioForm';
-import { etiquetaVehiculo, mensajeErrorCatalogo } from './mensajes';
-import { useCustodios, useGuardarCustodio, useGuardarVehiculo, useVehiculos } from './useCatalogos';
-import { VehiculoForm } from './VehiculoForm';
+import { SeccionCustodios } from './SeccionCustodios';
+import { SeccionVehiculos } from './SeccionVehiculos';
+import { useCustodios, useVehiculos } from './useCatalogos';
 
-const TEXTO = 'var(--ui-color-text)';
-const TEXTO_TENUE = 'var(--ui-color-text-muted)';
+type Pestana = 'vehiculos' | 'custodios';
+
+const TEXTO_NUEVO: Record<Pestana, string> = {
+  vehiculos: 'Nuevo vehículo',
+  custodios: 'Nuevo custodio',
+};
+
+interface Aviso {
+  readonly id: number;
+  readonly texto: string;
+}
+
+/** Cantidad para el contador de la pestaña; sin número mientras carga o si falló. */
+function contador(lista: UseQueryResult<unknown[], Error>): number | undefined {
+  return lista.data?.length;
+}
 
 export function Catalogos() {
   const { usuario } = useSession();
-  const rol = usuario?.rol;
+  const ve = puede(usuario?.rol, 'catalogos.ver');
+  const escribe = ve && puede(usuario?.rol, 'catalogos.escribir');
+  // Sin `catalogos.ver` no se pide nada: los hooks quedan deshabilitados.
+  const vehiculos = useVehiculos(ve);
+  const custodios = useCustodios(ve);
+  const [pestana, setPestana] = useState<Pestana>('vehiculos');
+  const [alta, setAlta] = useState(false);
+
+  // Si la lista de la pestaña no cargó (p. ej. 403), dar de alta tampoco procede.
+  const listaActiva = pestana === 'vehiculos' ? vehiculos : custodios;
+  const puedeAgregar = escribe && !listaActiva.error;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ui-space-4)' }}>
-      <h1 className="ui-text-headline-lg" style={{ margin: 0, color: TEXTO }}>
-        Catálogos
-      </h1>
-      {puedeArmarRoster(rol) ? (
-        <>
-          <SeccionVehiculos escribe={puedeEscribirCatalogos(rol)} />
-          <SeccionCustodios escribe={puedeEscribirCatalogos(rol)} />
-        </>
-      ) : (
-        <Aviso>
-          Vehículos y custodios solo están disponibles para el Jefe Operativo y el Administrador.
-        </Aviso>
-      )}
-      <p className="ui-text-body-xs" style={{ margin: 0, color: TEXTO_TENUE }}>
-        Los demás catálogos (tipos, contratos y SLA) llegan con E8-T16.
-      </p>
-    </div>
+    <Stack gap={4}>
+      <PageHeader
+        title="Catálogos"
+        actions={
+          puedeAgregar && (
+            <Button
+              variant="primary"
+              startIcon={<Plus aria-hidden="true" size={16} />}
+              onClick={() => setAlta(true)}
+            >
+              {TEXTO_NUEVO[pestana]}
+            </Button>
+          )
+        }
+      />
+      <RequiereCapacidad capacidad="catalogos.ver">
+        <CatalogosAutorizados
+          vehiculos={vehiculos}
+          custodios={custodios}
+          escribe={escribe}
+          pestana={pestana}
+          onPestana={setPestana}
+          alta={alta}
+          onAltaCerrada={() => setAlta(false)}
+        />
+      </RequiereCapacidad>
+    </Stack>
   );
 }
 
-type Edicion<T> = { readonly modo: 'alta' } | { readonly modo: 'editar'; readonly valor: T } | null;
+function CatalogosAutorizados({
+  vehiculos,
+  custodios,
+  escribe,
+  pestana,
+  onPestana,
+  alta,
+  onAltaCerrada,
+}: {
+  readonly vehiculos: UseQueryResult<Vehiculo[], Error>;
+  readonly custodios: UseQueryResult<Custodio[], Error>;
+  readonly escribe: boolean;
+  readonly pestana: Pestana;
+  readonly onPestana: (pestana: Pestana) => void;
+  readonly alta: boolean;
+  readonly onAltaCerrada: () => void;
+}) {
+  const [avisos, setAvisos] = useState<readonly Aviso[]>([]);
+  const siguienteAviso = useRef(0);
 
-function SeccionVehiculos({ escribe }: { readonly escribe: boolean }) {
-  const lista = useVehiculos();
-  const guardar = useGuardarVehiculo();
-  const [edicion, setEdicion] = useState<Edicion<Vehiculo>>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  const abrir = (siguiente: Edicion<Vehiculo>) => {
-    guardar.reset();
-    setAviso(null);
-    setEdicion(siguiente);
+  const avisar = (texto: string) => {
+    siguienteAviso.current += 1;
+    const nuevo = { id: siguienteAviso.current, texto };
+    setAvisos((previos) => [...previos, nuevo]);
   };
 
-  const columnas: Column<Vehiculo>[] = [
-    { key: 'economico', header: 'Económico', cell: (v) => v.economico ?? '—' },
-    { key: 'placas', header: 'Placas', cell: (v) => v.placas ?? '—' },
-    { key: 'tipo', header: 'Tipo', cell: (v) => (v.tipo === 'moto' ? 'Moto' : 'Coche') },
-    {
-      key: 'estado',
-      header: 'Estado',
-      cell: (v) => <Estado activo={v.estado === 'activa'} genero="a" />,
-    },
-    ...(escribe
-      ? [
-          {
-            key: 'acciones',
-            header: 'Acciones',
-            cell: (v: Vehiculo) => (
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label={`Editar vehículo ${etiquetaVehiculo(v)}`}
-                onClick={() => abrir({ modo: 'editar', valor: v })}
-              >
-                Editar
-              </Button>
-            ),
-          },
-        ]
-      : []),
-  ];
-
   return (
-    <Card variant="outlined">
-      <CardHeader>
-        <Encabezado titulo="Vehículos">
-          {escribe && (
-            <Button variant="primary" onClick={() => abrir({ modo: 'alta' })}>
-              Nuevo vehículo
-            </Button>
-          )}
-        </Encabezado>
-      </CardHeader>
-      <CardBody>
-        {aviso && <Confirmacion texto={aviso} />}
-        <ContenidoLista
-          cargando={lista.isPending}
-          error={lista.error}
-          recurso="vehículos"
-          onReintentar={() => void lista.refetch()}
-        >
-          <Table<Vehiculo>
-            columns={columnas}
-            data={lista.data ?? []}
-            rowKey={(v) => v.id}
-            aria-label="Vehículos"
-            emptyState="No hay vehículos registrados."
-            density="compact"
+    <>
+      <Tabs value={pestana} onChange={(valor) => onPestana(valor as Pestana)}>
+        <TabList>
+          <Tab value="vehiculos" badge={contador(vehiculos)}>
+            Vehículos
+          </Tab>
+          <Tab value="custodios" badge={contador(custodios)}>
+            Custodios
+          </Tab>
+        </TabList>
+        <TabPanel value="vehiculos">
+          <SeccionVehiculos
+            lista={vehiculos}
+            escribe={escribe}
+            alta={alta && pestana === 'vehiculos'}
+            onAltaCerrada={onAltaCerrada}
+            onAviso={avisar}
           />
-        </ContenidoLista>
-      </CardBody>
-      <Modal
-        open={edicion !== null}
-        onClose={() => setEdicion(null)}
-        title={edicion?.modo === 'editar' ? 'Editar vehículo' : 'Nuevo vehículo'}
-      >
-        {edicion && (
-          <VehiculoForm
-            key={edicion.modo === 'editar' ? edicion.valor.id : 'alta'}
-            {...(edicion.modo === 'editar' && { vehiculo: edicion.valor })}
-            enviando={guardar.isPending}
-            error={guardar.error ? mensajeErrorCatalogo(guardar.error, 'vehiculo') : null}
-            onCancelar={() => setEdicion(null)}
-            onGuardar={(datos) =>
-              guardar.mutate(datos, {
-                onSuccess: () => {
-                  setEdicion(null);
-                  setAviso('id' in datos ? 'Vehículo actualizado.' : 'Vehículo creado.');
-                },
-              })
-            }
+        </TabPanel>
+        <TabPanel value="custodios">
+          <SeccionCustodios
+            lista={custodios}
+            escribe={escribe}
+            alta={alta && pestana === 'custodios'}
+            onAltaCerrada={onAltaCerrada}
+            onAviso={avisar}
           />
-        )}
-      </Modal>
-    </Card>
-  );
-}
-
-function SeccionCustodios({ escribe }: { readonly escribe: boolean }) {
-  const lista = useCustodios();
-  const guardar = useGuardarCustodio();
-  const [edicion, setEdicion] = useState<Edicion<Custodio>>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  const abrir = (siguiente: Edicion<Custodio>) => {
-    guardar.reset();
-    setAviso(null);
-    setEdicion(siguiente);
-  };
-
-  const columnas: Column<Custodio>[] = [
-    { key: 'nombre', header: 'Nombre', accessor: 'nombre' },
-    { key: 'telefono', header: 'Teléfono', cell: (c) => c.telefono ?? '—' },
-    {
-      key: 'estado',
-      header: 'Estado',
-      cell: (c) => <Estado activo={c.estado === 'activo'} genero="o" />,
-    },
-    ...(escribe
-      ? [
-          {
-            key: 'acciones',
-            header: 'Acciones',
-            cell: (c: Custodio) => (
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label={`Editar custodio ${c.nombre}`}
-                onClick={() => abrir({ modo: 'editar', valor: c })}
-              >
-                Editar
-              </Button>
-            ),
-          },
-        ]
-      : []),
-  ];
-
-  return (
-    <Card variant="outlined">
-      <CardHeader>
-        <Encabezado titulo="Custodios">
-          {escribe && (
-            <Button variant="primary" onClick={() => abrir({ modo: 'alta' })}>
-              Nuevo custodio
-            </Button>
-          )}
-        </Encabezado>
-      </CardHeader>
-      <CardBody>
-        {aviso && <Confirmacion texto={aviso} />}
-        <ContenidoLista
-          cargando={lista.isPending}
-          error={lista.error}
-          recurso="custodios"
-          onReintentar={() => void lista.refetch()}
-        >
-          <Table<Custodio>
-            columns={columnas}
-            data={lista.data ?? []}
-            rowKey={(c) => c.id}
-            aria-label="Custodios"
-            emptyState="No hay custodios registrados."
-            density="compact"
-          />
-        </ContenidoLista>
-      </CardBody>
-      <Modal
-        open={edicion !== null}
-        onClose={() => setEdicion(null)}
-        title={edicion?.modo === 'editar' ? 'Editar custodio' : 'Nuevo custodio'}
-      >
-        {edicion && (
-          <CustodioForm
-            key={edicion.modo === 'editar' ? edicion.valor.id : 'alta'}
-            {...(edicion.modo === 'editar' && { custodio: edicion.valor })}
-            enviando={guardar.isPending}
-            error={guardar.error ? mensajeErrorCatalogo(guardar.error, 'custodio') : null}
-            onCancelar={() => setEdicion(null)}
-            onGuardar={(datos) =>
-              guardar.mutate(datos, {
-                onSuccess: () => {
-                  setEdicion(null);
-                  setAviso('id' in datos ? 'Custodio actualizado.' : 'Custodio creado.');
-                },
-              })
-            }
-          />
-        )}
-      </Modal>
-    </Card>
-  );
-}
-
-function Encabezado({
-  titulo,
-  children,
-}: {
-  readonly titulo: string;
-  readonly children?: ReactNode;
-}) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-      <h2 className="ui-text-body-md" style={{ margin: 0, color: TEXTO }}>
-        {titulo}
-      </h2>
-      {children}
-    </div>
-  );
-}
-
-function ContenidoLista({
-  cargando,
-  error,
-  recurso,
-  onReintentar,
-  children,
-}: {
-  readonly cargando: boolean;
-  readonly error: Error | null;
-  readonly recurso: string;
-  readonly onReintentar: () => void;
-  readonly children: ReactNode;
-}) {
-  if (esProhibido(error)) {
-    return <Aviso>No tienes permiso para consultar los {recurso}.</Aviso>;
-  }
-  if (error) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ui-space-2)' }}>
-        <p
-          role="alert"
-          className="ui-text-body-sm"
-          style={{ margin: 0, color: 'var(--ui-color-error)' }}
-        >
-          No se pudieron cargar los {recurso}.
-        </p>
-        <Button variant="secondary" onClick={onReintentar}>
-          Reintentar
-        </Button>
-      </div>
-    );
-  }
-  if (cargando) {
-    return (
-      <p className="ui-text-body-sm" style={{ margin: 0, color: TEXTO_TENUE }}>
-        Cargando {recurso}...
-      </p>
-    );
-  }
-  return <>{children}</>;
-}
-
-function Estado({ activo, genero }: { readonly activo: boolean; readonly genero: 'a' | 'o' }) {
-  return (
-    <Badge variant={activo ? 'secure' : 'neutral'}>
-      {activo ? `Activ${genero}` : `Inactiv${genero}`}
-    </Badge>
-  );
-}
-
-function Aviso({ children }: { readonly children: ReactNode }) {
-  return (
-    <p role="alert" className="ui-text-body-sm" style={{ margin: 0, color: TEXTO }}>
-      {children}
-    </p>
-  );
-}
-
-function Confirmacion({ texto }: { readonly texto: string }) {
-  return (
-    <p
-      role="status"
-      className="ui-text-body-sm"
-      style={{ margin: '0 0 var(--ui-space-2)', color: 'var(--ui-color-success)' }}
-    >
-      {texto}
-    </p>
+        </TabPanel>
+      </Tabs>
+      <Alert variant="info">Los demás catálogos (tipos, contratos y SLA) llegan con E8-T16.</Alert>
+      <ToastContainer position="bottom-right">
+        {avisos.map((aviso) => (
+          <Toast
+            key={aviso.id}
+            variant="success"
+            duration={6000}
+            onClose={() => setAvisos((previos) => previos.filter((p) => p.id !== aviso.id))}
+          >
+            {aviso.texto}
+          </Toast>
+        ))}
+      </ToastContainer>
+    </>
   );
 }

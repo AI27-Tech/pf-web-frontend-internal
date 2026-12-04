@@ -1,11 +1,14 @@
 /*
  * Custodia de la sesión.
  *
- * El refreshToken vive únicamente en memoria: no se persiste en localStorage ni
- * sessionStorage. El accessToken y los metadatos de sesión conservan la
- * persistencia provisional existente para que una recarga pueda llegar al
- * siguiente 401; después de la recarga ya no hay refreshToken utilizable y el
- * corte es la reacción esperada.
+ * La sesión completa (accessToken, refreshToken y usuario) vive únicamente en
+ * memoria: no se persiste en localStorage ni en sessionStorage. Recargar la página
+ * pide iniciar sesión de nuevo. Es la misma política que DEC-102 fijó para el
+ * refreshToken, extendida al accessToken y al usuario (DEC-162). La cookie HttpOnly
+ * sigue siendo la evolución de seguridad y exige cambiar el contrato.
+ *
+ * El usuario no se guarda aparte: sale de los claims del accessToken al iniciar o
+ * refrescar la sesión (`parseSesion`). La autoridad es el servidor en cada petición.
  */
 
 import type { Sesion } from '../contracts';
@@ -16,51 +19,40 @@ export interface TokenStore {
   limpiar(): void;
 }
 
-const STORAGE_KEY = 'ai27.panel.sesion';
+/**
+ * Clave que las versiones anteriores usaban para persistir la sesión. Ya no se
+ * escribe ni se lee; se borra para no dejar un token vivo en navegadores que
+ * quedaron con la sesión guardada.
+ */
+const CLAVE_PERSISTIDA_ANTERIOR = 'ai27.panel.sesion';
+
 let refreshTokenEnMemoria: string | undefined;
 let sesionEnMemoria: Sesion | null = null;
 
-function cargarPersistida(): Sesion | null {
+function borrarPersistidaAnterior(): void {
   try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-    if (raw === null || raw === undefined) return null;
-    return JSON.parse(raw) as Sesion;
+    globalThis.localStorage?.removeItem(CLAVE_PERSISTIDA_ANTERIOR);
   } catch {
-    return null;
+    // Sin acceso al almacenamiento (modo privado o política del navegador): no hay nada que borrar.
   }
 }
 
-function guardarPersistida(sesion: Sesion): void {
-  globalThis.localStorage?.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      sesionId: sesion.sesionId,
-      accessToken: sesion.accessToken,
-      expiraEn: sesion.expiraEn,
-      usuario: sesion.usuario,
-    }),
-  );
-}
+borrarPersistidaAnterior();
 
 export const tokenStore: TokenStore = {
   cargar() {
-    if (sesionEnMemoria !== null) return sesionEnMemoria;
-    const persistida = cargarPersistida();
-    if (persistida === null) return null;
-    sesionEnMemoria = persistida;
-    return persistida;
+    return sesionEnMemoria;
   },
 
   guardar(sesion) {
     sesionEnMemoria = sesion;
     refreshTokenEnMemoria = sesion.refreshToken;
-    guardarPersistida(sesion);
   },
 
   limpiar() {
     sesionEnMemoria = null;
     refreshTokenEnMemoria = undefined;
-    globalThis.localStorage?.removeItem(STORAGE_KEY);
+    borrarPersistidaAnterior();
   },
 };
 

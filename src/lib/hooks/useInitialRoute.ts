@@ -31,11 +31,15 @@ export function getInitialRouteForRole(rol: Rol): string {
     // Bandeja de emergencias (E7-T1)
     reaccion: '/emergencias',
 
-    // Administrador ve el panel del Jefe Operativo (por ahora)
-    administrador: '/jefe-operativo/panel',
+    // Administrador: el dashboard de monitoreo, como el monitoreo (DEC-156 #4)
+    administrador: '/monitoreo/dashboard',
 
-    // Cliente (no debería llegar aquí; diferente frontend)
-    cliente: '/dashboard',
+    // Bandeja de solicitudes (decisión del Lead 11)
+    cotizacion: '/solicitudes',
+
+    // Cliente: no entra al panel (DEC-054, DEC-141 #2). `lib/api/sesion.ts` rechaza su sesión al
+    // iniciar o refrescar y el TokenStore no persiste la sesión; si aun así llegara, va al login.
+    cliente: '/login',
   };
 
   return routeMap[rol];

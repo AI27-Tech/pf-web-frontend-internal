@@ -8,7 +8,10 @@ import fc from 'fast-check';
 
 import { esDescargable } from '@/features/viajes/evidencia/adjuntoDescargable';
 import { calcularSha256 } from '@/features/viajes/evidencia/calcularSha256';
-import { hayEscaneoPendiente } from '@/features/viajes/evidencia/sondeoEscaneo';
+import {
+  decidirSondeoEscaneo,
+  hayEscaneoPendiente,
+} from '@/features/viajes/evidencia/sondeoEscaneo';
 import { urlVigente } from '@/features/viajes/evidencia/vigenciaUrl';
 import type { EstadoEscaneo } from '@/lib/contracts/adjuntos';
 
@@ -91,5 +94,77 @@ describe('hayEscaneoPendiente (Property 8: sondeo acotado)', () => {
     expect(
       hayEscaneoPendiente([{ estado_escaneo: 'limpio' }, { estado_escaneo: 'infectado' }]),
     ).toBe(false);
+  });
+});
+
+describe('decidirSondeoEscaneo (H-4: sondeo acotado con pendiente permanente)', () => {
+  const pend = (id: string) => ({ id, estado_escaneo: 'pendiente' as const });
+  const INTERVALO = 5_000;
+  const LIMITE = 120_000;
+
+  it('sin pendientes no sondea y suelta el seguimiento', () => {
+    expect(
+      decidirSondeoEscaneo([{ id: 'A', estado_escaneo: 'limpio' }], 1_000, null, INTERVALO, LIMITE),
+    ).toEqual({ intervalo: false, seguimiento: null });
+  });
+
+  it('sondea un mismo conjunto de pendientes hasta el límite y luego se detiene', () => {
+    let decision = decidirSondeoEscaneo([pend('A')], 0, null, INTERVALO, LIMITE);
+    expect(decision.intervalo).toBe(INTERVALO);
+    decision = decidirSondeoEscaneo(
+      [pend('A')],
+      LIMITE - 1,
+      decision.seguimiento,
+      INTERVALO,
+      LIMITE,
+    );
+    expect(decision.intervalo).toBe(INTERVALO);
+    decision = decidirSondeoEscaneo([pend('A')], LIMITE, decision.seguimiento, INTERVALO, LIMITE);
+    expect(decision.intervalo).toBe(false);
+  });
+
+  it('un pendiente nuevo (p. ej. otra subida) reinicia la ventana', () => {
+    const agotado = decidirSondeoEscaneo(
+      [pend('A')],
+      LIMITE,
+      { firma: 'A', desde: 0 },
+      INTERVALO,
+      LIMITE,
+    );
+    expect(agotado.intervalo).toBe(false);
+    const nuevo = decidirSondeoEscaneo(
+      [pend('A'), pend('B')],
+      LIMITE + 10,
+      agotado.seguimiento,
+      INTERVALO,
+      LIMITE,
+    );
+    expect(nuevo.intervalo).toBe(INTERVALO);
+    expect(nuevo.seguimiento).toEqual({ firma: 'A|B', desde: LIMITE + 10 });
+  });
+
+  it('nunca sondea más allá del límite para un conjunto fijo (propiedad)', () => {
+    fc.assert(
+      fc.property(fc.array(fc.nat({ max: 10_000 }), { minLength: 1, maxLength: 60 }), (pasos) => {
+        let seguimiento = null as ReturnType<typeof decidirSondeoEscaneo>['seguimiento'];
+        let leidoEn = 0;
+        let primera: number | null = null;
+        for (const paso of pasos) {
+          leidoEn += paso;
+          primera ??= leidoEn;
+          const decision = decidirSondeoEscaneo(
+            [pend('A')],
+            leidoEn,
+            seguimiento,
+            INTERVALO,
+            LIMITE,
+          );
+          seguimiento = decision.seguimiento;
+          if (leidoEn - primera >= LIMITE) expect(decision.intervalo).toBe(false);
+          else expect(decision.intervalo).toBe(INTERVALO);
+        }
+      }),
+      { numRuns: 100 },
+    );
   });
 });

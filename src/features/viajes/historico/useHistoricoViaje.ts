@@ -3,8 +3,12 @@ import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
-import { esProhibido, esSesionInvalida } from '@/lib/api/errors';
+import { esNoEncontrado, esProhibido, esSesionInvalida } from '@/lib/api/errors';
 import {
+  ErrorCondicionYaAbierta,
+  ErrorEstadiaNoDisponible,
+  ErrorEstadiaYaCerrada,
+  ErrorIncidenciaNoDisponible,
   abrirIncidencia,
   abrirEstadia,
   cerrarEstadia,
@@ -61,6 +65,8 @@ export interface HistoricoViajeHook {
   readonly esNoAutorizado: boolean;
   /** 403 en una lectura del histórico: sin permiso; la sesión sigue. */
   readonly esProhibido: boolean;
+  /** 404 en una lectura: el viaje no existe o queda fuera del alcance (T2). */
+  readonly esNoEncontrado: boolean;
 }
 
 function toQueryState<T>(query: ReturnType<typeof useQuery<T, Error>>): HistoricoQueryState<T> {
@@ -74,6 +80,28 @@ function toQueryState<T>(query: ReturnType<typeof useQuery<T, Error>>): Historic
   };
 }
 
+/**
+ * Lee todas las páginas de una lista paginada por cursor, en el orden del servidor.
+ * Sin seguir el cursor, las entradas nuevas (al final del listado) nunca se verían.
+ */
+async function leerTodasLasPaginas<T>(
+  leerPagina: (
+    cursor: string | undefined,
+  ) => Promise<{ items: T[]; cursor_siguiente: string | null }>,
+): Promise<{ items: T[]; cursor_siguiente: null }> {
+  const items: T[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const pagina = await leerPagina(cursor);
+    items.push(...pagina.items);
+    const siguiente = pagina.cursor_siguiente ?? undefined;
+    // Un cursor que no avanza significaría un bucle: se corta en vez de pedirlo otra vez.
+    if (siguiente === undefined || siguiente === cursor) break;
+    cursor = siguiente;
+  }
+  return { items, cursor_siguiente: null };
+}
+
 export function useHistoricoViaje(id: string): HistoricoViajeHook {
   const { sesion } = useSession();
   const accessToken = sesion?.accessToken ?? '';
@@ -81,17 +109,17 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
 
   const bitacoraQuery = useQuery({
     queryKey: bitacoraKey(id),
-    queryFn: () => listarBitacora(id, accessToken),
+    queryFn: () => leerTodasLasPaginas((cursor) => listarBitacora(id, accessToken, cursor)),
     retry: false,
   });
   const incidenciasQuery = useQuery({
     queryKey: incidenciasKey(id),
-    queryFn: () => listarIncidencias(id, accessToken),
+    queryFn: () => leerTodasLasPaginas((cursor) => listarIncidencias(id, accessToken, cursor)),
     retry: false,
   });
   const estadiasQuery = useQuery({
     queryKey: estadiasKey(id),
-    queryFn: () => listarEstadias(id, accessToken),
+    queryFn: () => leerTodasLasPaginas((cursor) => listarEstadias(id, accessToken, cursor)),
     retry: false,
   });
 
@@ -100,9 +128,16 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
       registrarEntradaBitacora(id, entrada, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: bitacoraKey(id) }),
   });
+  // Un 409 (otra incidencia abierta) o un 404 (estadía ya cerrada, incidencia ya resuelta)
+  // dicen que la lista en pantalla quedó vieja: se relee para mostrar el estado real.
   const incidenciaMutation = useMutation({
     mutationFn: (entrada: IncidenciaEntrada) => abrirIncidencia(id, entrada, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) }),
+    onError: (error) => {
+      if (error instanceof ErrorCondicionYaAbierta) {
+        void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
+      }
+    },
   });
   const resolverMutation = useMutation({
     mutationFn: ({
@@ -113,6 +148,11 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
       entrada: ResolucionIncidenciaEntrada;
     }) => resolverIncidencia(id, incidenciaId, entrada, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) }),
+    onError: (error) => {
+      if (error instanceof ErrorIncidenciaNoDisponible) {
+        void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
+      }
+    },
   });
   const estadiaMutation = useMutation({
     mutationFn: (entrada: EstadiaEntrada) => abrirEstadia(id, entrada, accessToken),
@@ -121,6 +161,11 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
   const cierreMutation = useMutation({
     mutationFn: (estadiaId: string) => cerrarEstadia(id, estadiaId, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: estadiasKey(id) }),
+    onError: (error) => {
+      if (error instanceof ErrorEstadiaYaCerrada || error instanceof ErrorEstadiaNoDisponible) {
+        void queryClient.invalidateQueries({ queryKey: estadiasKey(id) });
+      }
+    },
   });
 
   const registrarNota = useCallback(
@@ -184,5 +229,8 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
     errorMutacion,
     esNoAutorizado,
     esProhibido: esProhibidoHistorico,
+    esNoEncontrado: [bitacoraQuery.error, incidenciasQuery.error, estadiasQuery.error].some(
+      esNoEncontrado,
+    ),
   };
 }

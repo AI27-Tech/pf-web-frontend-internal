@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
@@ -11,7 +13,13 @@ import type { Adjunto } from '@/lib/contracts/adjuntos';
 
 import { esDescargable } from './adjuntoDescargable';
 import { calcularSha256 } from './calcularSha256';
-import { hayEscaneoPendiente, INTERVALO_SONDEO_ESCANEO_MS } from './sondeoEscaneo';
+import {
+  decidirSondeoEscaneo,
+  INTERVALO_SONDEO_ESCANEO_MS,
+  LIMITE_SONDEO_ESCANEO_MS,
+  type SeguimientoSondeo,
+} from './sondeoEscaneo';
+import { ErrorUrlDescargaInsegura, esUrlDescargaSegura } from './urlDescarga';
 import { urlVigente } from './vigenciaUrl';
 
 export interface EvidenciaViajeHook {
@@ -53,12 +61,26 @@ export function useEvidenciaViaje(id: string): EvidenciaViajeHook {
   const accessToken = sesion?.accessToken ?? '';
   const queryClient = useQueryClient();
 
+  // Conjunto de pendientes en sondeo y desde qué lectura; acota el sondeo (sondeoEscaneo.ts).
+  const seguimientoRef = useRef<SeguimientoSondeo | null>(null);
+
   const lista = useQuery({
     queryKey: evidenciaKey(id),
     queryFn: () => listarAdjuntos(id, accessToken),
     retry: false,
-    refetchInterval: (query) =>
-      hayEscaneoPendiente(query.state.data?.items ?? []) ? INTERVALO_SONDEO_ESCANEO_MS : false,
+    refetchInterval: (query) => {
+      const decision = decidirSondeoEscaneo(
+        query.state.data?.items ?? [],
+        query.state.dataUpdatedAt,
+        seguimientoRef.current,
+        INTERVALO_SONDEO_ESCANEO_MS,
+        LIMITE_SONDEO_ESCANEO_MS,
+      );
+      seguimientoRef.current = decision.seguimiento;
+      return decision.intervalo;
+    },
+    // Con la pestaña oculta no se sondea; al volver a verla, el intervalo sigue.
+    refetchIntervalInBackground: false,
   });
 
   const subida = useMutation({
@@ -92,6 +114,8 @@ export function useEvidenciaViaje(id: string): EvidenciaViajeHook {
       if (!urlVigente(autorizacion.expira_en, Date.now())) {
         throw new Error('La URL de descarga ya expiró. Vuelve a intentarlo.');
       }
+      // Solo `https:`: la URL viene del exterior y un `javascript:` se ejecutaría al abrirla.
+      if (!esUrlDescargaSegura(autorizacion.url_descarga)) throw new ErrorUrlDescargaInsegura();
       abrirUrl(autorizacion.url_descarga);
     },
     retry: false,

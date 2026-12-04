@@ -1,5 +1,11 @@
 import type { EmergenciaReaccion, EstadoEmergencia } from '@/lib/contracts/emergencias';
 
+/** Origen de la activación del caso. */
+export const ETIQUETA_ORIGEN_EMERGENCIA: Record<EmergenciaReaccion['origen'], string> = {
+  cliente: 'Cliente',
+  operacion: 'Operación',
+};
+
 export const ETIQUETA_ESTADO_EMERGENCIA: Record<EstadoEmergencia, string> = {
   abierta: 'Abierta',
   en_atencion: 'En atención',

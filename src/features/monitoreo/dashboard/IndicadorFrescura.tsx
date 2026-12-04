@@ -1,6 +1,7 @@
-import { Badge } from '@ai27-tech/ui';
+import { Badge, Inline } from '@ai27-tech/ui';
 
 import { estadoFrescura, type ProyeccionFrescura } from './estadoFrescura';
+import { formatearFechaHora } from '@/lib/fechas';
 
 export interface IndicadorFrescuraProps {
   readonly proyeccion: ProyeccionFrescura;
@@ -14,15 +15,15 @@ export interface IndicadorFrescuraProps {
 export function IndicadorFrescura({ proyeccion }: IndicadorFrescuraProps) {
   const estado = estadoFrescura(proyeccion);
   const momento = proyeccion.proyeccion_al
-    ? `Proyección al ${new Date(proyeccion.proyeccion_al).toLocaleString('es-MX')}`
+    ? `Proyección al ${formatearFechaHora(proyeccion.proyeccion_al)}`
     : null;
 
   if (estado === 'atrasada') {
     return (
-      <div style={{ display: 'flex', gap: 'var(--ui-space-2)', alignItems: 'center' }}>
+      <Inline gap={2} align="center" wrap={false}>
         <Badge variant="alert">Datos atrasados</Badge>
         {momento && <span className="ui-text-body-xs">{momento}</span>}
-      </div>
+      </Inline>
     );
   }
 
@@ -36,10 +37,10 @@ export function IndicadorFrescura({ proyeccion }: IndicadorFrescuraProps) {
 
   if (estado === 'no_informada') {
     return (
-      <div style={{ display: 'flex', gap: 'var(--ui-space-2)', alignItems: 'center' }}>
+      <Inline gap={2} align="center" wrap={false}>
         <Badge variant="neutral">Frescura no informada</Badge>
         {momento && <span className="ui-text-body-xs">{momento}</span>}
-      </div>
+      </Inline>
     );
   }
 

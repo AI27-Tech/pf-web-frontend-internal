@@ -2,10 +2,13 @@
  * Propiedades de las afordancias de la bandeja (E8-T15, tarea 12).
  *
  * Propiedad 1 del diseño (habilitación del compositor) y Propiedad 8 (sin gestos
- * de mando sobre una conversación ajena, para ningún rol). `capacidades` solo
- * recibe la conversación y el sujeto de la sesión: el rol no entra en la decisión
- * (DEC-107, DEC-118), así que un Supervisor, Coordinador o Administrador recibe
- * exactamente lo que recibe un Ejecutivo.
+ * de mando sobre una conversación ajena, para ningún rol). Por omisión `capacidades`
+ * solo recibe la conversación y el sujeto de la sesión: el rol no entra en la decisión
+ * (DEC-107, DEC-118). La única excepción, opcional, es la intervención del
+ * administrador en la conversación de la solicitud (DEC-148 #20), que llega como
+ * `rolInterviene` desde la matriz de permisos.
+ *
+ * Las conversaciones de estas propiedades no traen `escritura_hasta`: sin límite.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
@@ -72,9 +75,29 @@ describe('afordancias — Property tests', () => {
           puedeResponder: false,
           puedeDevolverAlPool: false,
           puedeMarcarAtendida: false,
+          puedeTransferir: false,
           razonCompositor: 'solo_lectura',
         });
       }),
+    );
+  });
+
+  it('Property 1 (C-1): una ventana de escritura vencida prevalece igual que solo lectura', () => {
+    const ahora = Date.parse('2026-11-25T12:00:00Z');
+    fc.assert(
+      fc.property(
+        arbEscenario,
+        fc.integer({ min: 0, max: 10_000_000 }),
+        ({ conversacion, sujetoId }, atras) => {
+          const vencida = {
+            ...conversacion,
+            escritura_hasta: new Date(ahora - atras).toISOString(),
+          };
+          const c = capacidades(vencida, sujetoId, { ahora, rolInterviene: true });
+          expect(c.puedeResponder || c.puedeReclamar || c.puedeTransferir).toBe(false);
+          expect(c.razonCompositor).toBe('solo_lectura');
+        },
+      ),
     );
   });
 

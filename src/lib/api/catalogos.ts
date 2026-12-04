@@ -1,7 +1,8 @@
 /*
  * Wrapper de vehículos y custodios (adelanto de E8-T16, DEC-142 #6, tracer.39).
  *
- * Leen `jefe_operativo` y `administrador`; escribe solo `administrador`. La guarda
+ * Leen `jefe_operativo`, `coordinador` y `administrador`; escriben `coordinador` y
+ * `administrador` (DEC-152 #3). La guarda
  * de rol la aplica el `bff`: aquí no se decide nada, solo se reenvía y se propaga
  * el `ApiError`.
  */
