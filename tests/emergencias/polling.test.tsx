@@ -3,7 +3,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import type { ReactNode } from 'react';
 import { BandejaEmergencias } from '@/features/emergencias/BandejaEmergencias';
+import { EmergenciaShell } from '@/features/emergencias/EmergenciaShell';
+import { ResumenEmergencia } from '@/features/emergencias/ResumenEmergencia';
 import { crearPollingEmergencias } from '@/features/emergencias/actualizacion';
 import { API_PREFIX } from '@/lib/constants';
 
@@ -18,9 +21,34 @@ vi.mock('@/context/SessionContext', () => ({
     usuario: { id: 'sujeto-reaccion', rol: 'reaccion' },
   }),
 }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
+  Link: ({
+    children,
+    to,
+    params,
+    ...resto
+  }: {
+    children?: ReactNode;
+    to?: string;
+    params?: unknown;
+  }) => (
+    <a href={to} data-params={JSON.stringify(params)} {...resto}>
+      {children}
+    </a>
+  ),
+}));
 
 const path = (segmento: string) => `${API_PREFIX}${segmento}`;
+
+/** Monta el cascarón del caso con su sección «Detalle», como la ruta /emergencias/$id. */
+function DetalleEmergencia() {
+  return (
+    <EmergenciaShell id="em-1" seccion="detalle">
+      <ResumenEmergencia />
+    </EmergenciaShell>
+  );
+}
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -50,9 +78,9 @@ describe('polling de la bandeja (P6)', () => {
       }),
     );
     render(<BandejaEmergencias />);
-    expect(await screen.findByRole('button', { name: /Abierta/ })).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Abierta/ })).toBeInTheDocument();
     expect(await screen.findByText('La vista puede estar desactualizada.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Abierta/ })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Abierta/ })).toBeInTheDocument();
     expect(llamadas).toBeGreaterThan(1);
   });
 });
@@ -120,7 +148,7 @@ describe('anuncio de cambios del caso abierto (10.8)', () => {
         });
       }),
     );
-    render(<BandejaEmergencias casoAbierto="em-1" />);
+    render(<DetalleEmergencia />);
     expect(
       await screen.findByText(
         'Estado: En atención. Otra persona tiene el caso.',
@@ -164,7 +192,7 @@ describe('acciones operativas con el polling caído (10.5)', () => {
         return HttpResponse.json({ id: 'rc-1', version: 2 }, { status: 201 });
       }),
     );
-    render(<BandejaEmergencias casoAbierto="em-1" />);
+    render(<DetalleEmergencia />);
     await screen.findByRole('button', { name: 'Reclamar' });
     await waitFor(() =>
       expect(screen.getAllByText('La vista puede estar desactualizada.').length).toBeGreaterThan(0),

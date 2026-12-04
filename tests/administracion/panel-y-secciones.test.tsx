@@ -240,7 +240,7 @@ describe('E8-T19 · 13.1 AlcanceEditor', () => {
 });
 
 describe('E8-T19 · 14.1 SeccionOrganizaciones', () => {
-  it('lista las organizaciones; editar una activa ofrece desactivar y una desactivada no', async () => {
+  it('lista las organizaciones; editar una activa ofrece desactivar', async () => {
     const user = userEvent.setup();
     render(
       <Montaje puerto={puertoHttp}>
@@ -256,14 +256,18 @@ describe('E8-T19 · 14.1 SeccionOrganizaciones', () => {
     expect(
       within(activa).getByRole('button', { name: TEXTOS.desactivarOrganizacionTitulo }),
     ).toBeTruthy();
-    await user.click(within(activa).getByRole('button', { name: TEXTOS.cancelar }));
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Editar Carga Vieja' }));
-    const inactiva = await screen.findByRole('dialog');
-    expect(
-      within(inactiva).queryByRole('button', { name: TEXTOS.desactivarOrganizacionTitulo }),
-    ).toBeNull();
-    expect(within(inactiva).queryByRole('button', { name: /reactivar/i })).toBeNull();
+  it('una organización desactivada no ofrece editar ni reactivar (DEC-139 #4)', async () => {
+    render(
+      <Montaje puerto={puertoHttp}>
+        {(envio) => <OrganizacionesConAlta envio={envio} onAviso={() => {}} />}
+      </Montaje>,
+    );
+    const fila = (await screen.findByText('Carga Vieja')).closest('tr') as HTMLElement;
+    expect(within(fila).getByText(TEXTOS.inactivo)).toBeTruthy();
+    expect(within(fila).queryByRole('button', { name: /Editar/ })).toBeNull();
+    expect(within(fila).queryByRole('button', { name: /reactivar/i })).toBeNull();
   });
   it('editar es un enlace con el nombre de la organización', async () => {
     render(

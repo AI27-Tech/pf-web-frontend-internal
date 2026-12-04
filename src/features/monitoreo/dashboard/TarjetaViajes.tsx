@@ -14,6 +14,7 @@ import { ClipboardList } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { FilaViaje } from '@/lib/contracts/reportes';
+import { formatearFechaHora } from '@/lib/fechas';
 
 import { badgeDeEstado } from './estadoBadge';
 import { TAMANOS_PAGINA, paginar } from './paginar';
@@ -24,17 +25,15 @@ export interface TarjetaViajesProps {
   /** Página ya ajustada al rango válido (base 1). */
   readonly pagina: number;
   readonly tamano: number;
+  /** Nombre de cada cliente por id; si falta, se muestra el id. */
+  readonly nombresCliente?: Readonly<Record<string, string>>;
   readonly onPaginaChange: (pagina: number) => void;
   readonly onTamanoChange: (tamano: number) => void;
   /** Enlace «Ver todos los viajes». */
   readonly enlaceVerTodos?: ReactNode;
 }
 
-function formatearFechaHora(valor: string | null | undefined): string {
-  return valor ? new Date(valor).toLocaleString('es-MX') : '—';
-}
-
-function columnasViajes(): Column<FilaViaje>[] {
+function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Column<FilaViaje>[] {
   return [
     {
       key: 'viaje',
@@ -59,16 +58,18 @@ function columnasViajes(): Column<FilaViaje>[] {
       },
     },
     {
+      key: 'cliente',
+      header: 'Cliente',
+      cell: (fila) => (
+        <span className="ui-text-body-sm">
+          {fila.cliente_id ? (nombresCliente[fila.cliente_id] ?? fila.cliente_id) : '—'}
+        </span>
+      ),
+    },
+    {
       key: 'creado',
       header: 'Creado',
       cell: (fila) => <span className="ui-text-body-sm">{formatearFechaHora(fila.creado_en)}</span>,
-    },
-    {
-      key: 'cerrado',
-      header: 'Cerrado',
-      cell: (fila) => (
-        <span className="ui-text-body-sm">{formatearFechaHora(fila.cerrado_en)}</span>
-      ),
     },
   ];
 }
@@ -76,6 +77,7 @@ function columnasViajes(): Column<FilaViaje>[] {
 /** Tarjeta de la tabla de viajes con encabezado, paginación en cliente y enlace a la bandeja. */
 export function TarjetaViajes({
   filas,
+  nombresCliente = {},
   pagina,
   tamano,
   onPaginaChange,
@@ -99,7 +101,7 @@ export function TarjetaViajes({
             aria-label="Viajes del reporte"
             data={visibles}
             rowKey={(fila) => fila.viaje_id}
-            columns={columnasViajes()}
+            columns={columnasViajes(nombresCliente)}
             hoverable
             stickyHeader
             loading={filas === null}

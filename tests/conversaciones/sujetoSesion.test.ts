@@ -15,6 +15,7 @@ import { setupServer } from 'msw/node';
 
 import { iniciarSesion } from '@/lib/api/sesion';
 import { sujetoConversacionesMock } from '@/mocks/data';
+import { CODIGO_SEGUNDO_FACTOR_DEMO } from '@/mocks/autorizacion';
 import { handlers } from '@/mocks/handlers';
 
 const server = setupServer(...handlers);
@@ -25,7 +26,11 @@ afterAll(() => server.close());
 
 describe('sujeto de conversaciones tras iniciar sesión', () => {
   it('al iniciar sesión como monitorista, el sujeto del mock es usr-demo-monitorista', async () => {
-    await iniciarSesion({ usuario: 'monitorista@demo.ai27', contrasena: 'demo1234' });
+    await iniciarSesion({
+      usuario: 'monitorista@demo.ai27',
+      contrasena: 'demo1234',
+      segundo_factor: CODIGO_SEGUNDO_FACTOR_DEMO,
+    });
 
     expect(sujetoConversacionesMock()).toBe('usr-demo-monitorista');
   });
@@ -33,10 +38,18 @@ describe('sujeto de conversaciones tras iniciar sesión', () => {
   it('al iniciar sesión como operador, el sujeto del mock es usr-demo-operador', async () => {
     // Primero se inicia sesión con otra cuenta para que la prueba no pase
     // por el valor por defecto del estado.
-    await iniciarSesion({ usuario: 'monitorista@demo.ai27', contrasena: 'demo1234' });
+    await iniciarSesion({
+      usuario: 'monitorista@demo.ai27',
+      contrasena: 'demo1234',
+      segundo_factor: CODIGO_SEGUNDO_FACTOR_DEMO,
+    });
     expect(sujetoConversacionesMock()).toBe('usr-demo-monitorista');
 
-    await iniciarSesion({ usuario: 'operador@demo.ai27', contrasena: 'demo1234' });
+    await iniciarSesion({
+      usuario: 'operador@demo.ai27',
+      contrasena: 'demo1234',
+      segundo_factor: CODIGO_SEGUNDO_FACTOR_DEMO,
+    });
 
     expect(sujetoConversacionesMock()).toBe('usr-demo-operador');
   });

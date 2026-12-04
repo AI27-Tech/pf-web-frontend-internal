@@ -5,6 +5,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/context/SessionContext';
 import { esNoEncontrado, esProhibido, esSesionInvalida } from '@/lib/api/errors';
 import {
+  ErrorCondicionYaAbierta,
+  ErrorEstadiaNoDisponible,
+  ErrorEstadiaYaCerrada,
+  ErrorIncidenciaNoDisponible,
   abrirIncidencia,
   abrirEstadia,
   cerrarEstadia,
@@ -124,9 +128,16 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
       registrarEntradaBitacora(id, entrada, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: bitacoraKey(id) }),
   });
+  // Un 409 (otra incidencia abierta) o un 404 (estadía ya cerrada, incidencia ya resuelta)
+  // dicen que la lista en pantalla quedó vieja: se relee para mostrar el estado real.
   const incidenciaMutation = useMutation({
     mutationFn: (entrada: IncidenciaEntrada) => abrirIncidencia(id, entrada, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) }),
+    onError: (error) => {
+      if (error instanceof ErrorCondicionYaAbierta) {
+        void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
+      }
+    },
   });
   const resolverMutation = useMutation({
     mutationFn: ({
@@ -137,6 +148,11 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
       entrada: ResolucionIncidenciaEntrada;
     }) => resolverIncidencia(id, incidenciaId, entrada, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) }),
+    onError: (error) => {
+      if (error instanceof ErrorIncidenciaNoDisponible) {
+        void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
+      }
+    },
   });
   const estadiaMutation = useMutation({
     mutationFn: (entrada: EstadiaEntrada) => abrirEstadia(id, entrada, accessToken),
@@ -145,6 +161,11 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
   const cierreMutation = useMutation({
     mutationFn: (estadiaId: string) => cerrarEstadia(id, estadiaId, accessToken),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: estadiasKey(id) }),
+    onError: (error) => {
+      if (error instanceof ErrorEstadiaYaCerrada || error instanceof ErrorEstadiaNoDisponible) {
+        void queryClient.invalidateQueries({ queryKey: estadiasKey(id) });
+      }
+    },
   });
 
   const registrarNota = useCallback(

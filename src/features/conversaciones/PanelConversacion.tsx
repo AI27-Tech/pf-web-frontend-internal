@@ -40,6 +40,16 @@ interface PanelConversacionProps {
    * un usuario de `cotizacion`. En viaje y emergencias no se ofrece (DT-28).
    */
   onTransferir?: (destinoId: string, motivo: string) => Promise<Error | null>;
+  /**
+   * El rol puede reclamar en este origen. En la solicitud solo `cotizacion` reclama; el
+   * `administrador` recibe 403 (`solicitud.conversacion.reclamar`). Por omisión sí.
+   */
+  rolReclama?: boolean;
+  /**
+   * El rol interviene sin reclamo propio (el `administrador` en la solicitud, DEC-148 #20):
+   * responde y transfiere el reclamo vigente. Por omisión no.
+   */
+  rolInterviene?: boolean;
 }
 
 /**
@@ -68,10 +78,12 @@ export function PanelConversacion({
   onDevolver,
   onAtendida,
   onTransferir,
+  rolReclama = true,
+  rolInterviene = false,
 }: PanelConversacionProps) {
   const [confirmarDevolucion, setConfirmarDevolucion] = useState(false);
   const [transferir, setTransferir] = useState(false);
-  const estado = capacidades(conversacion, sujetoId);
+  const estado = capacidades(conversacion, sujetoId, { rolReclama, rolInterviene });
   // El estado de la conversación y del reclamo decide qué es posible; el rol, qué se ofrece (M10).
   const c = soloLectura
     ? {
@@ -80,12 +92,12 @@ export function PanelConversacion({
         puedeResponder: false,
         puedeDevolverAlPool: false,
         puedeMarcarAtendida: false,
+        puedeTransferir: false,
       }
     : { ...estado, puedeMarcarAtendida: estado.puedeMarcarAtendida && puedeAtender };
-  const reclamante = conversacion.reclamo_activo?.responsable_id === sujetoId;
-  // Solo el responsable transfiere, y solo una conversación de solicitud.
+  // Transfiere el responsable, o el administrador que interviene, y solo en la solicitud.
   const puedeTransferir =
-    Boolean(onTransferir) && conversacion.tipo === 'solicitud' && c.puedeDevolverAlPool;
+    Boolean(onTransferir) && conversacion.tipo === 'solicitud' && c.puedeTransferir;
   const devolver = () => {
     if (borrador.trim()) setConfirmarDevolucion(true);
     else onDevolver();
@@ -133,7 +145,7 @@ export function PanelConversacion({
           borrador={borrador}
           setBorrador={setBorrador}
           onEnviar={onEnviar}
-          deshabilitado={!reclamante || !c.puedeResponder || enviando}
+          deshabilitado={!c.puedeResponder || enviando}
           placeholder={c.razonCompositor ? 'No puedes responder todavía' : 'Escribe una respuesta'}
         />
       )}
@@ -146,6 +158,7 @@ export function PanelConversacion({
         <DialogoTransferir
           abierto
           sujetoId={sujetoId}
+          interviene={rolInterviene && conversacion.reclamo_activo?.responsable_id !== sujetoId}
           enviando={accionEnCurso === 'transferir'}
           onCerrar={() => setTransferir(false)}
           onTransferir={onTransferir}

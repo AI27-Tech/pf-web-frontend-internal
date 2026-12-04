@@ -6,6 +6,7 @@ import { Rol } from '@ai27-tech/contracts/roles';
 import { useAdministracionPort } from '@/context/AdministracionContext';
 import { useSession } from '@/context/SessionContext';
 import type { UsuarioResumen } from '@/lib/contracts/administracion';
+import { puede } from '@/lib/permisos';
 
 import { controlesDeAlcance, type TipoAlcance } from './afordancias';
 import {
@@ -69,13 +70,14 @@ function textoDeFalloAlcance(tipo: TipoAlcance, fallo: unknown): string {
 
 /**
  * Alcance de monitoreo (R6, M12). Un Monitorista recibe clientes ("mis clientes", DEC-149 #18);
- * un Supervisor, Monitoristas y un Coordinador, Supervisores. Solo el administrador edita
- * (DEC-140 #1). Un cliente asignado que ya no está activo se muestra con su nombre, marcado
+ * un Supervisor, Monitoristas y un Coordinador, Supervisores. "Mis clientes" lo editan el
+ * administrador y el Jefe Operativo (DEC-149 #18, `alcance.clientes.fijar`); los subordinados,
+ * solo el administrador (`alcance.subordinados.fijar`). Un cliente asignado que ya no está activo se muestra con su nombre, marcado
  * "Desactivado", y no se reenvía. El alcance efectivo se muestra tal cual lo devuelve el `bff`.
  */
 export function AlcanceEditor({ usuario, envio, onAviso }: AlcanceEditorProps) {
   const port = useAdministracionPort();
-  const { sesion } = useSession();
+  const { sesion, usuario: usuarioSesion } = useSession();
   const invalidar = useInvalidarAdministracion();
   const queryClient = useQueryClient();
   const tipo = controlesDeAlcance(usuario.rol);
@@ -126,7 +128,13 @@ export function AlcanceEditor({ usuario, envio, onAviso }: AlcanceEditorProps) {
   const clave = claveEnvio('fijarAlcance', usuario.id);
   const pendiente = envio.enCurso(clave);
   const hayQueGuardar = opciones.length > 0 || desactivados.length > 0;
+  // Afordancia por rol de la política; la autoridad es el 403 del `bff`.
+  const puedeFijar = puede(
+    usuarioSesion?.rol,
+    tipo === 'clientes' ? 'alcance.clientes.fijar' : 'alcance.subordinados.fijar',
+  );
   const puedeGuardar =
+    puedeFijar &&
     hayQueGuardar &&
     !alcance.isError &&
     !(tipo === 'clientes' && !clientes.isSuccess) &&

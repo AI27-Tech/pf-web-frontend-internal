@@ -23,6 +23,8 @@ import { useDestinosTransferencia } from './useDestinosTransferencia';
 interface DialogoTransferirProps {
   readonly abierto: boolean;
   readonly sujetoId: string;
+  /** Transfiere quien interviene sin ser el responsable (el administrador en la solicitud). */
+  readonly interviene?: boolean;
   readonly enviando: boolean;
   readonly onCerrar: () => void;
   /** Devuelve el error de la transferencia, o `null` si salió bien (el panel ya se recargó). */
@@ -32,6 +34,7 @@ interface DialogoTransferirProps {
 export function DialogoTransferir({
   abierto,
   sujetoId,
+  interviene = false,
   enviando,
   onCerrar,
   onTransferir,
@@ -79,17 +82,23 @@ export function DialogoTransferir({
     >
       <Stack gap={3}>
         <p>
-          Tu reclamo se cierra y se abre el de la persona que elijas, en una sola operación. La
-          historia de la conversación se conserva.
+          {interviene
+            ? 'El reclamo vigente se cierra y se abre el de la persona que elijas, en una sola operación. La intervención queda registrada. La historia de la conversación se conserva.'
+            : 'Tu reclamo se cierra y se abre el de la persona que elijas, en una sola operación. La historia de la conversación se conserva.'}
         </p>
         {destinos.isPending ? (
           <div role="status" aria-label="Cargando usuarios de Cotización">
             <SkeletonText lines={2} />
           </div>
         ) : sinPermisoParaListar ? (
+          // BRECHA-CONTRATO (Q-D): `listarSujetos?rol=cotizacion` responde 403 a `cotizacion` (bff
+          // promovido, `internal/agregacion/administracion.go`: solo `administrador`, y
+          // `jefe_operativo` con `rol=monitorista`). Sin otra fuente de destinos no hay selector; el
+          // 403 es la respuesta, no un fallo pasajero, así que no se ofrece reintento. El
+          // administrador sí transfiere desde la conversación (interviene, DEC-148 #20).
           <Alert variant="info">
-            Tu rol no puede consultar la lista de usuarios de Cotización, así que no se puede elegir
-            a quién transferir. Pídele la transferencia al Administrador.
+            No hay destinos disponibles: tu rol no puede consultar a los demás usuarios de
+            Cotización. Pídele la transferencia al Administrador.
           </Alert>
         ) : destinos.isError ? (
           <Alert variant="danger">No se pudo cargar la lista de usuarios de Cotización.</Alert>

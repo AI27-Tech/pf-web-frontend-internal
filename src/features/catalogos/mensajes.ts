@@ -14,8 +14,9 @@ const PLURAL: Record<RecursoCatalogo, string> = { vehiculo: 'vehículos', custod
 export function mensajeErrorCatalogo(error: unknown, recurso: RecursoCatalogo): string {
   const nombre = NOMBRE[recurso];
   if (!(error instanceof ApiError)) return `No se pudo guardar el ${nombre}.`;
-  // 400 se revisa por status: `kindFromStatus` no tiene una clase propia para él.
-  if (error.status === 400)
+  // 400, 422 u otro 4xx sin clase propia llegan como `invalido` (`kindFromStatus`). El status se
+  // conserva por si el error no salió de `client.ts`.
+  if (error.kind === 'invalido' || error.status === 400)
     return `El servicio rechazó los datos del ${nombre}. Revisa la captura.`;
   switch (error.kind) {
     case 'prohibido':

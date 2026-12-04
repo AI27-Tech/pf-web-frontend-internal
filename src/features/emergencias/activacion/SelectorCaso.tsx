@@ -1,5 +1,6 @@
 import { Badge, EmptyState, Grid } from '@ai27-tech/ui';
 import type { EmergenciaViaje, EstadoEmergencia } from '@/lib/contracts/emergencias';
+import { formatearFechaHora } from '@/lib/fechas';
 
 const ETIQUETA_ESTADO: Record<EstadoEmergencia, string> = {
   abierta: 'Abierta',
@@ -39,7 +40,7 @@ export function SelectorCaso({
           }}
         >
           <Badge variant="neutral">{ETIQUETA_ESTADO[caso.estado]}</Badge>{' '}
-          <small>Activada {new Date(caso.activada_en).toLocaleString()}</small>
+          <small>Activada {formatearFechaHora(caso.activada_en)}</small>
         </button>
       ))}
     </Grid>

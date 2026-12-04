@@ -18,15 +18,17 @@ import {
   Stack,
   Textarea,
 } from '@ai27-tech/ui';
+import { useSession } from '@/context/SessionContext';
 import type { Solicitud } from '@/lib/contracts/solicitudes';
 import type { AccionSolicitud } from './afordancias';
 import {
-  aValorDateTime,
-  deValorDateTime,
-  esFechaPasada,
+  aFechaPanel,
+  aHoraDeParedPanel,
+  desdeHoraDeParedPanel,
   formatearFecha,
   formatearFechaHora,
-} from './estados';
+} from '@/lib/fechas';
+import { esFechaPasada } from './estados';
 import { mensajeErrorSolicitud } from './mensajes';
 import { useAccionesSolicitud } from './useSolicitudes';
 
@@ -98,6 +100,7 @@ function useEnvio(
   { onCerrar, onHecho }: DialogoBaseProps,
   textoExito: string,
 ) {
+  const rol = useSession().usuario?.rol;
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const enviar = async (peticion: () => Promise<Solicitud>) => {
@@ -109,7 +112,7 @@ function useEnvio(
       onCerrar();
       onHecho(accion, textoExito, actualizada);
     } catch (fallo) {
-      setError(mensajeErrorSolicitud(fallo, accion));
+      setError(mensajeErrorSolicitud(fallo, accion, rol));
     } finally {
       setEnviando(false);
     }
@@ -182,8 +185,8 @@ function DialogoMotivo({
       onConfirmar={() =>
         void enviar(() =>
           accion === 'rechazar'
-            ? acciones.rechazar.mutateAsync(limpio)
-            : acciones.revertir.mutateAsync(limpio),
+            ? acciones.rechazar.mutateAsync({ motivo: limpio })
+            : acciones.revertir.mutateAsync({ motivo: limpio }),
         )
       }
     >
@@ -216,6 +219,10 @@ export function DialogoRechazar(props: DialogoBaseProps) {
 }
 
 export function DialogoRevertirPago(props: DialogoBaseProps) {
+  // BRECHA-CONTRATO: bff.yaml (tracer.48, `revertirPago`) aún dice que revertir con la vigencia
+  // terminada está "pendiente de decisión (ADR 38)". DEC-148 #63 ya lo resolvió y `operacion`
+  // (pf-op-m, `internal/solicitudes/pago.go`, `RevertirPago`) lo aplica: queda en `COTIZADO` y el
+  // vencimiento automático la pasa a `VENCIDA` en su siguiente corrida. El texto sigue a DEC-148.
   return (
     <DialogoMotivo
       {...props}
@@ -223,7 +230,7 @@ export function DialogoRevertirPago(props: DialogoBaseProps) {
       titulo="Revertir pago"
       textoConfirmar="Revertir pago"
       textoExito="Pago revertido. La solicitud volvió a cotizada."
-      descripcion="Úsalo cuando el pago se confirmó por error. La solicitud regresa a cotizada y sale de la bandeja del Jefe Operativo."
+      descripcion="Úsalo cuando el pago se confirmó por error. La solicitud regresa a cotizada y sale de la bandeja del Jefe Operativo. Si la vigencia de la cotización ya terminó, pasará a vencida en la siguiente corrida del vencimiento automático."
       etiqueta="Motivo de la reversa"
     />
   );
@@ -254,7 +261,7 @@ export function DialogoCotizar(props: DialogoBaseProps) {
   const previa = solicitud.cotizacion;
   const [monto, setMonto] = useState(previa?.monto ?? '');
   const [fecha, setFecha] = useState(
-    aValorDateTime(previa?.fecha_hora_servicio ?? solicitud.fecha_hora_servicio),
+    aHoraDeParedPanel(previa?.fecha_hora_servicio ?? solicitud.fecha_hora_servicio),
   );
   const [notas, setNotas] = useState(previa?.notas ?? '');
 
@@ -280,7 +287,7 @@ export function DialogoCotizar(props: DialogoBaseProps) {
           acciones.cotizar.mutateAsync({
             monto: montoLimpio,
             moneda: MONEDA,
-            fecha_hora_servicio: deValorDateTime(fecha),
+            fecha_hora_servicio: desdeHoraDeParedPanel(fecha),
             ...(notas.trim() ? { notas: notas.trim() } : {}),
           }),
         )
@@ -322,7 +329,7 @@ export function DialogoReprogramar(props: DialogoBaseProps) {
   const { solicitud, abierto, onCerrar } = props;
   const acciones = useAccionesSolicitud(solicitud.id);
   const { error, enviando, enviar } = useEnvio('reprogramar', props, 'Fecha y hora reprogramada.');
-  const [fecha, setFecha] = useState(aValorDateTime(solicitud.fecha_hora_servicio));
+  const [fecha, setFecha] = useState(aHoraDeParedPanel(solicitud.fecha_hora_servicio));
   const [motivo, setMotivo] = useState('');
   const errorFecha = esFechaPasada(fecha) ? TEXTO_FECHA_PASADA : undefined;
   return (
@@ -337,7 +344,7 @@ export function DialogoReprogramar(props: DialogoBaseProps) {
       onConfirmar={() =>
         void enviar(() =>
           acciones.reprogramar.mutateAsync({
-            fecha_hora_servicio: deValorDateTime(fecha),
+            fecha_hora_servicio: desdeHoraDeParedPanel(fecha),
             motivo: motivo.trim(),
           }),
         )
@@ -373,7 +380,15 @@ export function DialogoConfirmarPago(props: DialogoBaseProps) {
   );
   const [fechaPago, setFechaPago] = useState('');
   const [referencia, setReferencia] = useState('');
-  const vigencia = solicitud.cotizacion?.vigente_hasta;
+  // Vigencia de la última cotización: desde el día de su entrega hasta su último día, ambos
+  // incluidos (contrato `PagoEntrada.fecha_pago`, DEC-148 #34 y #43). El servidor cuenta el día de
+  // entrega en `America/Mexico_City`; aquí se usa la misma zona (DEC-156 #6) y el servidor decide.
+  const desde = aFechaPanel(solicitud.cotizacion?.entregada_en);
+  const hasta = solicitud.cotizacion?.vigente_hasta ?? '';
+  // Se confirma un pago que ya ocurrió: la fecha no puede ser futura aunque la vigencia siga
+  // abierta. El tope es el menor entre el fin de la vigencia y hoy (zona del panel).
+  const hoy = aFechaPanel(new Date());
+  const tope = hasta && hasta < hoy ? hasta : hoy;
   return (
     <Marco
       titulo="Confirmar pago"
@@ -400,14 +415,16 @@ export function DialogoConfirmarPago(props: DialogoBaseProps) {
       )}
       <p>
         El pago ocurre fuera de Argos. Confirma aquí que el cliente pagó.
-        {vigencia
-          ? ` La fecha del pago debe caer en la vigencia: hasta el ${formatearFecha(vigencia)}.`
+        {desde && hasta
+          ? ` La fecha del pago debe caer en la vigencia: del ${formatearFecha(desde)} al ${formatearFecha(hasta)}, ambos incluidos.`
           : ''}
       </p>
       <FormField label="Fecha del pago" required>
         <DateInput
           value={fechaPago}
           onChange={setFechaPago}
+          {...(desde ? { min: desde } : {})}
+          max={tope}
           displayFormat="AAAA Mmm DD"
           disabled={enviando}
         />

@@ -12,6 +12,7 @@ import {
   puedeAnotar,
   puedeCerrar,
   puedeDevolver,
+  puedeMostrarActivacion,
   puedeReclamar,
   puedeResolver,
   type CasoParaAfordancias,
@@ -106,6 +107,28 @@ describe('E13 y carril del viaje', () => {
     expect(ROLES.filter((rol) => puedeActivar(rol, 'EN_TRANSITO'))).toEqual(
       conRol(['monitorista', 'supervisor', 'coordinador', 'administrador']),
     );
+  });
+
+  it.each(['EN_TRANSITO', 'EN_DESTINO', 'EN_DESCARGA'])(
+    'en %s los roles con activar ven el botón habilitado',
+    (estado) => {
+      const conActivar = conRol(['monitorista', 'supervisor', 'coordinador', 'administrador']);
+      expect(ROLES.filter((rol) => puedeActivar(rol, estado))).toEqual(conActivar);
+      expect(ROLES.filter((rol) => puedeMostrarActivacion(rol, estado))).toEqual(conActivar);
+    },
+  );
+
+  it.each(['ASIGNADO', 'EN_EMBARQUE'])(
+    'en %s (no terminal, fuera del recorrido) el botón se ve pero no activa',
+    (estado) => {
+      const conActivar = conRol(['monitorista', 'supervisor', 'coordinador', 'administrador']);
+      expect(ROLES.filter((rol) => puedeMostrarActivacion(rol, estado))).toEqual(conActivar);
+      expect(ROLES.filter((rol) => puedeActivar(rol, estado))).toEqual([]);
+    },
+  );
+
+  it.each(['CERRADO', 'CANCELADO_POR_CLIENTE'])('en %s no se ofrece el botón', (estado) => {
+    expect(ROLES.filter((rol) => puedeMostrarActivacion(rol, estado))).toEqual([]);
   });
 
   it('el carril del viaje y la bandeja son superficies distintas', () => {

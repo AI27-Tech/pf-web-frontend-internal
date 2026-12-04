@@ -88,10 +88,9 @@ export function mensajeErrorGuardarFicha(error: unknown): string {
     if (error.kind === 'noEncontrado') return 'El viaje ya no está disponible.';
     if (error.kind === 'degradado') return 'El servicio no está disponible. Reintenta más tarde.';
     if (error.kind === 'red') return 'No se pudo conectar con el servicio. Revisa la conexión.';
-    if (error.kind === 'conflicto')
-      return 'La ficha cambió en otra operación. Recarga e intenta de nuevo.';
+    // 400 de guardarFicha (bff.yaml): el servidor rechazó los datos enviados.
+    if (error.kind === 'invalido')
+      return 'El servidor rechazó los datos de la ficha. Revisa los campos e intenta de nuevo.';
   }
-  return error instanceof Error
-    ? error.message
-    : 'No se pudo guardar la ficha. Revisa los datos e intenta de nuevo.';
+  return 'No se pudo guardar la ficha. Revisa los datos e intenta de nuevo.';
 }

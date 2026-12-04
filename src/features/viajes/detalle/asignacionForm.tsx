@@ -8,7 +8,9 @@
  * del roster y no gatea (DEC-055). Comportamiento conservador a falta de una
  * regla de negocio publicada sobre el listado de inactivas (pendiente de
  * confirmar con Operación: si debe ocultarlas aquí, filtrarlas en el `bff`, o
- * rechazarlas al asignar). Solo compone componentes publicados por @ai27-tech/ui.
+ * rechazarlas al asignar). `operacion` -m responde 409 al asignar una inactiva.
+ * La columna «Cliente de la unidad» marca el préstamo sin bloquearlo (DEC-149 #2/#3).
+ * Solo compone componentes publicados por @ai27-tech/ui.
  */
 
 import { useState } from 'react';
@@ -20,6 +22,8 @@ import { BloqueError } from '@/components/feedback/BloqueError';
 import { esProhibido } from '@/lib/api/errors';
 import type { Unidad } from '@/lib/contracts/unidades';
 import { custodiosLegibles, vehiculoLegible } from '../unidadLegible';
+import { columnaClienteUnidad } from './columnaClienteUnidad';
+import { mensajeLegible } from './mensajeError';
 
 export interface AsignacionFormProps {
   readonly unidades: Unidad[];
@@ -29,9 +33,15 @@ export interface AsignacionFormProps {
   readonly onConfirm: (unidades_ids: string[]) => Promise<void>;
   readonly onCancel: () => void;
   readonly onReintentar: () => void;
+  /** Cliente del viaje, para marcar las unidades prestadas de otro cliente. */
+  readonly clienteViajeId?: string | null | undefined;
+  /** Nombre por id de cliente; sin nombre se muestra el id. */
+  readonly nombresCliente?: ReadonlyMap<string, string>;
 }
 
-const columnas: Column<Unidad>[] = [
+const SIN_NOMBRES: ReadonlyMap<string, string> = new Map();
+
+const columnasBase: Column<Unidad>[] = [
   {
     key: 'vehiculo_id',
     header: 'Vehículo',
@@ -58,29 +68,38 @@ export function AsignacionForm({
   onConfirm,
   onCancel,
   onReintentar,
+  clienteViajeId,
+  nombresCliente = SIN_NOMBRES,
 }: AsignacionFormProps) {
   const [seleccionadas, setSeleccionadas] = useState<Set<string>>(new Set());
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+  const columnas = [...columnasBase, columnaClienteUnidad(nombresCliente, clienteViajeId)];
 
   // El roster de asignación solo ofrece unidades `activa` (disponibles para
   // asignarse). Las inactivas no se muestran. Si no queda ninguna activa, se
   // cae al estado "sin unidades disponibles".
   const unidadesAsignables = unidades.filter((unidad) => unidad.activa);
 
+  // `seleccionadas` solo cambia por clics del usuario. Si el roster se refresca
+  // (p. ej. tras un 409/400) y una unidad deja de ser asignable, seguiría en el
+  // `Set` y se reenviaría. La selección vigente es la intersección con el roster
+  // actual; se deriva en cada render, sin efecto.
+  const idsAsignables = new Set(unidadesAsignables.map((unidad) => unidad.id));
+  const vigentes = new Set([...seleccionadas].filter((id) => idsAsignables.has(id)));
+
   const handleConfirm = async () => {
-    if (seleccionadas.size === 0) {
+    if (vigentes.size === 0) {
       setErrorEnvio('Selecciona al menos una unidad para asignar.');
       return;
     }
 
     try {
       setErrorEnvio(null);
-      await onConfirm([...seleccionadas]);
+      await onConfirm([...vigentes]);
     } catch (submissionError) {
+      // Nunca el mensaje técnico de un `ApiError` (`POST /viajes/… → 400`).
       setErrorEnvio(
-        submissionError instanceof Error
-          ? submissionError.message
-          : 'No se pudo asignar la escolta. Por favor, reintenta.',
+        mensajeLegible(submissionError, 'No se pudo asignar la escolta. Por favor, reintenta.'),
       );
     }
   };
@@ -108,7 +127,7 @@ export function AsignacionForm({
   }
 
   const sinUnidades = unidadesAsignables.length === 0;
-  const bloqueado = enviando || sinUnidades || seleccionadas.size === 0;
+  const bloqueado = enviando || sinUnidades || vigentes.size === 0;
 
   return (
     <Stack
@@ -128,7 +147,7 @@ export function AsignacionForm({
           columns={columnas}
           data={unidadesAsignables}
           rowKey={(unidad) => unidad.id}
-          selectedKeys={seleccionadas}
+          selectedKeys={vigentes}
           onSelectionChange={(keys) => setSeleccionadas(new Set([...keys].map(String)))}
           aria-label="Unidades del roster"
           emptyState="Sin unidades disponibles para asignar."

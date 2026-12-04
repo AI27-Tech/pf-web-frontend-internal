@@ -1,4 +1,5 @@
 import { Badge, Inline } from '@ai27-tech/ui';
+import { formatearHora } from '@/lib/fechas';
 
 /**
  * Indica la última consulta correcta. Si la última falló, muestra que la vista puede
@@ -12,7 +13,7 @@ export function BannerActualizacion({
   actualizadoEn: Date | null;
 }) {
   if (!actualizadoEn && !desactualizada) return null;
-  const hora = actualizadoEn ? actualizadoEn.toLocaleTimeString() : null;
+  const hora = actualizadoEn ? formatearHora(actualizadoEn) : null;
   return (
     <Inline gap={2} align="center" wrap={false}>
       {hora && <small>Actualizado a las {hora}</small>}

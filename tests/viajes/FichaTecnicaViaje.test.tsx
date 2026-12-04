@@ -235,4 +235,16 @@ describe('FichaTecnicaViaje — un 403 no cierra la sesión', () => {
       'Tu sesión ya no es válida. Vuelve a iniciar sesión.',
     );
   });
+
+  it('un 400 al guardar usa un texto propio, no el mensaje técnico del servidor (H-8)', () => {
+    const mensaje = mensajeErrorGuardarFicha(
+      new ApiError('invalido', 'operacion: campo inválido', 400, 'solicitud_invalida'),
+    );
+    expect(mensaje).toBe(
+      'El servidor rechazó los datos de la ficha. Revisa los campos e intenta de nuevo.',
+    );
+    expect(mensajeErrorGuardarFicha(new Error('detalle interno'))).toBe(
+      'No se pudo guardar la ficha. Revisa los datos e intenta de nuevo.',
+    );
+  });
 });

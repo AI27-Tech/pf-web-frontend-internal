@@ -50,6 +50,7 @@ import {
   Toast,
   ToastContainer,
 } from '@ai27-tech/ui';
+import type { Column } from '@ai27-tech/ui';
 import { MapPin } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 
@@ -72,9 +73,11 @@ import {
 import { resolverFechaHora } from './fechaHora';
 import { SolicitudVistaPrevia } from './SolicitudVistaPrevia';
 import { useCrearViaje } from './useCrearViaje';
+import { OPCIONES_TIPO_SERVICIO, type TipoServicio } from './tipoServicio';
 import { custodiosLegibles, vehiculoLegible } from '../unidadLegible';
+import { columnaClienteUnidad, nombresDeClientes } from '../detalle/columnaClienteUnidad';
 
-const columnasUnidades = [
+const columnasUnidades: Column<Unidad>[] = [
   { key: 'vehiculo_id', header: 'Vehículo', cell: (unidad: Unidad) => vehiculoLegible(unidad) },
   {
     key: 'custodios_ids',
@@ -92,15 +95,6 @@ interface DestinoCaptura {
 
 let secuenciaDestino = 0;
 const nuevoDestino = (): DestinoCaptura => ({ id: `destino-${++secuenciaDestino}`, nombre: '' });
-
-/** Tipo de servicio: dos opciones fijas. El `value` es el código que viaja en `tipo_servicio`. */
-type TipoServicio = 'local' | 'foraneo';
-
-const OPCIONES_TIPO_SERVICIO: readonly { readonly value: TipoServicio; readonly label: string }[] =
-  [
-    { value: 'local', label: 'Local' },
-    { value: 'foraneo', label: 'Foráneo' },
-  ];
 
 /** Tipo de vehículo de la escolta. Coincide con `tipo` de la unidad del roster (ADR 31). */
 type TipoEscolta = 'patrulla' | 'moto';
@@ -477,6 +471,8 @@ export function CrearViaje() {
                 </p>
                 <Roster
                   unidades={c.unidades}
+                  clienteId={clienteId}
+                  nombresCliente={nombresDeClientes(c.clientes)}
                   cargando={c.cargandoUnidades}
                   error={c.errorUnidades}
                   seleccionadas={unidadesIds}
@@ -532,6 +528,9 @@ export function CrearViaje() {
 
 interface RosterProps {
   readonly unidades: Unidad[];
+  /** Cliente elegido para el viaje, para marcar las unidades prestadas. '' si aún no hay. */
+  readonly clienteId: string;
+  readonly nombresCliente: ReadonlyMap<string, string>;
   readonly cargando: boolean;
   readonly error: Error | null;
   readonly seleccionadas: Set<string>;
@@ -542,6 +541,8 @@ interface RosterProps {
 
 function Roster({
   unidades,
+  clienteId,
+  nombresCliente,
   cargando,
   error,
   seleccionadas,
@@ -560,14 +561,17 @@ function Roster({
       <BloqueError mensaje="No se pudo cargar el roster de unidades." onReintentar={onReintentar} />
     );
   }
-  if (unidades.length === 0)
+  // Solo unidades `activa`, igual que el detalle: `operacion` responde 409 al asignar una
+  // inactiva (internal/asignacion/servicio.go), y el viaje quedaría creado sin escolta.
+  const asignables = unidades.filter((unidad) => unidad.activa);
+  if (asignables.length === 0)
     return <EmptyState size="sm" title="No hay unidades disponibles para seleccionar." />;
 
   return (
     <div aria-label={`${seleccionadas.size} unidades seleccionadas`}>
       <Table<Unidad>
-        columns={columnasUnidades}
-        data={unidades}
+        columns={[...columnasUnidades, columnaClienteUnidad(nombresCliente, clienteId)]}
+        data={asignables}
         rowKey={(unidad) => unidad.id}
         selectedKeys={seleccionadas}
         onSelectionChange={(keys) => {
@@ -641,7 +645,7 @@ function Resultado({
           El viaje {resultado.viaje.id} quedó en {resultado.viaje.estado}, pero la asignación no
           pudo confirmarse.
         </p>
-        <p>{mensajeErrorCrearViaje(resultado.error)}</p>
+        <p>{mensajeErrorCrearViaje(resultado.error, 'asignarRecursos')}</p>
         <p>La escolta puede intentarse desde el detalle del viaje.</p>
         <Button variant="secondary" type="button" onClick={() => onContinuar(resultado.viaje.id)}>
           Continuar con el viaje

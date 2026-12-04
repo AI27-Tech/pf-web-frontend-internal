@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '@/context/SessionContext';
 import {
+  ErrorConversacionSoloLectura,
   enviarMensaje,
   listarMensajes,
   obtenerConversacion,
@@ -42,7 +43,11 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
   const [accionEnCurso, setAccionEnCurso] = useState<AccionEnCurso | null>(null);
   const [desactualizada, setDesactualizada] = useState(false);
   const [actualizadoEn, setActualizadoEn] = useState<Date | null>(null);
-  const clientMessageId = useRef<string | null>(null);
+  // Clave de idempotencia pendiente y el texto al que pertenece.
+  const clientMessageId = useRef<{ id: string; cuerpo: string } | null>(null);
+  // Id de la conversación que respondió 409 `conversacion_solo_lectura`: se muestra en solo
+  // lectura aunque el servidor aún la entregue `abierta`. Se descarta al cambiar de conversación.
+  const [soloLecturaForzada, setSoloLecturaForzada] = useState<string | null>(null);
   const ultimaSecuencia = useRef<number | undefined>(undefined);
   const accionEnCursoRef = useRef<AccionEnCurso | null>(null);
 
@@ -168,10 +173,13 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
   const falloAccion = useCallback(
     async (e: unknown) => {
       const accionError = e instanceof Error ? e : new Error('No se pudo completar la acción');
+      // `mensajeria` ya cerró la ventana aunque el dato aún diga `abierta` (el barrido llega
+      // después): la vista pasa a solo lectura sin esperar a que el servidor lo materialice.
+      if (e instanceof ErrorConversacionSoloLectura && id) setSoloLecturaForzada(id);
       if (e instanceof ApiError && (e.status === 403 || e.status === 409)) await recargar(true);
       setErrorAccion(accionError);
     },
-    [recargar],
+    [id, recargar],
   );
 
   const reclamar = useCallback(async () => {
@@ -248,15 +256,22 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
 
   const enviar = useCallback(
     async (cuerpo: string) => {
-      if (!id || !conversacion || !cuerpo.trim()) return;
+      const texto = cuerpo.trim();
+      if (!id || !conversacion || !texto) return;
       setEnviando(true);
-      clientMessageId.current ??= crypto.randomUUID();
+      // La clave de idempotencia es del envío de ESTE texto: si cambió, es otro mensaje.
+      if (clientMessageId.current === null || clientMessageId.current.cuerpo !== texto) {
+        clientMessageId.current = { id: crypto.randomUUID(), cuerpo: texto };
+      }
       try {
         const message = await enviarMensaje(
           id,
           {
-            client_message_id: clientMessageId.current,
-            cuerpo: cuerpo.trim(),
+            client_message_id: clientMessageId.current.id,
+            cuerpo: texto,
+            // Siempre la versión vigente. El administrador que interviene en la solicitud sin
+            // reclamo propio también la manda: `mensajeria` cae a la intervención auditada
+            // cuando no es el responsable (DEC-148 #20, #47).
             version_reclamo_esperada: conversacion.version_reclamo,
           },
           token,
@@ -266,6 +281,11 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
         clientMessageId.current = null;
         setErrorAccion(null);
       } catch (e) {
+        // Un 4xx es definitivo (403, 409, 400...): reenviar con la misma clave no tiene sentido.
+        // Red o 5xx conservan la clave para que el reintento sea idempotente.
+        if (e instanceof ApiError && e.status !== undefined && e.status >= 400 && e.status < 500) {
+          clientMessageId.current = null;
+        }
         await falloAccion(e);
       } finally {
         setEnviando(false);
@@ -274,8 +294,16 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
     [conversacion, falloAccion, id, token],
   );
 
+  const conversacionVista = useMemo(
+    () =>
+      conversacion && soloLecturaForzada === conversacion.id && conversacion.estado === 'abierta'
+        ? { ...conversacion, estado: 'solo_lectura' as const }
+        : conversacion,
+    [conversacion, soloLecturaForzada],
+  );
+
   return {
-    conversacion,
+    conversacion: conversacionVista,
     mensajes,
     hayMensajesAnteriores,
     cargandoAnteriores,

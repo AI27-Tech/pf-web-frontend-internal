@@ -78,6 +78,8 @@ const ESPERADO: Record<Capacidad, string> = {
   'solicitud.aprobar': 'JO ADM',
   'solicitud.rechazar': 'JO ADM',
   'solicitud.conversacion': 'COT ADM',
+  'solicitud.conversacion.reclamar': 'COT',
+  'solicitud.conversacion.intervenir': 'ADM',
   'solicitud.transferir': 'COT ADM',
   'catalogos.ver': 'JO COO ADM',
   'catalogos.escribir': 'COO ADM',

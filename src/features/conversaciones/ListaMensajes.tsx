@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { EmptyState } from '@ai27-tech/ui';
 import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
 import type { Mensaje } from '@/lib/contracts/conversaciones';
+import { aFechaPanel, formatearFecha, formatearHora } from '@/lib/fechas';
 import estilos from './conversaciones.module.css';
 
 interface ListaMensajesProps {
@@ -13,23 +14,6 @@ interface ListaMensajesProps {
   hayMensajesAnteriores: boolean;
   cargandoAnteriores: boolean;
   onCargarAnteriores: () => void;
-}
-
-const LOCALE = 'es-MX';
-
-/** «Lunes, 9 de noviembre». */
-function etiquetaDia(fecha: Date): string {
-  const texto = fecha.toLocaleDateString(LOCALE, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-/** «08:05 a.m.». */
-function etiquetaHora(fecha: Date): string {
-  return fecha.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 }
 
 /**
@@ -75,19 +59,21 @@ export function ListaMensajes({
           // (gris, a la izquierda). Del equipo, quien no soy yo lleva su alias.
           const delCliente = mensaje.audiencia_autor === 'Cliente';
           const propio = !delCliente && mensaje.actor_real === sujetoId;
-          const fecha = new Date(mensaje.creado_en);
-          const dia = fecha.toDateString();
+          // El cambio de día se mide en la zona del panel (DEC-156 #6), no en la del navegador.
+          const dia = aFechaPanel(mensaje.creado_en);
           const cambioDeDia = dia !== diaAnterior;
           diaAnterior = dia;
           return (
             <Fragment key={mensaje.secuencia}>
-              {cambioDeDia && <div className={estilos.dia}>{etiquetaDia(fecha)}</div>}
+              {cambioDeDia && (
+                <div className={estilos.dia}>{formatearFecha(mensaje.creado_en)}</div>
+              )}
               <div
                 className={`${estilos.mensaje} ${delCliente ? estilos.mensajeCliente : estilos.mensajeEquipo}`}
               >
                 <span className={estilos.mensajeMeta}>
                   {!propio && !delCliente && `${mensaje.alias_mostrado} · `}
-                  <time dateTime={mensaje.creado_en}>{etiquetaHora(fecha)}</time>
+                  <time dateTime={mensaje.creado_en}>{formatearHora(mensaje.creado_en)}</time>
                 </span>
                 <article
                   className={`${estilos.burbuja} ${delCliente ? estilos.burbujaCliente : estilos.burbujaEquipo}`}

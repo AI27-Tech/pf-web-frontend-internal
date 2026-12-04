@@ -19,6 +19,7 @@ const queryClient = new QueryClient({
   },
 });
 
+// SessionProvider va dentro de QueryClientProvider: vacía esta caché al cambiar de sesión.
 export function AppProviders({ children }: { readonly children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>

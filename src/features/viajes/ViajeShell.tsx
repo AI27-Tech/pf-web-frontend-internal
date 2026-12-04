@@ -14,7 +14,11 @@ import {
   AccionEmergencia,
   type AvisoEmergencia,
 } from '@/features/emergencias/activacion/AccionEmergencia';
-import { puedeMostrarActivacion } from '@/features/emergencias/afordancias';
+import {
+  MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO,
+  puedeActivar,
+  puedeMostrarActivacion,
+} from '@/features/emergencias/afordancias';
 import { useDetalleViaje } from './detalle/useDetalleViaje';
 import { ActivacionEmergenciaContext } from './activacionEmergenciaContexto';
 import { NavegacionViaje, type SeccionViaje } from './NavegacionViaje';
@@ -100,6 +104,11 @@ export function ViajeShell({ id, seccion, children }: ViajeShellProps) {
                 onActivada={setCasoActivado}
                 onAviso={setAvisoEmergencia}
                 onViajeTerminal={() => void d.reintentar()}
+                motivoDeshabilitada={
+                  puedeActivar(usuario.rol, viaje.estado)
+                    ? null
+                    : MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO
+                }
               />
             ) : undefined
           }

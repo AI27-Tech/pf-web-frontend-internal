@@ -1,4 +1,5 @@
 import { Badge, Inline } from '@ai27-tech/ui';
+import { formatearHora } from '@/lib/fechas';
 import type { RazonCompositor } from './afordancias';
 
 // Textos provisionales: Producto aún no los aprueba.
@@ -22,7 +23,7 @@ export function BannerEstado({
     <Inline gap={2} wrap align="stretch" aria-live="polite">
       {texto && <Badge variant="neutral">{texto}</Badge>}
       {desactualizada && <Badge variant="warning">La vista puede estar desactualizada.</Badge>}
-      {actualizadoEn && <small>Actualizado: {actualizadoEn.toLocaleTimeString()}</small>}
+      {actualizadoEn && <small>Actualizado: {formatearHora(actualizadoEn)}</small>}
     </Inline>
   );
 }

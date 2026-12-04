@@ -21,4 +21,6 @@ export const EXCEPCIONES_ADM: Readonly<Partial<Record<Capacidad, string>>> = {
   'conversacion.atender':
     'DEC-152 #11, bff tracer.48: el administrador no marca atendida ni registra recibos en chats de viaje',
   'alcance.leerPropio': 'DEC-149 #24: `obtenerMiAlcance` responde 403 al administrador',
+  'solicitud.conversacion.reclamar':
+    'bff.yaml `reclamarConversacion`, DEC-148 #31: en `tipo=solicitud` solo reclama `cotizacion`; mensajeria -m responde 403 al administrador',
 };

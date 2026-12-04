@@ -59,7 +59,9 @@ type Usuario = ReturnType<typeof userEvent.setup>;
 /** Como se captura la fecha (`DD/MM/AAAA`) y la hora (`HHmm` + AM) en los campos de la librería. */
 const FECHA_TEXTO = '20/11/2026';
 const HORA_DIGITOS = '0930';
-const FECHA_HORA_UTC = new Date(2026, 10, 20, 9, 30, 0, 0).toISOString();
+// 09:30 en `America/Mexico_City` (UTC−6 en noviembre, DEC-156 #6). Literal a propósito: calcularlo
+// con `new Date(2026, 10, 20, …)` usaría la zona del navegador, que en la suite es otra.
+const FECHA_HORA_UTC = '2026-11-20T15:30:00.000Z';
 
 const botonConfirmar = (): HTMLButtonElement =>
   screen.getByRole('button', { name: 'Confirmar creación' });
@@ -216,5 +218,60 @@ describe('CrearViaje', () => {
       tipo: 'aprobado',
       viaje: { id: 'VJ-1', estado: 'APROBADO', origen: 'Origen 1' },
     });
+  });
+});
+
+describe('CrearViaje · roster de la escolta', () => {
+  it('solo ofrece unidades activas y marca el préstamo según el cliente elegido', async () => {
+    const user = userEvent.setup();
+    const { unidades, clientes } = mocks.hook;
+    mocks.hook.clientes = [...clientes, { id: 'CLI-2', nombre: 'Cliente Dos', estado: 'activo' }];
+    mocks.hook.unidades = [
+      { id: 'UN-1', vehiculo_id: 'VEH-ACTIVA', custodios_ids: ['C-1'], tipo: 'moto', activa: true },
+      {
+        id: 'UN-2',
+        vehiculo_id: 'VEH-INACTIVA',
+        custodios_ids: ['C-2'],
+        tipo: 'moto',
+        activa: false,
+      },
+      {
+        id: 'UN-3',
+        vehiculo_id: 'VEH-PRESTADA',
+        custodios_ids: ['C-3'],
+        tipo: 'patrulla',
+        activa: true,
+        cliente_id: 'CLI-2',
+      },
+      {
+        id: 'UN-4',
+        vehiculo_id: 'VEH-OTRA',
+        custodios_ids: ['C-4'],
+        tipo: 'moto',
+        activa: true,
+        cliente_id: 'CLI-9',
+      },
+    ] as never;
+    try {
+      render(<CrearViaje />);
+      expect(screen.getByText('VEH-ACTIVA')).toBeInTheDocument();
+      expect(screen.queryByText('VEH-INACTIVA')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('columnheader', { name: 'Cliente de la unidad' }),
+      ).toBeInTheDocument();
+      // El nombre sale del catálogo de clientes; sin nombre, el id; sin cliente, el aviso.
+      expect(screen.getByText('Cliente Dos')).toBeInTheDocument();
+      expect(screen.getByText('CLI-9')).toBeInTheDocument();
+      expect(screen.getByText('Sin cliente')).toBeInTheDocument();
+      // Sin cliente elegido no hay préstamo que reconocer.
+      expect(screen.queryByText('Préstamo')).not.toBeInTheDocument();
+
+      await elegirCliente(user);
+      // UN-3 (Cliente Dos) y UN-4 (CLI-9) sirven a otro cliente; UN-1 no tiene cliente.
+      expect(screen.getAllByText('Préstamo')).toHaveLength(2);
+    } finally {
+      mocks.hook.unidades = unidades;
+      mocks.hook.clientes = clientes;
+    }
   });
 });

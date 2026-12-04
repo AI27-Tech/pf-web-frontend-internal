@@ -41,10 +41,13 @@ import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { esNoEncontrado } from '@/lib/api/errors';
 import { puede } from '@/lib/permisos';
+import { formatearFechaHora } from '@/lib/fechas';
 import {
   ErrorAutorizacionInsuficiente,
   ErrorCondicionYaAbierta,
+  ErrorEstadiaNoDisponible,
   ErrorEstadiaYaCerrada,
+  ErrorIncidenciaNoDisponible,
 } from '@/lib/api/historicoViaje';
 import type {
   EjeAutorizacionEstadia,
@@ -71,18 +74,15 @@ interface ToastItem {
   type: 'success' | 'error';
 }
 
+/** Id de la nota que explica por qué "Marcar incidencia" está deshabilitado. */
+const ID_NOTA_INCIDENCIA_EN_ATENCION = 'nota-incidencia-en-atencion';
+
 /** Variante del badge de autorización: lo que requiere atención se ve de inmediato. */
 const VARIANTE_EJE: Record<EjeAutorizacionEstadia, 'secure' | 'alert' | 'warning'> = {
   autorizada: 'secure',
   no_autorizada: 'alert',
   antes_200km: 'warning',
 };
-
-/** Formatea una marca de tiempo ISO a una cadena legible local. */
-function formatearFecha(iso: string): string {
-  const fecha = new Date(iso);
-  return Number.isNaN(fecha.getTime()) ? iso : fecha.toLocaleString();
-}
 
 /** Formatea una duración en ms a "Xh Ym"; null si no es derivable. */
 function formatearDuracion(ms: number | null): string {
@@ -187,6 +187,10 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   const puedeRegistrarNota = puede(rol, 'viaje.bitacora.registrar');
   const puedeOperarEstadia = puede(rol, 'viaje.estadia.operar');
   const puedeAbrirIncidencia = puede(rol, 'viaje.incidencia.abrir');
+  // El contrato admite una sola condición INCIDENCIA abierta por viaje (409
+  // `condicion_ya_abierta`): con una `en_atencion`, marcar otra siempre se rechaza.
+  const hayIncidenciaEnAtencion =
+    h.incidencias.datos?.items.some((incidencia) => incidencia.estado === 'en_atencion') ?? false;
 
   // Un 403 en una acción se dice como falta de permiso y un 404, como viaje que ya no está
   // disponible (vuelve a la lista); la vista y la sesión siguen (T2.3, T2.4).
@@ -233,8 +237,11 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
       await h.cerrarEstadia(estadiaACerrar.id);
       addToast('Estadía cerrada.', 'success');
     } catch (error) {
+      // El hook ya relee las estadías en ambos casos; aquí solo se avisa, sin navegar.
       if (error instanceof ErrorEstadiaYaCerrada) {
         addToast('La estadía ya estaba cerrada.', 'error');
+      } else if (error instanceof ErrorEstadiaNoDisponible) {
+        addToast('La estadía ya estaba cerrada o no existe.', 'error');
       } else {
         avisarFallo(error, 'No se pudo cerrar la estadía.');
       }
@@ -249,6 +256,8 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
       addToast('Incidencia marcada.', 'success');
     } catch (error) {
       if (error instanceof ErrorCondicionYaAbierta) {
+        // Reenviar no cambia el resultado: el modal se cierra y la lista se relee (hook).
+        setIncidenciaAbierta(false);
         addToast('Ya existe una incidencia abierta para este viaje.', 'error');
       } else {
         avisarFallo(error, 'No se pudo marcar la incidencia.');
@@ -265,8 +274,9 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
     } catch (error) {
       if (error instanceof ErrorAutorizacionInsuficiente) {
         addToast('No tienes autorización para resolver incidencias.', 'error');
-      } else if (esNoEncontrado(error)) {
-        avisarFallo(error, 'No se pudo resolver la incidencia.');
+      } else if (error instanceof ErrorIncidenciaNoDisponible) {
+        // El hook ya relee las incidencias; no se sale de la vista.
+        addToast('La incidencia ya fue resuelta o no existe.', 'error');
       } else {
         addToast('No se pudo resolver la incidencia.', 'error');
       }
@@ -300,12 +310,24 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
             <CardBody>
               <Section
                 title={`Incidencias${sufijoCantidad(h.incidencias.datos?.items.length)}`}
+                description={
+                  puedeAbrirIncidencia && hayIncidenciaEnAtencion ? (
+                    <span id={ID_NOTA_INCIDENCIA_EN_ATENCION}>
+                      Ya hay una incidencia en atención. Para marcar otra, primero hay que
+                      resolverla.
+                    </span>
+                  ) : undefined
+                }
                 divider
                 actions={
                   puedeAbrirIncidencia ? (
                     <Button
                       variant="secondary"
                       type="button"
+                      disabled={hayIncidenciaEnAtencion}
+                      aria-describedby={
+                        hayIncidenciaEnAtencion ? ID_NOTA_INCIDENCIA_EN_ATENCION : undefined
+                      }
                       onClick={() => setIncidenciaAbierta(true)}
                     >
                       Marcar incidencia
@@ -480,7 +502,7 @@ function BitacoraLista({
                   className="ui-text-body-xs"
                   style={{ color: 'var(--ui-color-text-muted)' }}
                 >
-                  {formatearFecha(entrada.ts)}
+                  {formatearFechaHora(entrada.ts)}
                 </time>
               </Inline>
               <p
@@ -559,8 +581,12 @@ function EstadiasTabla({
         <Badge variant={VARIANTE_EJE[e.eje_autorizacion]}>{ETIQUETA_EJE[e.eje_autorizacion]}</Badge>
       ),
     },
-    { key: 'inicio', header: 'Inicio', cell: (e) => formatearFecha(e.inicio) },
-    { key: 'cierre', header: 'Cierre', cell: (e) => (e.cierre ? formatearFecha(e.cierre) : '—') },
+    { key: 'inicio', header: 'Inicio', cell: (e) => formatearFechaHora(e.inicio) },
+    {
+      key: 'cierre',
+      header: 'Cierre',
+      cell: (e) => (e.cierre ? formatearFechaHora(e.cierre) : '—'),
+    },
     {
       key: 'duracion',
       header: 'Duración',
@@ -651,9 +677,9 @@ function IncidenciasLista({
                 className="ui-text-body-xs"
                 style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}
               >
-                Abierta en {formatearFecha(incidencia.abierta_en)}
+                Abierta en {formatearFechaHora(incidencia.abierta_en)}
                 {incidencia.resuelta_en
-                  ? ` · Resuelta en ${formatearFecha(incidencia.resuelta_en)}`
+                  ? ` · Resuelta en ${formatearFechaHora(incidencia.resuelta_en)}`
                   : ''}
               </p>
             </Stack>

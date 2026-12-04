@@ -63,10 +63,10 @@ export const TEXTOS_ADMINISTRACION = {
     'Alguno de los usuarios elegidos no tiene el rol que corresponde a este alcance.',
   conflictoAlcanceSubordinadoConSuperior:
     'Alguno de los usuarios elegidos ya tiene otro superior asignado.',
+  conflictoAlcanceSujetoDesactivado:
+    'El usuario está desactivado: no se puede cambiar su alcance. Recargue la lista.',
   usuarioSinNombre: 'Sin nombre registrado',
   usuarioSinIdentificador: 'Sin identificador registrado',
-  organizacionInvalida: 'La organización seleccionada ya no es válida. Seleccione otra.',
-  nombreOrganizacionDuplicado: 'Ya existe una organización con ese nombre.',
   servicioNoDisponibleAccion:
     'El servicio no está disponible. La acción no se aplicó; intente de nuevo más tarde.',
   resultadoNoConfirmado:

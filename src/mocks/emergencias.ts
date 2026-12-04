@@ -7,7 +7,9 @@
  */
 import { http, HttpResponse } from 'msw';
 import { API_PREFIX } from '@/lib/constants';
+import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import type {
+  CasoEmergencia,
   DetalleEmergenciaReaccion,
   EmergenciaReaccion,
   EmergenciaViaje,
@@ -38,6 +40,17 @@ const notasPorCaso: Record<string, NotaEmergencia[]> = {
     },
   ],
 };
+
+/** Recorrido en el que el bff promovido admite activar (`admiteEmergencia`). */
+const ESTADOS_QUE_ADMITEN_EMERGENCIA: readonly string[] = [
+  EstadoViaje.EnTransito,
+  EstadoViaje.EnDestino,
+  EstadoViaje.EnDescarga,
+];
+
+function estadoAdmiteEmergencia(estado: string): boolean {
+  return ESTADOS_QUE_ADMITEN_EMERGENCIA.includes(estado);
+}
 
 function errorContrato(status: number, codigo: string, mensaje: string) {
   return HttpResponse.json({ codigo, mensaje }, { status });
@@ -216,15 +229,34 @@ export const handlersEmergencias = [
     const registroDelCaso = registroDeEmergencia(String(params.eid));
     if (registroDelCaso && !viajeEnAlcance(registroDelCaso, request)) return viajeNoEncontrado();
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
-    if (caso.estado !== 'resuelta') {
-      return errorContrato(409, 'emergencia_cerrada', 'La emergencia no está resuelta');
+    // BRECHA-CONTRATO: tracer.48 no nombra `transicion_invalida`; mensajeria promovida
+    // (`emergencias_api.go`, `traducirEmergencia`) lo emite al cerrar un caso no `resuelta`.
+    if (caso.estado === 'cerrada') {
+      return errorContrato(409, 'emergencia_cerrada', 'La emergencia ya está cerrada');
     }
-    actualizarCaso(caso.id, (actual) => ({
+    if (caso.estado !== 'resuelta') {
+      return errorContrato(409, 'transicion_invalida', 'La emergencia no está resuelta');
+    }
+    const cerrado = actualizarCaso(caso.id, (actual) => ({
       ...actual,
       estado: 'cerrada',
       cerrada_en: new Date().toISOString(),
     }));
-    return HttpResponse.json({ id: caso.id, estado: 'cerrada' });
+    if (!cerrado) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
+    // Forma completa de `CasoEmergencia` (vista de monitoreo por viaje).
+    const respuesta: CasoEmergencia = {
+      id: cerrado.id,
+      viaje_id: registroDelCaso?.detalle.viaje.id ?? '',
+      cliente_id: registroDelCaso?.detalle.viaje.cliente_id ?? '',
+      estado: cerrado.estado,
+      origen: cerrado.origen,
+      version_reclamo: cerrado.version_reclamo,
+      reclamo_activo: cerrado.reclamo_activo ?? null,
+      activada_en: cerrado.activada_en,
+      resuelta_en: cerrado.resuelta_en ?? null,
+      cerrada_en: cerrado.cerrada_en ?? null,
+    };
+    return HttpResponse.json(respuesta);
   }),
 
   http.get(path('/panel/viajes/:id/emergencias'), ({ params, request }) => {
@@ -244,6 +276,15 @@ export const handlersEmergencias = [
     if (!registro) return errorContrato(404, 'no_encontrado', 'Viaje no encontrado');
     if (esEstadoTerminalMock(registro.detalle.viaje.estado)) {
       return errorContrato(409, 'viaje_en_estado_terminal', 'El viaje está en estado terminal');
+    }
+    // BRECHA-CONTRATO: tracer.48 solo documenta el terminal; el bff promovido
+    // (`internal/agregacion/emergencias.go`, `admiteEmergencia`) rechaza también fuera del recorrido.
+    if (!estadoAdmiteEmergencia(registro.detalle.viaje.estado)) {
+      return errorContrato(
+        409,
+        'viaje_no_admite_emergencia',
+        'Solo se admite emergencia en tránsito, en destino o en descarga',
+      );
     }
     const cuerpo = (await request.json()) as { activacion_id: string };
     // Mismo id para el caso y la entrada del viaje: la bandeja y el detalle lo enlazan.
@@ -290,6 +331,7 @@ export const handlersEmergencias = [
       creado_en: new Date().toISOString(),
     };
     notasPorCaso[eid] = [...(notasPorCaso[eid] ?? []), nota];
-    return HttpResponse.json(nota, { status: 201 });
+    // El contrato responde 201 sin cuerpo (bff.yaml `agregarNotaEmergenciaInterno`).
+    return new HttpResponse(null, { status: 201 });
   }),
 ];

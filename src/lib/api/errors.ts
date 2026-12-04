@@ -21,6 +21,11 @@ export type ApiErrorKind =
   | 'degradado'
   /** Conflicto de versión (409). Se resuelve recargando, no reintentando. */
   | 'conflicto'
+  /**
+   * El servidor rechazó la petición por sus datos (400, 422 u otro 4xx sin clase
+   * propia). No es un fallo de conexión: reintentar igual no cambia el resultado.
+   */
+  | 'invalido'
   /** Fallo de red o respuesta no interpretable. */
   | 'red';
 
@@ -52,6 +57,7 @@ export function kindFromStatus(status: number): ApiErrorKind {
   if (status === 404) return 'noEncontrado';
   if (status === 409) return 'conflicto';
   if (status >= 500) return 'degradado';
+  if (status >= 400) return 'invalido';
   return 'red';
 }
 

@@ -6,6 +6,7 @@ test('un 401 no recuperable corta la sesión y lleva al login con mensaje', asyn
   await page.goto('/login?redirect=/viajes');
   await page.getByPlaceholder('nombre@empresa.com').fill('operador@demo.ai27');
   await page.getByPlaceholder('••••••••').fill('demo1234');
+  await page.getByPlaceholder('Código de 6 dígitos').fill('123456');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 
   await expect(page).toHaveURL(/\/login\?.*motivo=sesion_finalizada/);

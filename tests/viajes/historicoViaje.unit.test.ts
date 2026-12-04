@@ -19,7 +19,9 @@ import { ApiError } from '@/lib/api/errors';
 import {
   ErrorAutorizacionInsuficiente,
   ErrorCondicionYaAbierta,
+  ErrorEstadiaNoDisponible,
   ErrorEstadiaYaCerrada,
+  ErrorIncidenciaNoDisponible,
   abrirIncidencia,
   cerrarEstadia,
   resolverIncidencia,
@@ -79,7 +81,10 @@ describe('wrapper historicoViaje — clasificación de conflictos y autorizació
   it('clasifica el 409 `condicion_ya_abierta` al abrir incidencia', async () => {
     server.use(
       http.post(path('/viajes/:id/incidencias'), () =>
-        HttpResponse.json({ error: { codigo: 'condicion_ya_abierta' } }, { status: 409 }),
+        HttpResponse.json(
+          { codigo: 'condicion_ya_abierta', mensaje: 'Ya abierta' },
+          { status: 409 },
+        ),
       ),
     );
     const err = await abrirIncidencia('VJ-1', { tipo_interno: 'Desvío' }, 'token').catch((e) => e);
@@ -87,10 +92,21 @@ describe('wrapper historicoViaje — clasificación de conflictos y autorizació
     expect((err as ApiError).codigo).toBe('condicion_ya_abierta');
   });
 
+  it('un 409 `conflicto` genérico al abrir incidencia también es condición ya abierta (H-3)', async () => {
+    // operacion -m emite el conflicto genérico de la plataforma en vez del código del contrato.
+    server.use(
+      http.post(path('/viajes/:id/incidencias'), () =>
+        HttpResponse.json({ codigo: 'conflicto', mensaje: 'ya hay una abierta' }, { status: 409 }),
+      ),
+    );
+    const err = await abrirIncidencia('VJ-1', { tipo_interno: 'Desvío' }, 'token').catch((e) => e);
+    expect(err).toBeInstanceOf(ErrorCondicionYaAbierta);
+  });
+
   it('clasifica el 409 `estadia_ya_cerrada` al cerrar estadía', async () => {
     server.use(
       http.patch(path('/viajes/:id/estadias/:eid'), () =>
-        HttpResponse.json({ error: { codigo: 'estadia_ya_cerrada' } }, { status: 409 }),
+        HttpResponse.json({ codigo: 'estadia_ya_cerrada', mensaje: 'Cerrada' }, { status: 409 }),
       ),
     );
     const err = await cerrarEstadia('VJ-1', 'EST-1', 'token').catch((e) => e);
@@ -98,10 +114,38 @@ describe('wrapper historicoViaje — clasificación de conflictos y autorizació
     expect((err as ApiError).codigo).toBe('estadia_ya_cerrada');
   });
 
+  it('un 404 al cerrar estadía es "ya cerrada o no existe", no viaje inexistente (H-1)', async () => {
+    server.use(
+      http.patch(path('/viajes/:id/estadias/:eid'), () =>
+        HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No hay' }, { status: 404 }),
+      ),
+    );
+    const err = await cerrarEstadia('VJ-1', 'EST-1', 'token').catch((e) => e);
+    expect(err).toBeInstanceOf(ErrorEstadiaNoDisponible);
+    expect((err as ApiError).status).toBe(404);
+    expect((err as ApiError).codigo).toBe('no_encontrado');
+  });
+
+  it('un 404 al resolver incidencia es "ya resuelta o no existe" (H-2)', async () => {
+    server.use(
+      http.patch(path('/viajes/:id/incidencias/:iid'), () =>
+        HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No hay' }, { status: 404 }),
+      ),
+    );
+    const err = await resolverIncidencia('VJ-1', 'INC-1', { resolucion: 'ok' }, 'token').catch(
+      (e) => e,
+    );
+    expect(err).toBeInstanceOf(ErrorIncidenciaNoDisponible);
+    expect((err as ApiError).status).toBe(404);
+  });
+
   it('clasifica el 403 al resolver incidencia como autorización insuficiente', async () => {
     server.use(
       http.patch(path('/viajes/:id/incidencias/:iid'), () =>
-        HttpResponse.json({ mensaje: 'Autorización insuficiente' }, { status: 403 }),
+        HttpResponse.json(
+          { codigo: 'prohibido', mensaje: 'Autorización insuficiente' },
+          { status: 403 },
+        ),
       ),
     );
     const err = await resolverIncidencia('VJ-1', 'INC-1', { resolucion: 'ok' }, 'token').catch(

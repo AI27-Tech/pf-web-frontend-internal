@@ -13,6 +13,8 @@ import {
 } from '@ai27-tech/ui';
 
 import { useAdministracionPort } from '@/context/AdministracionContext';
+import { useSession } from '@/context/SessionContext';
+import { puede, type Capacidad } from '@/lib/permisos';
 
 import { AltaUsuarioDialog } from './AltaUsuarioDialog';
 import { PanelUsuario } from './PanelUsuario';
@@ -46,9 +48,21 @@ const SECCIONES: readonly {
   readonly id: SeccionAdministracion;
   readonly etiqueta: string;
   readonly icono: LucideIcon;
+  /** Capacidad de la política que muestra la pestaña (afordancia; la autoridad es el `bff`). */
+  readonly capacidad: Capacidad;
 }[] = [
-  { id: 'usuarios', etiqueta: TEXTOS.usuariosTitulo, icono: Users },
-  { id: 'organizaciones', etiqueta: TEXTOS.organizacionesTitulo, icono: Building2 },
+  {
+    id: 'usuarios',
+    etiqueta: TEXTOS.usuariosTitulo,
+    icono: Users,
+    capacidad: 'administracion.usuarios',
+  },
+  {
+    id: 'organizaciones',
+    etiqueta: TEXTOS.organizacionesTitulo,
+    icono: Building2,
+    capacidad: 'administracion.organizaciones',
+  },
 ];
 
 /**
@@ -59,12 +73,13 @@ const SECCIONES: readonly {
  */
 export function AdministracionAutorizada({
   encabezado,
-  seccion,
+  seccion: seccionPedida,
   usuarioId,
   onCambiarSeccion,
   onAbrirUsuario,
 }: AdministracionAutorizadaProps) {
   const port = useAdministracionPort();
+  const { usuario } = useSession();
   const envio = useEnvioUnico();
   const [avisos, setAvisos] = useState<readonly Aviso[]>([]);
   const [altaAbierta, setAltaAbierta] = useState(false);
@@ -77,6 +92,13 @@ export function AdministracionAutorizada({
     const id = contador.current;
     setAvisos((previos) => [...previos, { id, texto, tipo }]);
   };
+
+  const secciones = SECCIONES.filter((item) => puede(usuario?.rol, item.capacidad));
+  // Una sección sin la capacidad del rol (p. ej. desde `?seccion=`) cae en la primera permitida.
+  const seccion =
+    secciones.some((item) => item.id === seccionPedida) || secciones[0] === undefined
+      ? seccionPedida
+      : secciones[0].id;
 
   const publicada =
     seccion === 'usuarios' ? port.capacidades.usuarios : port.capacidades.organizaciones;
@@ -145,7 +167,7 @@ export function AdministracionAutorizada({
       {encabezado(acciones)}
       <Tabs value={seccion} onChange={(valor) => onCambiarSeccion(valor as SeccionAdministracion)}>
         <TabList aria-label={TEXTOS.seccionesAdministracion}>
-          {SECCIONES.map((item) => (
+          {secciones.map((item) => (
             <Tab key={item.id} value={item.id} icon={<item.icono size={16} aria-hidden />}>
               {item.etiqueta}
             </Tab>

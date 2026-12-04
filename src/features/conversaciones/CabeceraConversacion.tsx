@@ -1,6 +1,7 @@
 // BRECHA-UI: la librería no tiene cabecera de panel con indicador de estado de punto (BRECHAS-UI #3).
 import { Badge, Button } from '@ai27-tech/ui';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
+import { esEscribible } from './afordancias';
 import { EtiquetasConversacion } from './EtiquetasConversacion';
 import estilos from './conversaciones.module.css';
 
@@ -45,6 +46,12 @@ export function CabeceraConversacion({
   onTransferir,
   onAtendida,
 }: CabeceraConversacionProps) {
+  // Una `abierta` con `escritura_hasta` vencida ya no admite escritura (el barrido la
+  // materializa después): se muestra como ventana cerrada.
+  const estadoVisible: Conversacion['estado'] =
+    conversacion.estado === 'abierta' && !esEscribible(conversacion)
+      ? 'solo_lectura'
+      : conversacion.estado;
   const hayAcciones =
     puedeReclamar ||
     puedeDevolverAlPool ||
@@ -63,8 +70,8 @@ export function CabeceraConversacion({
         </div>
       </div>
       <div className={estilos.cabeceraEstado}>
-        <span className={estilos.estadoPunto} data-estado={conversacion.estado}>
-          {TEXTO_ESTADO[conversacion.estado]}
+        <span className={estilos.estadoPunto} data-estado={estadoVisible}>
+          {TEXTO_ESTADO[estadoVisible]}
         </span>
         <EtiquetasConversacion conversacion={conversacion} sujetoId={sujetoId} />
         {soloLectura && <Badge variant="info">Solo lectura</Badge>}
