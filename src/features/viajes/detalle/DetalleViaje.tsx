@@ -54,6 +54,7 @@ import { EtaForm } from './etaForm';
 import { nombreEstado, pasosSeguimiento, siguientePaso } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
 import { useDetalleViaje } from './useDetalleViaje';
+import { formatearHoraPosicion } from '../posiciones/formatoPosicion';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
 import { SeccionEmergenciasViaje } from '@/features/emergencias/activacion/SeccionEmergenciasViaje';
@@ -388,7 +389,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       {/* Incidencia abierta: aviso arriba del detalle, con enlace al histórico (E8-T8). */}
       {incidenciaAbierta && (
         <Alert variant="warning">
-          {`Incidencia abierta desde ${new Date(incidenciaAbierta.abierta_en).toLocaleString()}. `}
+          {`Incidencia abierta desde ${formatearHoraPosicion(incidenciaAbierta.abierta_en)}. `}
           <Link
             to="/viajes/$id/historico"
             params={{ id }}
@@ -428,7 +429,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
               label="Fecha y hora del servicio"
               value={
                 viajeInterno.fecha_hora_servicio
-                  ? new Date(viajeInterno.fecha_hora_servicio).toLocaleString()
+                  ? formatearHoraPosicion(viajeInterno.fecha_hora_servicio)
                   : 'Sin fecha'
               }
               icon={<CalendarClock size={18} aria-hidden="true" />}
@@ -437,7 +438,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
               label="ETA estimado (no en vivo)"
               value={
                 viajeInterno.eta_estimado
-                  ? new Date(viajeInterno.eta_estimado).toLocaleString()
+                  ? formatearHoraPosicion(viajeInterno.eta_estimado)
                   : 'Sin ETA'
               }
               helpText="Valor indicativo"

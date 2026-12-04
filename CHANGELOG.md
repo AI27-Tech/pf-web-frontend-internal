@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026:12:03 17:00
+
+**Resumen:** La tarjeta de servicio del detalle del viaje mostraba la fecha como `12/3/2026, 3:25:22 PM` (formato y zona del navegador). Ahora usa el formato de DEC-156 #6-#7: `3 dic 2026, 15:25`, `America/Mexico_City`, 24 h.
+
+**Cambios:**
+
+- **Detalle del viaje:** "Fecha y hora del servicio", "ETA estimado" y el aviso de incidencia abierta usan `formatearHoraPosicion` (el formateador del mapa), sin crear otro.
+- **Pruebas:** `tests/viajes/FechaHoraYEta.test.tsx` con valores literales.
+  **Archivos modificados:**
+- `src/features/viajes/detalle/DetalleViaje.tsx`, `tests/viajes/FechaHoraYEta.test.tsx`
+
 ## 2026:12:03 15:40
 
 **Resumen:** Ajustes del Lead a la maqueta del mapa de la escolta tras ver la pantalla (DEC-159): pin visible en la posición, encuadre con margen, velocidad con unidad y lista compacta.

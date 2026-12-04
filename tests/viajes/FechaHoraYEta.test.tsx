@@ -145,3 +145,22 @@ describe('ETA: el valor del input local viaja en RFC3339', () => {
     await waitFor(() => expect(recibido).toBe(new Date('2026-10-21T18:30').toISOString()));
   });
 });
+
+describe('formato de fecha y hora del detalle (DEC-156 #6-#7)', () => {
+  it('muestra la fecha del servicio y el ETA en America/Mexico_City, 24 h', async () => {
+    rolActual = 'jefe_operativo';
+    const base = viajeAprobado('2026-12-03T21:25:22Z');
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () =>
+        HttpResponse.json({
+          ...base,
+          viaje: { ...base.viaje, eta_estimado: '2026-12-04T02:05:00Z' },
+        }),
+      ),
+    );
+    renderDetalle();
+
+    expect(await screen.findByText('3 dic 2026, 15:25')).toBeInTheDocument();
+    expect(screen.getByText('3 dic 2026, 20:05')).toBeInTheDocument();
+  });
+});
