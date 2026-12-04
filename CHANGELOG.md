@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026:12:04 14:25
+
+**Resumen:** `pnpm audit --prod` deja de reportar avisos: `seroval` sube de 1.6.7 a 1.8.5 y `seroval-plugins` de 1.6.7 a 1.8.1 en el lockfile. Es el segundo bloque de la tarjeta de Trello «Build de producción: CSP, sin worker de mocks y dependencias parchadas». Los avisos eran altos (GHSA-97r2-qh9m-474h, GHSA-wp97-x4hv-qvhp y otros), con parche en `seroval >= 1.6.8`. No cambia código, contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **`pnpm-lock.yaml`:** `pnpm update seroval seroval-plugins`. `seroval` llega por `@tanstack/react-router` > `@tanstack/router-core`, que lo declara como `^1.6.7`; la versión nueva queda dentro de ese rango, así que no hace falta un `overrides` ni subir el router. `package.json` no cambia. `seroval 1.8.5` tiene un día de publicada y pasa la política de `minimumReleaseAge` sin excepción.
+- **Efecto en el panel:** `seroval` es código de SSR del router; en una SPA el impacto probable era bajo, y sigue sin usarse en el panel de forma directa.
+  **Verificación:** `pnpm audit --prod`: sin vulnerabilidades. `pnpm typecheck` y `pnpm lint` sin errores. `pnpm test`: 1923 de 1923. `pnpm test:e2e`: 5 de 5. `vite build` sin modo: sin `mockServiceWorker.js`. **Fuera de alcance:** `pnpm audit` completo (con dependencias de desarrollo) reporta 25 avisos (1 crítico, 10 altos, 13 moderados, 1 bajo), en `undici`, `vite`, `brace-expansion`, `cross-spawn`, `minimatch`, `@vitest/mocker`, `source-map-js` y `zod`. No llegan al build de producción y la tarjeta pide `--prod`; no se tocaron.
+  **Archivos modificados:**
+- `pnpm-lock.yaml`
+- `CHANGELOG.md`
+
 ## 2026:12:04 14:12
 
 **Resumen:** El build de producción deja de publicar `mockServiceWorker.js`. El worker de MSW pasa de `public/` a `public-mock/`, y Vite usa esa carpeta como `publicDir` solo con `--mode mock`. Es el primer bloque de la tarjeta de Trello «Build de producción: CSP, sin worker de mocks y dependencias parchadas»; quedan fuera la CSP, el parche de `seroval`, el alcance del PAT y el job de build de producción. No cambia contrato, operaciones ni facultades por rol, ni el comportamiento del modo mock.
