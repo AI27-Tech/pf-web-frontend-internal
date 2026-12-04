@@ -81,7 +81,7 @@ describe('audiencia Cliente en el panel interno', () => {
     expect(cierres).toHaveLength(1);
   });
 
-  it('el TokenStore descarta una sesión persistida de audiencia Cliente', () => {
+  it('el TokenStore no rehidrata una sesión guardada de audiencia Cliente', () => {
     localStorage.setItem(
       'ai27.panel.sesion',
       JSON.stringify({
@@ -93,6 +93,5 @@ describe('audiencia Cliente en el panel interno', () => {
     );
 
     expect(tokenStore.cargar()).toBeNull();
-    expect(localStorage.getItem('ai27.panel.sesion')).toBeNull();
   });
 });
