@@ -175,6 +175,9 @@ No son comentarios: cada una tiene un mecanismo. Las de tracking son idénticas 
 `src/mocks/` contiene un `bff` y un `realtime` de mentira sobre MSW. Se activan solo con
 `VITE_ENABLE_MOCKS=true`, que vive en `.env.mock` y se carga con `--mode mock`; el import
 es dinámico, así que con la bandera apagada ni MSW ni los handlers entran en el bundle.
+El worker de MSW (`mockServiceWorker.js`) vive en `public-mock/`, no en `public/`: `vite.config.ts`
+usa esa carpeta como `publicDir` solo con `--mode mock`, y el build de producción no lo copia.
+Si se sube la versión de `msw`, el `postinstall` actualiza el archivo en `public-mock/`.
 
 **La decisión que hace que estos mocks valgan algo: devuelven la forma de contrato
 (`snake_case`, envoltorios de frescura), no modelos de la app.** Así la app corre su
