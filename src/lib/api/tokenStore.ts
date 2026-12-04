@@ -4,9 +4,8 @@
  * La sesión completa (accessToken, refreshToken y usuario) vive únicamente en
  * memoria: no se persiste en localStorage ni en sessionStorage. Recargar la página
  * pide iniciar sesión de nuevo. Es la misma política que DEC-102 fijó para el
- * refreshToken, extendida al accessToken y al usuario (decidido, pendiente de
- * registro como DEC). La cookie HttpOnly sigue siendo la evolución de seguridad y
- * exige cambiar el contrato.
+ * refreshToken, extendida al accessToken y al usuario (DEC-162). La cookie HttpOnly
+ * sigue siendo la evolución de seguridad y exige cambiar el contrato.
  *
  * El usuario no se guarda aparte: sale de los claims del accessToken al iniciar o
  * refrescar la sesión (`parseSesion`). La autoridad es el servidor en cada petición.

@@ -2,7 +2,7 @@
 
 ## 2026:12:04 12:49
 
-**Resumen:** La sesión del panel deja de guardarse en el navegador: el `accessToken`, el `usuario` y el `refreshToken` viven solo en memoria, y recargar la página pide iniciar sesión de nuevo. Es la opción C del brief de la tarjeta «Sesión: no confiar en el rol ni en el token guardados en el navegador» (propuesta de Kiro, aceptada; **decidida, pendiente de registro como DEC**). Reemplaza la rehidratación validada del commit `1549666` (entrada anterior de este archivo), que ya no tiene nada que rehidratar. Extiende a todo el contenido de la sesión lo que DEC-102 fijó para el `refreshToken`. No cambia contrato, operaciones ni facultades por rol.
+**Resumen:** La sesión del panel deja de guardarse en el navegador: el `accessToken`, el `usuario` y el `refreshToken` viven solo en memoria, y recargar la página pide iniciar sesión de nuevo. Es la opción C del brief de la tarjeta «Sesión: no confiar en el rol ni en el token guardados en el navegador» (propuesta de Kiro, aceptada por Angel Arredondo el 2026-12-04 y registrada como DEC-162 en el repo de contexto). Reemplaza la rehidratación validada del commit `1549666` (entrada anterior de este archivo), que ya no tiene nada que rehidratar. Extiende a todo el contenido de la sesión lo que DEC-102 fijó para el `refreshToken`. No cambia contrato, operaciones ni facultades por rol.
 **Cambios:**
 
 - **`tokenStore`:** `cargar`, `guardar` y `limpiar` operan solo sobre variables del módulo. Se elimina la lectura y escritura de `localStorage`. El `usuario` no se guarda aparte: sale de los claims del `accessToken` al iniciar o refrescar (`parseSesion`).
