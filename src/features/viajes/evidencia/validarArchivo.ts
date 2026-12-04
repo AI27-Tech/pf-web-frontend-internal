@@ -3,9 +3,9 @@
  * profundidad: la validación definitiva es del BFF y del almacén.
  *
  * Los límites los fijó DEC-161 (Fabricio y Producto): 10 MB por archivo y los tipos JPG, PNG,
- * WebP, HEIC y PDF. El contrato (`bff.yaml`, tracer.52) solo exige `tamano_bytes >= 1`; DEC-161
- * también prevé aplicar el límite en el servidor (ola de contratos y tarea en `pf-svc-operacion`).
- * Mientras eso llega, esta pantalla es más estricta que el backend, y está aceptado.
+ * WebP, HEIC y PDF. El contrato (`bff.yaml`, tracer.52) solo exige `tamano_bytes >= 1`. DEC-161
+ * también pide aplicar el límite en el servidor, pero lo difiere hasta que exista el almacén real
+ * (S3, DT-14). Mientras tanto esta pantalla es más estricta que el backend, y está aceptado.
  */
 export const TAMANO_MAXIMO_BYTES = 10 * 1024 * 1024;
 
