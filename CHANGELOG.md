@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026:12:04 12:32
+
+**Resumen:** Al rehidratar la sesión guardada en el navegador, el panel ya no confía en el `usuario` ni en el rol persistidos: los toma de los claims del `accessToken`. Antes, editar `usuario.rol` en `localStorage` mostraba las pantallas de otro rol. Es coherencia de interfaz: la autoridad sigue siendo el BFF en cada petición (DEC-053). No cambia contrato, operaciones ni facultades por rol. Tarjeta de Trello «Sesión: no confiar en el rol ni en el token guardados en el navegador».
+**Cambios:**
+
+- **`tokenStore.cargarPersistida`:** deja de hacer `JSON.parse(raw) as Sesion`. Valida que `sesionId` y `accessToken` sean texto y `expiraEn` un número finito, decodifica el token con `decodificarClaims` y `rolValido`, y arma el `usuario` con el `sub`, el rol y la audiencia del token. El `usuario` guardado se ignora.
+- **Sesión descartada:** si el JSON está roto, faltan campos o tienen otro tipo, el token no es un JWT, el rol no es uno de los ocho de DEC-045/DEC-053 o la audiencia no es Interno (DEC-054), se borra `ai27.panel.sesion` y el usuario inicia sesión de nuevo.
+- **Pruebas:** `src/lib/api/tokenStore.test.ts` (14 casos), entre ellos el rol editado a `administrador` con un token de `jefe_operativo`, que queda como `jefe_operativo`.
+- **Pendiente (no es de este PR):** si el `accessToken` y el `usuario` siguen persistidos en `localStorage` lo deciden Arquitectura y Seguridad, y debe registrarse como DEC. DEC-102 solo cubre el `refreshToken`, que ya vive en memoria. El panel no verifica la firma del token; el servidor la verifica en cada petición, así que un token falso con otro rol solo afectaría a la interfaz hasta la primera respuesta del BFF.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores en los archivos tocados; `vitest run` 122 archivos y 1931 pruebas en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/lib/api/tokenStore.ts`, `src/lib/api/tokenStore.test.ts`
+- `CHANGELOG.md`
+
 ## 2026:12:04 11:09
 
 **Resumen:** Valida en el cliente las tres entradas que llegan del exterior: el `redirect` del login, la URL de descarga de evidencia y el archivo a subir. Es defensa en profundidad; la validación definitiva sigue siendo del BFF y del almacén. Los límites de archivo y el esquema de la URL los fijó DEC-161 (Fabricio y Producto). No cambia contrato, operaciones ni facultades por rol. Tarjeta de Trello «Login y evidencia: validar redirección, URL de descarga y archivos a subir».
