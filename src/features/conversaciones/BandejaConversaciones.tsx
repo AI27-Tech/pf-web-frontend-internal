@@ -2,7 +2,10 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { MessageSquare } from 'lucide-react';
 import { Alert, EmptyState } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
-import { ErrorConversacionNoDisponible } from '@/lib/api/conversaciones';
+import {
+  ErrorConversacionNoDisponible,
+  ErrorSinAccesoConversacion,
+} from '@/lib/api/conversaciones';
 import { useSession } from '@/context/SessionContext';
 import { puede } from '@/lib/permisos';
 import { useTrabajoBandeja, type OrigenConversaciones } from './useTrabajoBandeja';
@@ -73,6 +76,14 @@ export function BandejaConversacionesBase({
   // Transferir solo existe en la solicitud: el destino es el id del sujeto (DEC-148 #74). En el
   // viaje sería el `sub` del destinatario, que el panel no conoce (DT-28).
   const puedeTransferir = origen === 'solicitud' && puede(usuario?.rol, 'solicitud.transferir');
+  // En la solicitud reclama solo `cotizacion`; `mensajeria` responde 403 al administrador.
+  const rolReclama =
+    origen === 'solicitud' ? puede(usuario?.rol, 'solicitud.conversacion.reclamar') : true;
+  // Quien opera la solicitud sin poder reclamarla es el administrador por herencia (DEC-148 #20):
+  // envía y transfiere sin reclamo propio, y `mensajeria` lo audita (#47). En el viaje nada cambia:
+  // el administrador opera con reclamo propio (DEC-152 #11).
+  const rolInterviene =
+    origen === 'solicitud' && puede(usuario?.rol, 'solicitud.conversacion.intervenir');
   const panelVisible = Boolean(detalle.conversacion && !detalle.cargando);
   // Con encabezado de página encima (solicitudes), la lista solo se titula 'Conversaciones'.
   const titulo = sinEncabezado
@@ -131,10 +142,14 @@ export function BandejaConversacionesBase({
             onDevolver={() => void detalle.devolver()}
             onAtendida={() => void detalle.atendida()}
             {...(puedeTransferir ? { onTransferir: detalle.transferir } : {})}
+            rolReclama={rolReclama}
+            rolInterviene={rolInterviene}
           />
         ) : detalle.error ? (
           <div className={estilos.detalleVacio}>
-            {detalle.error instanceof ErrorConversacionNoDisponible ? (
+            {/* 404 y 403 son la respuesta, no un fallo pasajero: sin reintento. */}
+            {detalle.error instanceof ErrorConversacionNoDisponible ||
+            detalle.error instanceof ErrorSinAccesoConversacion ? (
               <Alert variant="danger">{detalle.error.message}</Alert>
             ) : (
               <BloqueError

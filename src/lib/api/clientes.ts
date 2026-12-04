@@ -8,7 +8,10 @@ export interface ParamsListarClientes {
   readonly cursor?: string;
 }
 
-/** Obtiene una página de clientes ya filtrada por alcance y estado en el BFF. */
+/**
+ * Obtiene una página de clientes activos. Cualquier rol interno la consulta y el BFF no
+ * filtra por alcance (DEC-152 #15, tracer.48): devuelve todos los activos.
+ */
 export async function listarClientes(
   params: ParamsListarClientes,
   accessToken: string,

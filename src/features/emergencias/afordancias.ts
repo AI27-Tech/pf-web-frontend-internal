@@ -6,7 +6,7 @@
  */
 import type { Rol } from '@ai27-tech/contracts/roles';
 import type { EstadoEmergencia, Reclamo } from '@/lib/contracts/emergencias';
-import { esTerminal } from '@/lib/contracts/viajeDetalle';
+import { EstadoViaje, esTerminal } from '@/lib/contracts/viajeDetalle';
 import { puede } from '@/lib/permisos';
 
 /** Vista mínima del caso que necesitan las afordancias. */
@@ -49,13 +49,34 @@ export function puedeCerrar(rol: Rol | null, caso: CasoParaAfordancias): boolean
   return caso.estado === 'resuelta' && puede(rol, 'emergencia.cerrar');
 }
 
+/*
+ * BRECHA-CONTRATO: tracer.48 (`activarEmergenciaInterno`) solo documenta el 409
+ * `viaje_en_estado_terminal`. El bff promovido (`internal/agregacion/emergencias.go`,
+ * `admiteEmergencia`) además rechaza con 409 `viaje_no_admite_emergencia` cualquier
+ * estado fuera del recorrido. En ejecución manda el backend; la UI lo refleja aquí.
+ */
+/** Estados del recorrido en los que el bff admite activar una emergencia. */
+const ESTADOS_QUE_ADMITEN_EMERGENCIA: readonly EstadoViaje[] = [
+  EstadoViaje.EnTransito,
+  EstadoViaje.EnDestino,
+  EstadoViaje.EnDescarga,
+];
+
+/** Explicación visible del botón deshabilitado fuera del recorrido. */
+export const MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO =
+  'La emergencia se activa cuando el viaje está en tránsito, en destino o en descarga.';
+
+/** El estado del viaje admite activar una emergencia (en tránsito, en destino o en descarga). */
+export function estadoAdmiteEmergencia(estadoViaje: string): boolean {
+  return ESTADOS_QUE_ADMITEN_EMERGENCIA.includes(estadoViaje as EstadoViaje);
+}
+
 /**
- * Activar: monitoreo y administrador, sobre un viaje no terminal. Los terminales
- * salen de `esTerminal` del paquete generado; no se copia la lista.
+ * Activar: monitoreo y administrador, con el viaje en el recorrido (en tránsito, en
+ * destino o en descarga). Fuera del recorrido el bff responde 409.
  */
 export function puedeActivar(rol: Rol | null, estadoViaje: string): boolean {
-  const estadoTipado = estadoViaje as Parameters<typeof esTerminal>[0];
-  return puede(rol, 'emergencia.activar') && !esTerminal(estadoTipado);
+  return puede(rol, 'emergencia.activar') && estadoAdmiteEmergencia(estadoViaje);
 }
 
 /** Anotar: monitoreo y administrador, mientras el caso no esté `cerrada`. */
@@ -63,7 +84,15 @@ export function puedeAnotar(rol: Rol | null, caso: CasoParaAfordancias): boolean
   return puede(rol, 'emergencia.anotar') && caso.estado !== 'cerrada';
 }
 
-/** El botón de activar vive en la cabecera del detalle: se muestra si el rol puede y el viaje no es terminal. */
+/**
+ * El botón de activar vive en la cabecera del detalle: se muestra si el rol puede y el
+ * viaje no es terminal. Fuera del recorrido se muestra deshabilitado (ver `puedeActivar`).
+ * Los terminales salen de `esTerminal` del paquete generado; no se copia la lista.
+ */
 export function puedeMostrarActivacion(rol: Rol | null, estadoViaje: string): boolean {
-  return puede(rol, 'emergencia.verDeViaje') && puedeActivar(rol, estadoViaje);
+  return (
+    puede(rol, 'emergencia.verDeViaje') &&
+    puede(rol, 'emergencia.activar') &&
+    !esTerminal(estadoViaje as EstadoViaje)
+  );
 }

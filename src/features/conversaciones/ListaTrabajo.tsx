@@ -4,19 +4,12 @@ import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { ErrorSinAcceso, ErrorSinBandeja } from '@/lib/api/conversaciones';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
+import { formatearCorto } from '@/lib/fechas';
 import { BannerEstado } from './BannerEstado';
 import { EtiquetasConversacion } from './EtiquetasConversacion';
 import { SkeletonListaConversaciones } from './SkeletonsConversaciones';
 import { useCargaAlFinal } from './useCargaAlFinal';
 import estilos from './conversaciones.module.css';
-
-/** Hora si es de hoy; si no, día y mes. */
-function formatoCompacto(iso: string): string {
-  const fecha = new Date(iso);
-  return fecha.toDateString() === new Date().toDateString()
-    ? fecha.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : fecha.toLocaleDateString([], { day: '2-digit', month: 'short' });
-}
 
 /** Parte media: la lista de conversaciones. La elegida se abre en la columna derecha. */
 export function ListaTrabajo({
@@ -105,7 +98,7 @@ export function ListaTrabajo({
                   {nombres[item.cliente_id] ?? 'Cliente no disponible'}
                 </strong>
                 <EtiquetasConversacion conversacion={item} sujetoId={sujetoId} />
-                <small className={estilos.filaFecha}>{formatoCompacto(item.abierta_en)}</small>
+                <small className={estilos.filaFecha}>{formatearCorto(item.abierta_en)}</small>
               </button>
             </li>
           ))}

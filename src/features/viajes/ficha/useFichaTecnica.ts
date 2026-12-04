@@ -8,7 +8,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
-import { ApiError, esNoEncontrado, esProhibido, esSesionInvalida } from '@/lib/api/errors';
+import { esNoEncontrado, esProhibido, esSesionInvalida } from '@/lib/api/errors';
 import { guardarFicha, listarGps, obtenerFicha } from '@/lib/api/fichaTecnica';
 import { obtenerAsignacion, obtenerDetalle } from '@/lib/api/viajeDetalle';
 import type {
@@ -27,7 +27,6 @@ export interface FichaTecnicaHook {
   readonly cargando: boolean;
   readonly cargandoGps: boolean;
   readonly cargandoEscolta: boolean;
-  readonly fichaVacia: boolean;
   readonly error: Error | null;
   readonly errorGps: Error | null;
   readonly errorEscolta: Error | null;
@@ -36,7 +35,7 @@ export interface FichaTecnicaHook {
   readonly esNoAutorizado: boolean;
   /** 403 en el detalle o la ficha: sin permiso para esta ficha; la sesión sigue. */
   readonly esProhibido: boolean;
-  /** 404 en el detalle: el viaje no existe o queda fuera del alcance. */
+  /** 404 en el detalle o la ficha: el viaje no existe o queda fuera del alcance. */
   readonly esNoEncontrado: boolean;
   readonly guardando: boolean;
   readonly reintentar: () => void;
@@ -89,12 +88,14 @@ export function useFichaTecnica(id: string): FichaTecnicaHook {
     },
   });
 
-  const fichaError = fichaQuery.error as Error | null;
-  const fichaVacia = fichaError instanceof ApiError && fichaError.kind === 'noEncontrado';
+  // Un viaje sin captura responde 200 con la ficha vacía; operacion (rama pf-op-m,
+  // internal/viajes/ficha.go, ObtenerFicha) solo responde 404 si el viaje no existe.
+  // Por eso un 404 de la ficha es "viaje no encontrado", igual que el del detalle.
+  const fichaNoEncontrada = esNoEncontrado(fichaQuery.error);
   const error = detalleQuery.error
     ? (detalleQuery.error as Error)
-    : fichaError && !fichaVacia
-      ? fichaError
+    : fichaQuery.error && !fichaNoEncontrada
+      ? (fichaQuery.error as Error)
       : null;
 
   return {
@@ -105,7 +106,6 @@ export function useFichaTecnica(id: string): FichaTecnicaHook {
     cargando: detalleQuery.isPending || fichaQuery.isPending,
     cargandoGps: gpsQuery.isPending,
     cargandoEscolta: escoltaQuery.isPending,
-    fichaVacia,
     error,
     errorGps: gpsQuery.isError ? (gpsQuery.error as Error) : null,
     errorEscolta: escoltaQuery.isError ? (escoltaQuery.error as Error) : null,
@@ -120,7 +120,7 @@ export function useFichaTecnica(id: string): FichaTecnicaHook {
     // Solo el detalle y la ficha bloquean la pantalla; GPS, escolta y guardado
     // dicen su falta de permiso en su propia sección.
     esProhibido: esProhibido(detalleQuery.error) || esProhibido(fichaQuery.error),
-    esNoEncontrado: esNoEncontrado(detalleQuery.error),
+    esNoEncontrado: esNoEncontrado(detalleQuery.error) || fichaNoEncontrada,
     guardando: mutation.isPending,
     reintentar: () => {
       void detalleQuery.refetch();

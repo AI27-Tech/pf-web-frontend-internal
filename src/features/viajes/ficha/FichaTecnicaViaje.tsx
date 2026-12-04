@@ -83,7 +83,8 @@ function ContenidoFicha({ id }: FichaTecnicaViajeProps) {
     return <SinPermiso onVolver={() => void navigate({ to: '/viajes/$id', params: { id } })} />;
   }
 
-  // Un 404 del detalle es "no encontrado": el viaje no existe o queda fuera del alcance.
+  // Un 404 del detalle o de la ficha es "no encontrado": el viaje no existe o queda fuera
+  // del alcance.
   if (f.esNoEncontrado) {
     return <ViajeNoEncontrado onVolver={() => void navigate({ to: '/viajes' })} />;
   }
@@ -182,10 +183,7 @@ function FichaSeccion({
         {f.ficha ? (
           <FichaConfirmada ficha={f.ficha} gps={f.gps} />
         ) : (
-          <EstadoFichaVacia
-            inexistente={f.fichaVacia}
-            onCapturar={puedeEditar ? () => setEditando(true) : undefined}
-          />
+          <EstadoFichaVacia onCapturar={puedeEditar ? () => setEditando(true) : undefined} />
         )}
       </Card>
 
@@ -445,20 +443,13 @@ function FichaConfirmada({
 }
 
 /** Sin ficha. Sin `onCapturar` (rol de solo lectura) no se ofrece el botón. */
-function EstadoFichaVacia({
-  inexistente,
-  onCapturar,
-}: {
-  readonly inexistente: boolean;
-  readonly onCapturar: (() => void) | undefined;
-}) {
+function EstadoFichaVacia({ onCapturar }: { readonly onCapturar: (() => void) | undefined }) {
+  // Un viaje sin captura llega como ficha vacía (200); el 404 es "viaje no encontrado".
   return (
     <CardBody>
       <Stack gap={3} align="start">
         <p className="ui-text-body-sm" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
-          {inexistente
-            ? 'La ficha aún no existe para este viaje.'
-            : 'La ficha no tiene datos capturados.'}
+          La ficha no tiene datos capturados.
         </p>
         {onCapturar && (
           <Button variant="primary" type="button" onClick={onCapturar}>

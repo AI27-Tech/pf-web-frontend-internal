@@ -21,6 +21,7 @@ import {
 import type {
   CotizacionEntrada,
   EstadoSolicitud,
+  MotivoEntrada,
   PagoEntrada,
   ReprogramacionEntrada,
   Solicitud,
@@ -118,7 +119,7 @@ export function useAccionesSolicitud(id: string) {
     onSuccess: alTerminar,
   });
   const revertir = useMutation({
-    mutationFn: (motivo: string) => revertirPago(id, motivo, token),
+    mutationFn: (entrada: MotivoEntrada) => revertirPago(id, entrada, token),
     onSuccess: alTerminar,
   });
   const aprobar = useMutation({
@@ -126,7 +127,7 @@ export function useAccionesSolicitud(id: string) {
     onSuccess: alTerminar,
   });
   const rechazar = useMutation({
-    mutationFn: (motivo: string) => rechazarSolicitud(id, motivo, token),
+    mutationFn: (entrada: MotivoEntrada) => rechazarSolicitud(id, entrada, token),
     onSuccess: alTerminar,
   });
 

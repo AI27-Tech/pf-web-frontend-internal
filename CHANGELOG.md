@@ -1,30 +1,81 @@
 # CHANGELOG
 
-## 2026:12:03 17:00
+## 2026:12:04 11:00
 
-**Resumen:** La tarjeta de servicio del detalle del viaje mostraba la fecha como `12/3/2026, 3:25:22 PM` (formato y zona del navegador). Ahora usa el formato de DEC-156 #6-#7: `3 dic 2026, 15:25`, `America/Mexico_City`, 24 h.
-
-**Cambios:**
-
-- **Detalle del viaje:** "Fecha y hora del servicio", "ETA estimado" y el aviso de incidencia abierta usan `formatearHoraPosicion` (el formateador del mapa), sin crear otro.
-- **Pruebas:** `tests/viajes/FechaHoraYEta.test.tsx` con valores literales.
-  **Archivos modificados:**
-- `src/features/viajes/detalle/DetalleViaje.tsx`, `tests/viajes/FechaHoraYEta.test.tsx`
-
-## 2026:12:03 15:40
-
-**Resumen:** Ajustes del Lead a la maqueta del mapa de la escolta tras ver la pantalla (DEC-159): pin visible en la posición, encuadre con margen, velocidad con unidad y lista compacta.
+**Resumen:** El mapa de posiciones de la escolta deja su formateador propio de hora y antigüedad y usa `src/lib/fechas.ts` (DEC-156 #6-#7), el único módulo de fechas del panel. Se funde `pf-wfi-d` con el PR 43, que ya corrigió la fecha de la tarjeta de servicio.
 
 **Cambios:**
 
-- **Pin:** cada unidad lleva un punto (16 px, color primario con borde claro y aro oscuro, legible sobre el mapa claro del INEGI y con variables del tema) en el punto exacto, y la etiqueta desplazada a su derecha. Nombre de la unidad en `title`, `alt` y `aria-label`.
-- **Encuadre:** `fitBounds` con margen (60 px, 200 px a la derecha por la etiqueta) y `maxZoom` 17, el límite verificado del INEGI. Con una sola unidad, `setView` con zoom fijo 15.
-- **Velocidad:** "62 km/h" cuando `fuente` es `motive` (entrega `kph`); otra fuente, sin unidad; `0` es "0 km/h"; ausente es "sin dato". Se quita el TODO de la unidad.
-- **Lista:** alineada arriba, sin repartir espacio al estirarse a la altura del mapa.
-- **Pruebas:** `textoVelocidad` y la sección actualizadas. No se prueba Leaflet en jsdom.
-  **Verificación:** `typecheck`, `lint`, `test` (1717) y `build` en verde. Chromium headless contra `dev:mock`: pines visibles, etiquetas dentro del mapa, "0 km/h" y "62 km/h", lista compacta.
+- **Posiciones:** la hora usa `formatearFechaHora` y la antigüedad `formatearRelativo`. Se borran `formatearHoraPosicion` y `antiguedadPosicion` de `formatoPosicion.ts`; quedan `textoRumbo` y `textoVelocidad`, que no son fechas.
+- **Formato visible:** la hora no cambia (`30 nov 2026, 14:05`). La antigüedad pasa de "hace 45 s" a "hace un momento" (menos de 1 min), y a partir de 24 h ya no se repite entre paréntesis.
+- **Pruebas:** `PosicionesViaje.test.tsx` ajustada. La prueba de formato del detalle en `FechaHoraYEta.test.tsx` se conserva: `pf-wfi-d` no prueba el detalle renderizado.
   **Archivos modificados:**
-- `src/features/viajes/posiciones/{MapaPosiciones.tsx,SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:03 19:00
+
+**Resumen:** El Lead decidió quitar «Últimos 7 días» del dashboard (DEC-160, enmienda DEC-136 #3, según la revisión del PR 43). Se vuelve al dashboard de una sola vista. Los cambios del commit `bc7463f` en el dashboard quedan sin efecto; la selección de la escolta y las sugerencias pequeñas se conservan.
+**Cambios:**
+
+- **Dashboard de monitoreo:** vuelve el estado de `3149b24`: una sola vista, los viajes en curso, con filtros de estado, cliente y fecha de creación, y la columna «Cliente». Se retiran de nuevo `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`. El informe de auditoría y el CHANGELOG citan DEC-160 en lugar de «pendiente de registro».
+- **Filtro «Creado»:** al haber una sola vista, `filtrarViajes` evalúa solo `creado_en` y se elimina la bandera `incluirCierre` que se agregó en `e53f839`. `FilaFiltrable` ya no tiene `cerrado_en`. El rótulo coincide con lo que se evalúa.
+- **Pendiente para otro PR:** retirar el código muerto que deja la decisión: `VistaDashboard` y `reporteEstados` en `lib/api/reportes.ts`, sus mocks (`reporteEstadosMock` y el handler) y la rama `rango` de `tests/viajes/parametrosDashboard.property.test.ts`. No se hace aquí para no agrandar el PR.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run` en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/parametrosDashboard.property.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
+## 2026:12:03 18:10
+
+**Resumen:** Atiende las sugerencias pequeñas de la revisión del PR 43. No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Emergencias (Reacción):** `EmergenciaShell` se remonta al cambiar el id de la ruta (`key={id}`), así que ya no se ve el caso anterior bajo la URL nueva.
+- **Solicitudes, confirmar pago:** la fecha del pago no puede ser futura. El tope del campo es el menor entre el último día de la vigencia y hoy en la zona del panel; antes era solo el último día de la vigencia. El servidor sigue decidiendo la vigencia. Prueba nueva en `Solicitudes.test.tsx`.
+- **Dashboard de monitoreo:** el filtro de fecha «Creado» de «En curso» ya no evalúa `cerrado_en`. `filtrarViajes` recibe `incluirCierre` (por omisión `true`) y el dashboard lo activa solo en «Últimos 7 días», cuyo rótulo es «Creado o cerrado». Prueba nueva en `filtrosViajes.test.ts`.
+- **Formato:** `prettier` aplicado a `BandejaSolicitudes.tsx`, `HistoricoViaje.tsx`, `DashboardMonitoreo.tsx` y `Solicitudes.test.tsx`. Solo espacios y saltos de línea.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `prettier` sin diferencias en los archivos del PR (`--end-of-line auto`); `vitest run` 118 archivos y 1860 pruebas en verde. La prueba de la fecha futura falla sin el arreglo. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/routes/_private/emergencias/$id/route.tsx`
+- `src/features/solicitudes/DialogosSolicitud.tsx`, `src/features/solicitudes/BandejaSolicitudes.tsx`, `tests/solicitudes/Solicitudes.test.tsx`
+- `src/features/monitoreo/dashboard/{DashboardMonitoreo.tsx,filtrosViajes.ts,filtrosViajes.test.ts}`
+- `src/features/viajes/historico/HistoricoViaje.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:03 17:30
+
+**Resumen:** Atiende la revisión del PR 43. Restaura la vista «Últimos 7 días» del dashboard, que contradecía DEC-136 #3 (DECIDIDA) sin una DEC que la enmendara, y corrige la selección obsoleta al asignar la escolta.
+**Cambios:**
+
+- **Dashboard de monitoreo:** se revierten `562f4fc` y `e0605d8`. Vuelven las dos vistas de DEC-136 («En curso» y «Últimos 7 días», con `reporteEstados` rotulado como cambios de estado) y se retiran el filtro de cliente y la columna «Cliente» que ese commit agregó. Se conserva el enlace «Ver todos los viajes» de `9bfed94`. El filtro de cliente queda para otro PR, con su decisión de producto.
+- **Asignación de escolta (`AsignacionForm`):** la selección se concilia con las unidades asignables vigentes en cada render. Antes, una unidad que dejaba de ser asignable tras refrescar el roster (409/400) seguía en el `Set` y se reenviaba, y el botón seguía habilitado. Ahora no se envía y el botón se deshabilita si no queda ninguna. Prueba nueva: `asignacionForm.test.tsx`.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run` 118 archivos y 1858 pruebas en verde. La prueba nueva falla sin el arreglo. En una corrida, `BandejaConversaciones.test.tsx` falló una vez con la suite completa bajo carga y pasó sola y en la corrida siguiente. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/viajes/detalle/asignacionForm.tsx`, `src/features/viajes/detalle/asignacionForm.test.tsx` (nuevo)
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; vuelven `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/parametrosDashboard.property.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
+## 2026:12:03 16:07
+
+**Resumen:** Registra los dos commits de la rama `feature/auditoria-interno` posteriores a la entrada anterior, que no tenían entrada: el enlace del dashboard y la reestructuración de la vista de Reacción en rutas con pestañas. Es presentación y navegación: no cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Dashboard de monitoreo:** «Ver todos los viajes» se ve como enlace (`text-primary` y `underline`); ya llevaba a `/viajes`, pero el reinicio de estilos de Tailwind lo dejaba como texto normal.
+- **Emergencias (Reacción):** el caso deja de abrirse en un panel lateral de la bandeja y pasa a su propia ruta `/emergencias/$id`, con un cascarón (`EmergenciaShell`) análogo a `ViajeShell`: encabezado con estado y acciones del caso, y pestañas «Detalle» (`/emergencias/$id`) y «Bitácora» (`/emergencias/$id/bitacora`). El caso se carga una vez y las pestañas lo leen de `CasoEmergenciaContexto`. `/emergencias` queda como bandeja (`emergencias/index.tsx`) con métricas de los casos cargados, aviso de los casos propios en atención y el número de casos abiertos en el título de la pestaña del navegador. El detalle agrupa datos del servicio y ruta en tarjetas, el teléfono del custodio es un enlace `tel:` con botón para copiar y el estado del caso tiene su propio badge. Se retira `PanelCaso.tsx`. Las rutas siguen protegidas por `emergencia.bandeja`.
+- **Componente local:** `EstadisticasBandeja.module.css`, marcado `BRECHA-UI` (a `Stat` de `@ai27-tech/ui` 0.3.0-beta.2 le falta una variante de énfasis), solo con tokens `--ui-*`.
+  **Verificación:** `tsc --build --force`, `eslint . --max-warnings=0` y `vite build` sin errores; `vitest run` 117 archivos y 1858 pruebas en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `tests/viajes/DashboardMonitoreo.test.tsx`
+- `src/features/emergencias/{BandejaEmergencias,DialogoResolucion,ListaCasos}.tsx`, `src/features/emergencias/etiquetas.ts`
+- `src/features/emergencias/{BitacoraEmergencia,EmergenciaShell,EsqueletoEmergencia,EstadisticasBandeja,EstadoEmergenciaBadge,NavegacionEmergencia,ResumenEmergencia,TelefonoCustodio}.tsx`, `src/features/emergencias/CasoEmergenciaContexto.ts`, `src/features/emergencias/EstadisticasBandeja.module.css` (nuevos)
+- `src/features/emergencias/PanelCaso.tsx`, `src/routes/_private/emergencias.tsx` (eliminados)
+- `src/routes/_private/emergencias/index.tsx`, `src/routes/_private/emergencias/$id/{route,index,bitacora}.tsx` (nuevos)
+- `tests/emergencias/BandejaEmergencias.test.tsx`, `tests/emergencias/polling.test.tsx`
+- `CHANGELOG.md`
 
 ## 2026:12:03 16:00
 
@@ -40,6 +91,21 @@
   **Pendiente:** el INEGI es un servidor ajeno sin garantía de servicio publicada; la decisión de producción sigue abierta. Es un mapa topográfico oficial, no un proveedor de tiles comercial.
   **Archivos modificados:**
 - `src/features/viajes/posiciones/{MapaPosiciones.tsx,configMapaBase.ts}` (nuevo), `tests/viajes/configMapaBase.test.ts` (nuevo), `.env.example`
+
+## 2026:12:03 15:40
+
+**Resumen:** Ajustes del Lead a la maqueta del mapa de la escolta tras ver la pantalla (DEC-159): pin visible en la posición, encuadre con margen, velocidad con unidad y lista compacta.
+
+**Cambios:**
+
+- **Pin:** cada unidad lleva un punto (16 px, color primario con borde claro y aro oscuro, legible sobre el mapa claro del INEGI y con variables del tema) en el punto exacto, y la etiqueta desplazada a su derecha. Nombre de la unidad en `title`, `alt` y `aria-label`.
+- **Encuadre:** `fitBounds` con margen (60 px, 200 px a la derecha por la etiqueta) y `maxZoom` 17, el límite verificado del INEGI. Con una sola unidad, `setView` con zoom fijo 15.
+- **Velocidad:** "62 km/h" cuando `fuente` es `motive` (entrega `kph`); otra fuente, sin unidad; `0` es "0 km/h"; ausente es "sin dato". Se quita el TODO de la unidad.
+- **Lista:** alineada arriba, sin repartir espacio al estirarse a la altura del mapa.
+- **Pruebas:** `textoVelocidad` y la sección actualizadas. No se prueba Leaflet en jsdom.
+  **Verificación:** `typecheck`, `lint`, `test` (1717) y `build` en verde. Chromium headless contra `dev:mock`: pines visibles, etiquetas dentro del mapa, "0 km/h" y "62 km/h", lista compacta.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{MapaPosiciones.tsx,SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`
 
 ## 2026:12:03 13:41
 
@@ -66,6 +132,48 @@
 - `src/mocks/posiciones.ts` (nuevo), `src/mocks/handlers.ts`
 - `tests/viajes/PosicionesViaje.test.tsx` (nuevo), `tests/viajes/{Asignacion,CierreViaje,DetalleViajeRoles,FechaHoraYEta}.test.tsx`
 - `CHANGELOG.md`
+
+## 2026:12:02 13:50
+
+**Resumen:** Revisión de la auditoría contra `tracer.48` antes de confirmarla en commits por área. Corrige un defecto de la regla de aprobación, una prueba que dependía de la zona del navegador y deja documentado el trabajo de DEC-156 que la entrada anterior no cubría.
+**Cambios:**
+
+- **Solicitudes:** «Aprobar» se bloquea de nuevo con la fecha del servicio vencida. `bloqueoAprobacion` comparaba un instante con `Z` usando una función que solo lee hora de pared del panel y nunca bloqueaba.
+- **Pruebas:** `CrearViaje.test.tsx` espera el instante en `America/Mexico_City` (DEC-156 #6) y no el de la zona del navegador.
+- **DEC-156 (ya en el árbol, sin entrada previa):** `src/lib/fechas.ts` con la zona y el formato del panel (#6 y #7), inicio del administrador en `/monitoreo/dashboard` (#4) y subtítulo del login (#8). Pendiente de #8: segunda pantalla para el código y mensajes de código vencido e IdP no disponible.
+- **Dashboard:** una sola vista, los viajes en curso, sin pestañas ni selector de vista. Se retira «Últimos 7 días» (`reporteEstados`, cambios de estado) porque sus cifras no correspondían a la tabla; lo decidió el Lead y enmienda DEC-136 #3 (DEC-160). Filtros: estado, cliente (solo con viajes de dos o más clientes) y fecha de creación. La columna «Cerrado» (siempre vacía en «en curso») se cambia por «Cliente». `lib/api/reportes.ts` y los mocks de `reporteEstados` quedan sin uso; su retiro queda para otro PR.
+- **Viajes:** comentario de `causaTransicion.ts` actualizado: la cancelación en nombre del cliente (DEC-156 #1 y #2, `tracer.49`) volverá a exigir motivo cuando el panel la ofrezca.
+- **Informe de auditoría:** nueva sección 11 con lo anterior, la corrección del inicio del administrador y lo que `tracer.49` deja desactualizado de la sección 7.2.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run --maxWorkers=3` 117 archivos y 1853 pruebas en verde. Cada commit de la rama compila por separado. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`
+- `tests/viajes/DashboardMonitoreo.test.tsx`
+- `tests/viajes/parametrosDashboard.property.test.ts`
+- `src/features/solicitudes/afordancias.ts`
+- `src/features/viajes/detalle/causaTransicion.ts`
+- `tests/viajes/CrearViaje.test.tsx`
+- `tests/viajes/causaTransicion.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
+## 2026:11:30 18:00
+
+**Resumen:** Auditoría del panel contra el contrato `tracer.48` y el backend promovido (`-m`: bff v0.1.26, operacion v0.1.23, mensajeria v0.1.12, identidad v0.1.10). La interfaz deja de ofrecer acciones que el backend rechaza y traduce los rechazos reales. Donde el backend y el contrato difieren, manda el backend y el código lleva `BRECHA-CONTRATO`.
+**Cambios:**
+
+- **Errores (`lib/api`):** un 400/422 es `kind: 'invalido'`, ya no `'red'` ("falla de conexión"). Un 2xx sin cuerpo (p. ej. el `201` de la nota de emergencia) es éxito.
+- **Emergencias:** activar solo en `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA` (bff `admiteEmergencia`); en otro estado no terminal el botón sale deshabilitado con la explicación. Se traducen `viaje_no_admite_emergencia`, `transicion_invalida` y el 404 de activación. La nota ya no se reporta como fallo ni se duplica.
+- **Conversaciones:** la escritura respeta `escritura_hasta`; en `tipo=solicitud` el administrador no reclama y sí interviene (envía y transfiere) por herencia (DEC-148 #20, #47); 403 sin reintento; `client_message_id` nuevo tras un 4xx.
+- **Viajes:** alta y asignación con todas las unidades activas (roster completo), columna «Cliente de la unidad» con marca de préstamo, tipo de servicio y cliente en el detalle, mensajes reales para los 400/409 de asignación, fecha y ETA; refresco tras un 409 de transición; bandeja con estado legible y paginación por cursor; sin `PATRULLA_EN_CAMINO` en filtros.
+- **Dashboard:** vista «Últimos 7 días» con `reporteEstados` (DEC-136 #3), indicador de frescura y "Sin clientes asignados" (DEC-149 #24).
+- **Histórico, ficha y evidencia:** cerrar una estadía ya cerrada o resolver una incidencia ya resuelta (404 del backend) avisa y recarga sin sacar del viaje; cualquier 409 al abrir incidencia es "ya hay una abierta" y el botón se deshabilita con una en atención; GPS con todas las páginas; sondeo del escaneo acotado (el backend no escanea, todo queda `pendiente`).
+- **Solicitudes:** no se aprueba con la fecha del servicio vencida, no se confirma un segundo pago tardío, la fecha del pago se acota a la vigencia, textos según el rol y `VENCIDA` con su propio badge.
+- **Sesión y administración:** la caché se vacía al salir, al cortar la sesión y al entrar otro usuario; segundo factor obligatorio (DEC-094; código demo `123456`); una cuenta de cliente no entra al panel; refresco programado coordinado; una organización desactivada no se edita; se retiran códigos que no existen en contrato ni backend.
+- **Permisos:** `solicitud.conversacion.reclamar` (COT) y `solicitud.conversacion.intervenir` (ADM).
+- **Mocks:** códigos, orden de validación y forma de error `{ codigo, mensaje }` como el backend `-m`.
+  **Verificación:** `vitest run` 116 archivos y 1821 pruebas en verde; `tsc --build --force`, `eslint . --max-warnings=0` y `vite build` sin errores. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Pendiente (backend, contrato o Producto):** documentar en el contrato `viaje_no_admite_emergencia`, `transicion_invalida`, los 409 `conflicto`/400 de asignación y transición, el 404 de estadía e incidencia, `sujeto_desactivado`/`autoescalamiento` de `fijarClientesSujeto`; guarda de rol de `asignarRecursos` y de `descargarViaje` (JO) en operacion; escáner de adjuntos; lectura de destinos de transferencia para `cotizacion` (Q-D); condiciones en `ViajeResumen`.
 
 ## 2026:11:30 14:20
 

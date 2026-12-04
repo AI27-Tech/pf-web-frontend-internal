@@ -16,14 +16,10 @@ import { ApiError, esNoEncontrado, esProhibido } from '@/lib/api/errors';
 import type { PosicionUnidad } from '@/lib/contracts/posiciones';
 import type { Unidad } from '@/lib/contracts/unidades';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
+import { formatearFechaHora, formatearRelativo } from '@/lib/fechas';
 import { puede } from '@/lib/permisos';
 import { vehiculoLegible } from '../unidadLegible';
-import {
-  antiguedadPosicion,
-  formatearHoraPosicion,
-  textoRumbo,
-  textoVelocidad,
-} from './formatoPosicion';
+import { textoRumbo, textoVelocidad } from './formatoPosicion';
 import { usePosicionesViaje } from './usePosicionesViaje';
 
 const MapaPosiciones = lazy(() => import('./MapaPosiciones'));
@@ -158,7 +154,7 @@ function ListaPosiciones({
             {etiquetas.get(p.unidad_id) ?? p.unidad_id}
           </p>
           <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
-            {`${formatearHoraPosicion(p.located_at)} (${antiguedadPosicion(p.located_at, ahora)})`}
+            {textoHoraPosicion(p.located_at, ahora)}
           </p>
           <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
             {`Velocidad: ${textoVelocidad(p.velocidad, p.fuente)} · Rumbo: ${textoRumbo(p.rumbo)}`}
@@ -167,4 +163,12 @@ function ListaPosiciones({
       ))}
     </ul>
   );
+}
+
+/** Hora y antigüedad; pasadas 24 h `formatearRelativo` ya da la fecha, y no se repite. */
+function textoHoraPosicion(iso: string, ahora: Date): string {
+  const relativo = formatearRelativo(iso, ahora);
+  return relativo.startsWith('hace')
+    ? `${formatearFechaHora(iso)} (${relativo})`
+    : formatearFechaHora(iso);
 }

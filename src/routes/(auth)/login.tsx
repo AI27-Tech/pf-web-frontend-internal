@@ -1,20 +1,31 @@
 /* Ruta pública de login. */
-
 import { Toast, ToastContainer } from '@ai27-tech/ui';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 
 import LoginForm from '@/features/sesion/LoginForm';
+import type { SessionCutReason } from '@/lib/api/sessionCut';
 import { tokenStore } from '@/lib/api/tokenStore';
 
 type LoginSearch = {
   redirect?: string;
-  motivo?: 'sesion_finalizada';
+  motivo?: SessionCutReason;
 };
+
+/** Texto del aviso según el motivo del corte. */
+const AVISO_POR_MOTIVO: Record<SessionCutReason, string> = {
+  sesion_finalizada: 'Tu sesión finalizó. Inicia sesión de nuevo para continuar.',
+  // El refresco devolvió un rol de audiencia Cliente (DEC-054, DEC-141 #2).
+  cuenta_de_cliente: 'Esta cuenta es del portal de clientes.',
+};
+
+function esMotivo(valor: unknown): valor is SessionCutReason {
+  return valor === 'sesion_finalizada' || valor === 'cuenta_de_cliente';
+}
 
 export const Route = createFileRoute('/(auth)/login')({
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     ...(typeof search['redirect'] === 'string' ? { redirect: search['redirect'] } : {}),
-    ...(search['motivo'] === 'sesion_finalizada' ? { motivo: 'sesion_finalizada' } : {}),
+    ...(esMotivo(search['motivo']) ? { motivo: search['motivo'] } : {}),
   }),
   beforeLoad: ({ search }) => {
     if (tokenStore.cargar()) {
@@ -54,11 +65,11 @@ function LoginPage() {
       </aside>
 
       <section className="bg-surface flex items-center justify-center p-6 sm:p-10">
-        {search.motivo === 'sesion_finalizada' && (
+        {search.motivo !== undefined && (
           <ToastContainer position="top-right">
             <Toast
-              variant="info"
-              title="Tu sesión finalizó. Inicia sesión de nuevo para continuar."
+              variant={search.motivo === 'cuenta_de_cliente' ? 'warning' : 'info'}
+              title={AVISO_POR_MOTIVO[search.motivo]}
             />
           </ToastContainer>
         )}

@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
 import { listarTodosClientes } from '@/lib/api/clientes';
-import { listarUnidades } from '@/lib/api/unidades';
+import { listarTodasUnidades } from '@/lib/api/unidades';
 import type { Cliente } from '@/lib/contracts/clientes';
 
 import {
@@ -45,7 +45,8 @@ function useClientesData(accessToken: string, habilitado: boolean) {
 function useRosterData(accessToken: string, habilitado: boolean) {
   const query = useQuery({
     queryKey: ['unidades'],
-    queryFn: () => listarUnidades(accessToken),
+    // Todas las páginas: `operacion` corta en 50 y la escolta puede estar más allá.
+    queryFn: () => listarTodasUnidades(accessToken),
     enabled: habilitado && accessToken.length > 0,
     retry: false,
   });

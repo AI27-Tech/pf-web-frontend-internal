@@ -12,7 +12,9 @@ import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
-import { listarUnidades } from '@/lib/api/unidades';
+import { listarTodosClientes } from '@/lib/api/clientes';
+import { listarTodasUnidades } from '@/lib/api/unidades';
+import type { Cliente } from '@/lib/contracts/clientes';
 import { ApiError, esNoEncontrado, esProhibido, esSesionInvalida } from '@/lib/api/errors';
 import { entradaDeCierre, type MotivoCierre } from '@/lib/contracts/cierreViaje';
 import {
@@ -75,6 +77,8 @@ export interface DetalleViajeHook {
   readonly errorAsignacion: Error | null;
   /** Reserva las unidades seleccionadas e invalida detalle y roster. */
   readonly asignarEscolta: (unidades_ids: string[]) => Promise<void>;
+  /** Catálogo de clientes si ya está en caché; vacío si no (no se pide desde el detalle). */
+  readonly clientes: readonly Cliente[];
 }
 
 export function useDetalleViaje(
@@ -94,9 +98,18 @@ export function useDetalleViaje(
 
   const rosterQuery = useQuery({
     queryKey: ['unidades'],
-    queryFn: () => listarUnidades(accessToken),
+    // Todas las páginas: `operacion` corta en 50 y la escolta puede estar más allá.
+    queryFn: () => listarTodasUnidades(accessToken),
     enabled: habilitarRoster,
     retry: false,
+  });
+
+  // Nombres de cliente solo si el catálogo ya está en caché (lo carga el alta de viaje).
+  // `enabled: false`: el detalle no pide `/clientes`; sin caché se muestra el id.
+  const clientesQuery = useQuery({
+    queryKey: ['clientes'],
+    queryFn: () => listarTodosClientes(accessToken),
+    enabled: false,
   });
 
   const viajeInterno = query.data?.viaje ?? null;
@@ -114,6 +127,14 @@ export function useDetalleViaje(
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+    },
+    onError: (mutationError) => {
+      // Un 409 dice que el viaje ya no está donde la pantalla creía: se relee el detalle.
+      // BRECHA-CONTRATO: `operacion` -m responde `conflicto` genérico, no
+      // `transicion_no_permitida` (internal/viajes/transicion.go).
+      if (mutationError instanceof ApiError && mutationError.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      }
     },
   });
 
@@ -164,8 +185,12 @@ export function useDetalleViaje(
       void queryClient.invalidateQueries({ queryKey: ['unidades'] });
     },
     onError: (mutationError) => {
-      // Una carrera exige que ambos datos vuelvan a reflejar el servidor.
-      if (mutationError instanceof ApiError && mutationError.kind === 'conflicto') {
+      // Un 409 (viaje o escolta cambiaron) o un 400 (unidad que ya no existe, viaje sin
+      // fecha) exige que ambos datos vuelvan a reflejar el servidor.
+      if (
+        mutationError instanceof ApiError &&
+        (mutationError.kind === 'conflicto' || mutationError.kind === 'invalido')
+      ) {
         void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
         void queryClient.invalidateQueries({ queryKey: ['unidades'] });
       }
@@ -234,5 +259,6 @@ export function useDetalleViaje(
     asignandoEscolta: mutacionAsignacion.isPending,
     errorAsignacion: mutacionAsignacion.error as Error | null,
     asignarEscolta: asignarEscoltaHandler,
+    clientes: clientesQuery.data ?? [],
   };
 }

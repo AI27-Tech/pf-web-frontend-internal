@@ -70,6 +70,13 @@ export class ErrorConversacionNoDisponible extends ApiError {
     this.name = 'ErrorConversacionNoDisponible';
   }
 }
+/** 403 al leer una conversación o sus mensajes: no hay reintento posible. */
+export class ErrorSinAccesoConversacion extends ApiError {
+  constructor() {
+    super('prohibido', TEXTOS.sinAccesoConversacion, 403);
+    this.name = 'ErrorSinAccesoConversacion';
+  }
+}
 /** 409 al transferir una conversación de solicitud a quien no tiene el rol cotizacion. */
 export class ErrorDestinoNoEsCotizacion extends ApiError {
   constructor() {
@@ -94,15 +101,17 @@ export class ErrorServicioNoDisponible extends ApiError {
  * Traduce un fallo del cliente HTTP a la clase de error de la bandeja.
  * - `bandeja`: lectura de la bandeja (403 sin membresía, 404 sin bandeja).
  * - `responsable`: acciones reservadas al responsable activo (liberar, atendida).
+ * - `lectura`: abrir la conversación o leer sus mensajes (403 es falta de acceso, no de acción).
  * El `401` y la sesión finalizada no se tocan: los resuelve el flujo de sesión.
  */
-function clasificar(error: unknown, action?: 'bandeja' | 'responsable'): never {
+function clasificar(error: unknown, action?: 'bandeja' | 'responsable' | 'lectura'): never {
   if (!(error instanceof ApiError)) throw error;
   if (error.status === 401 || error.kind === 'sesionFinalizada') throw error;
   if (error.status === 404)
     throw action === 'bandeja' ? new ErrorSinBandeja() : new ErrorConversacionNoDisponible();
   if (error.status === 403) {
     if (action === 'bandeja') throw new ErrorSinAcceso();
+    if (action === 'lectura') throw new ErrorSinAccesoConversacion();
     throw action === 'responsable'
       ? new ErrorNoEsResponsable()
       : new ErrorAutorizacionInsuficiente();
@@ -160,7 +169,7 @@ export async function obtenerConversacion(id: string, token: string): Promise<Co
   try {
     return await request<Conversacion>(`/conversaciones/${id}`, { accessToken: token });
   } catch (error) {
-    clasificar(error);
+    clasificar(error, 'lectura');
   }
 }
 export async function listarMensajes(
@@ -178,7 +187,7 @@ export async function listarMensajes(
       { accessToken: token },
     );
   } catch (error) {
-    clasificar(error);
+    clasificar(error, 'lectura');
   }
 }
 export async function enviarMensaje(

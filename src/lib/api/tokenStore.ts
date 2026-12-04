@@ -24,7 +24,14 @@ function cargarPersistida(): Sesion | null {
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
     if (raw === null || raw === undefined) return null;
-    return JSON.parse(raw) as Sesion;
+    const sesion = JSON.parse(raw) as Sesion;
+    // El panel es solo de audiencia Interno (DEC-054): una sesión persistida de otra
+    // audiencia (p. ej. guardada antes de este filtro) se descarta.
+    if (sesion?.usuario?.audiencia !== 'Interno') {
+      globalThis.localStorage?.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return sesion;
   } catch {
     return null;
   }

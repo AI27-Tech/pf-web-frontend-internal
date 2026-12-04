@@ -48,8 +48,9 @@ const detalle = {
 function usarSinFicha() {
   server.use(
     http.get(path('/viajes/:id/detalle'), () => HttpResponse.json(detalle)),
+    // Sin captura, operacion responde 200 con la ficha vacía; el 404 es solo de viaje.
     http.get(path('/viajes/:id/ficha'), () =>
-      HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'sin ficha' }, { status: 404 }),
+      HttpResponse.json({ viaje_id: 'VJ-20', tracto: null, contenedores: [], gps_ids: [] }),
     ),
     http.get(path('/gps'), () => HttpResponse.json({ items: [], cursor_siguiente: null })),
     http.get(path('/viajes/:id/asignacion'), () =>
@@ -82,12 +83,12 @@ describe('FichaTecnicaViaje: edición en modal', () => {
     const user = userEvent.setup();
     renderFicha();
 
-    await user.click(await screen.findByRole('button', { name: 'Capturar ficha' }));
+    await user.click(await screen.findByRole('button', { name: 'Editar ficha' }));
     await user.type(await screen.findByLabelText('Placas'), 'XYZ-9');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar ficha' })).toBeNull());
 
-    await user.click(screen.getByRole('button', { name: 'Capturar ficha' }));
+    await user.click(screen.getByRole('button', { name: 'Editar ficha' }));
     expect(await screen.findByLabelText('Placas')).toHaveValue('XYZ-9');
     expect(guardadas).toHaveLength(0);
   });
@@ -97,7 +98,7 @@ describe('FichaTecnicaViaje: edición en modal', () => {
     const user = userEvent.setup();
     renderFicha();
 
-    await user.click(await screen.findByRole('button', { name: 'Capturar ficha' }));
+    await user.click(await screen.findByRole('button', { name: 'Editar ficha' }));
     await user.type(await screen.findByLabelText('Placas'), 'ABC-1');
     await user.click(screen.getByRole('button', { name: 'Guardar ficha' }));
 

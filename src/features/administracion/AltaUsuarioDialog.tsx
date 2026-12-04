@@ -20,12 +20,7 @@ import { useSession } from '@/context/SessionContext';
 import { OPCIONES_ROL } from '@/lib/contracts/administracion';
 
 import { useInvalidarAdministracion, useOrganizaciones } from './consultasAdministracion';
-import {
-  clasificarFallo,
-  ErrorIdentificadorDuplicado,
-  ErrorOrganizacionInvalida,
-  textoDeFallo,
-} from './clasificarError';
+import { clasificarFallo, ErrorIdentificadorDuplicado, textoDeFallo } from './clasificarError';
 import { estaPendienteFormulario, reducirDialogoFormulario } from './dialogoFormularioReducer';
 import { ETIQUETAS_ROL, mensajesDeExito, TEXTOS_ADMINISTRACION as TEXTOS } from './mensajes';
 import { organizacionesOfrecibles } from './validacion';
@@ -120,10 +115,9 @@ export function AltaUsuarioDialog({ abierto, onCerrar, envio, onAlta }: AltaUsua
       despachar('fallo_general');
       if (clasificado instanceof ErrorIdentificadorDuplicado) {
         setErrores({ identificadorUsuario: TEXTOS.identificadorDuplicado });
-      } else if (clasificado instanceof ErrorOrganizacionInvalida) {
-        setErrores({ organizacionId: TEXTOS.organizacionInvalida });
-        void invalidar();
       } else {
+        // Una organización inactiva llega como 400 genérico (`altaSujeto`, bff.yaml tracer.48):
+        // sin código propio no se señala el campo; se dice el rechazo de los datos.
         setErrorGeneral(textoDeFallo(clasificado));
       }
     }

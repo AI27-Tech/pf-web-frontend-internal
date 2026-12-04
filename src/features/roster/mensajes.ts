@@ -19,8 +19,9 @@ export function mensajeErrorRoster(error: unknown): string {
   if (!(error instanceof ApiError)) return 'No se pudo guardar la unidad.';
   const porCodigo = error.codigo ? POR_CODIGO[error.codigo] : undefined;
   if (porCodigo) return porCodigo;
-  // 400 se revisa por status: `kindFromStatus` no tiene una clase propia para él.
-  if (error.status === 400) {
+  // 400, 422 u otro 4xx sin clase propia llegan como `invalido` (`kindFromStatus`). El status se
+  // conserva por si el error no salió de `client.ts`.
+  if (error.kind === 'invalido' || error.status === 400) {
     return 'El servicio rechazó la unidad: revisa que el vehículo y los custodios sigan activos y que la cantidad de custodios corresponda al vehículo.';
   }
   switch (error.kind) {
@@ -51,7 +52,7 @@ export function mensajeErrorAlcance(error: unknown): string {
   if (!(error instanceof ApiError)) return 'No se pudieron guardar los clientes.';
   const porCodigo = error.codigo ? POR_CODIGO_ALCANCE[error.codigo] : undefined;
   if (porCodigo) return porCodigo;
-  if (error.status === 400) {
+  if (error.kind === 'invalido' || error.status === 400) {
     return 'Algún cliente elegido no existe o está desactivado. Ya se actualizó la lista de clientes activos; revisa tu selección.';
   }
   switch (error.kind) {

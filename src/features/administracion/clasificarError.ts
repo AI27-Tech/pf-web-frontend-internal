@@ -4,10 +4,11 @@
  * Traduce un fallo del cliente HTTP a una clase de error con texto de interfaz.
  * La clasificación se hace por operación, estado HTTP y código de negocio. Los
  * códigos `ultimo_administrador`, `usuario_desactivado` y `rol_igual` son las
- * categorías que fija el diseño; los códigos `organizacion_invalida` y
- * `nombre_organizacion_duplicado` son provisionales hasta cerrar B-1 y se
- * confirman en la tarea 19.2. Si un código no distingue el motivo, el resultado
- * es un conflicto genérico y no se afirma ninguna causa (R5.6).
+ * categorías que fija el diseño. De organizaciones solo existe
+ * `organizacion_desactivada` (bff.yaml tracer.48): `organizacion_invalida` y
+ * `nombre_organizacion_duplicado` se retiraron porque ni el contrato ni bff ni
+ * identidad -m los emiten. Si un código no distingue el motivo, el resultado es
+ * un conflicto genérico y no se afirma ninguna causa (R5.6).
  */
 
 import { ApiError, esSesionInvalida } from '@/lib/api/errors';
@@ -37,7 +38,10 @@ export type MotivoConflictoRol =
   'usuario_desactivado' | 'rol_igual' | 'ultimo_administrador' | 'rol_cruza_audiencia';
 
 export type MotivoConflictoAlcance =
-  'rol_sin_alcance' | 'subordinado_rol_invalido' | 'subordinado_con_superior';
+  | 'rol_sin_alcance'
+  | 'subordinado_rol_invalido'
+  | 'subordinado_con_superior'
+  | 'sujeto_desactivado';
 
 /** 403 en cualquier operación. */
 export class ErrorAutorizacionInsuficiente extends ApiError {
@@ -118,27 +122,11 @@ export class ErrorIdentificadorDuplicado extends ApiError {
   }
 }
 
-/** 400 de validación. */
+/** 400 o 422 de validación: el servidor rechazó los datos, no es un fallo de conexión. */
 export class ErrorValidacion extends ApiError {
-  constructor(codigo?: string) {
-    super('red', TEXTOS.validacion, 400, codigo);
+  constructor(status: number = 400, codigo?: string) {
+    super('invalido', TEXTOS.validacion, status, codigo);
     this.name = 'ErrorValidacion';
-  }
-}
-
-/** La organización elegida ya no es válida (R4.6). */
-export class ErrorOrganizacionInvalida extends ApiError {
-  constructor(status: number) {
-    super('conflicto', TEXTOS.organizacionInvalida, status, 'organizacion_invalida');
-    this.name = 'ErrorOrganizacionInvalida';
-  }
-}
-
-/** Nombre de organización ya registrado (R9.12). */
-export class ErrorNombreOrganizacionDuplicado extends ApiError {
-  constructor() {
-    super('conflicto', TEXTOS.nombreOrganizacionDuplicado, 409, 'nombre_organizacion_duplicado');
-    this.name = 'ErrorNombreOrganizacionDuplicado';
   }
 }
 
@@ -182,6 +170,8 @@ function textoConflictoAlcance(motivo: MotivoConflictoAlcance | undefined): stri
       return TEXTOS.conflictoAlcanceSubordinadoRolInvalido;
     case 'subordinado_con_superior':
       return TEXTOS.conflictoAlcanceSubordinadoConSuperior;
+    case 'sujeto_desactivado':
+      return TEXTOS.conflictoAlcanceSujetoDesactivado;
     default:
       return TEXTOS.conflictoGenerico;
   }
@@ -213,8 +203,6 @@ export function clasificarError(
   if (status === 404) return new ErrorUsuarioNoDisponible();
 
   if (codigo === 'organizacion_desactivada') return new ErrorOrganizacionDesactivada();
-  if (codigo === 'organizacion_invalida') return new ErrorOrganizacionInvalida(status);
-  if (codigo === 'nombre_organizacion_duplicado') return new ErrorNombreOrganizacionDuplicado();
 
   if (status === 409) {
     if (operacion === 'fijarRol') return new ErrorConflictoRol(motivoConflictoRol(codigo), codigo);
@@ -227,7 +215,7 @@ export function clasificarError(
     return new ErrorConflicto(codigo);
   }
 
-  if (status === 400 || status === 422) return new ErrorValidacion(codigo);
+  if (status === 400 || status === 422) return new ErrorValidacion(status, codigo);
 
   return new ErrorServicioNoDisponible(status, codigo);
 }
@@ -248,7 +236,11 @@ function motivoConflictoRol(codigo: string | undefined): MotivoConflictoRol | un
 }
 
 function motivoConflictoAlcance(codigo: string | undefined): MotivoConflictoAlcance | undefined {
+  // BRECHA-CONTRATO: `fijarClientesSujeto` (bff.yaml tracer.48) solo declara el 409
+  // `rol_sin_alcance`; identidad -m también responde 409 `sujeto_desactivado`
+  // (internal/gobierno/alcance.go, `guardarSujetoActivo`) y el `bff` preserva el código.
   if (
+    codigo === 'sujeto_desactivado' ||
     codigo === 'rol_sin_alcance' ||
     codigo === 'subordinado_rol_invalido' ||
     codigo === 'subordinado_con_superior'

@@ -11,6 +11,7 @@ import { setupServer } from 'msw/node';
 
 import { API_PREFIX } from '@/lib/constants';
 import { decodificarClaims, type ClaimsAi27, type SesionWire } from '@/lib/contracts';
+import { CODIGO_SEGUNDO_FACTOR_DEMO } from '@/mocks/autorizacion';
 import { CUENTAS_DEMO, sesionDeCuenta, sujetoDeCuenta, type CuentaDemo } from '@/mocks/data';
 import { handlers } from '@/mocks/handlers';
 
@@ -35,13 +36,14 @@ function postJson(url: string, cuerpo: unknown): Promise<Response> {
   });
 }
 
-/** Inicia sesión con la credencial demo de la cuenta y verifica el 200. */
+/** Inicia sesión con la credencial demo de la cuenta y verifica el 201 del contrato. */
 async function iniciarSesion(cuenta: CuentaDemo): Promise<SesionWire> {
   const respuesta = await postJson(URL_SESION, {
     usuario: `${cuenta}@demo.ai27`,
     contrasena: CONTRASENA,
+    segundo_factor: CODIGO_SEGUNDO_FACTOR_DEMO,
   });
-  expect(respuesta.status).toBe(200);
+  expect(respuesta.status).toBe(201);
   return (await respuesta.json()) as SesionWire;
 }
 
@@ -61,7 +63,7 @@ async function claimsDeTodasLasCuentas(): Promise<ClaimsAi27[]> {
 
 describe('cuentas demo: inicio de sesión (requisitos 1 y 2)', () => {
   it.each(CUENTAS_DEMO)(
-    'responde 200 e inicia sesión como $cuenta con el rol $rol, sub y sesion_id propios',
+    'responde 201 e inicia sesión como $cuenta con el rol $rol, sub y sesion_id propios',
     async ({ cuenta, rol }) => {
       const sesion = await iniciarSesion(cuenta);
       const claims = claimsDe(sesion.access_token);
@@ -119,15 +121,39 @@ describe('cuentas demo: credenciales inválidas (requisito 1.3)', () => {
   it.each([
     {
       caso: 'contraseña incorrecta',
-      cuerpo: { usuario: 'operador@demo.ai27', contrasena: 'otra-clave' },
+      cuerpo: {
+        usuario: 'operador@demo.ai27',
+        contrasena: 'otra-clave',
+        segundo_factor: CODIGO_SEGUNDO_FACTOR_DEMO,
+      },
     },
     {
       caso: 'usuario desconocido',
-      cuerpo: { usuario: 'desconocido@demo.ai27', contrasena: CONTRASENA },
+      cuerpo: {
+        usuario: 'desconocido@demo.ai27',
+        contrasena: CONTRASENA,
+        segundo_factor: CODIGO_SEGUNDO_FACTOR_DEMO,
+      },
+    },
+    {
+      caso: 'segundo factor ausente (obligatorio en V1, DEC-094)',
+      cuerpo: { usuario: 'operador@demo.ai27', contrasena: CONTRASENA },
+    },
+    {
+      caso: 'segundo factor vacío',
+      cuerpo: { usuario: 'operador@demo.ai27', contrasena: CONTRASENA, segundo_factor: '' },
+    },
+    {
+      caso: 'segundo factor incorrecto',
+      cuerpo: { usuario: 'operador@demo.ai27', contrasena: CONTRASENA, segundo_factor: '000000' },
     },
     {
       caso: 'usuario en mayúsculas (la coincidencia distingue mayúsculas)',
-      cuerpo: { usuario: 'OPERADOR@demo.ai27', contrasena: CONTRASENA },
+      cuerpo: {
+        usuario: 'OPERADOR@demo.ai27',
+        contrasena: CONTRASENA,
+        segundo_factor: CODIGO_SEGUNDO_FACTOR_DEMO,
+      },
     },
     {
       caso: 'usuario y contraseña vacíos',

@@ -8,10 +8,11 @@
  * - `ADMINISTRACION_NO_PUBLICADA`: ninguna capacidad, cada método lanza
  *   `ErrorSuperficieNoPublicada`. Es la que entrega el contexto por omisión.
  * - `crearAdministracionHttp()`: el adaptador real sobre los tipos generados de
- *   `@ai27-tech/contracts` (tracer.40). Es el único lugar que conoce el wire de
- *   esta superficie. Hoy `identidad`, el `bff` y el core aún no la sirven (las
- *   rutas responden 404), así que no se inyecta por omisión: se cablea al cerrar
- *   la tarea 16.1.
+ *   `@ai27-tech/contracts` (superficie publicada desde tracer.40; vigente tracer.48).
+ *   Es el único lugar que conoce el wire de esta superficie. La ruta
+ *   `/administracion` lo inyecta con `AdministracionProvider`
+ *   (`features/administracion/puertoHttp.ts`, tarea 16.1); fuera de esa ruta el
+ *   contexto entrega `ADMINISTRACION_NO_PUBLICADA`.
  *
  * Fuera del puerto por requisito de V1: revocar por `sesion_id`, enumerar
  * sesiones, auditoría, historial, editar tenant, clientes de un Ejecutivo,

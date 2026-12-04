@@ -32,6 +32,7 @@ import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { esProhibido } from '@/lib/api/errors';
 import type { Unidad } from '@/lib/contracts/unidades';
+import { puede } from '@/lib/permisos';
 
 import { puedeArmarRoster } from '../catalogos/afordancias';
 import { useCustodios, useVehiculos } from '../catalogos/useCatalogos';
@@ -41,9 +42,6 @@ import { mensajeErrorRoster } from './mensajes';
 import { UnidadForm } from './UnidadForm';
 import { useClientesActivos } from './useClientesMonitoristas';
 import { useRoster } from './useRoster';
-
-/** El `bff` no publica su tamaño de página: solo posiciona el control de páginas. */
-const TAMANO_PAGINA = 20;
 
 const TEXTO_TENUE = 'var(--ui-color-text-muted)';
 
@@ -67,6 +65,9 @@ type Edicion =
   { readonly modo: 'alta' } | { readonly modo: 'editar'; readonly unidad: Unidad } | null;
 
 function RosterAutorizado() {
+  const { usuario } = useSession();
+  // Afordancia por rol de la política; la autoridad es el 403 del `bff`.
+  const editaUnidades = puede(usuario?.rol, 'roster.unidad.editar');
   const r = useRoster();
   const [edicion, setEdicion] = useState<Edicion>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -111,7 +112,9 @@ function RosterAutorizado() {
         <Badge variant={u.activa ? 'secure' : 'neutral'}>{u.activa ? 'Activa' : 'Inactiva'}</Badge>
       ),
     },
-    {
+  ];
+  if (editaUnidades) {
+    columnas.push({
       key: 'acciones',
       header: 'Acciones',
       cell: (u) => (
@@ -129,8 +132,8 @@ function RosterAutorizado() {
           Editar
         </a>
       ),
-    },
-  ];
+    });
+  }
 
   return (
     <Stack gap={4}>
@@ -138,9 +141,11 @@ function RosterAutorizado() {
         title="Roster de unidades"
         description="Unidades de la flota, sus custodios y el cliente al que sirven."
         actions={
-          <Button variant="primary" onClick={() => abrir({ modo: 'alta' })}>
-            Nueva unidad
-          </Button>
+          editaUnidades ? (
+            <Button variant="primary" onClick={() => abrir({ modo: 'alta' })}>
+              Nueva unidad
+            </Button>
+          ) : undefined
         }
       />
 
@@ -164,10 +169,12 @@ function RosterAutorizado() {
                   density="compact"
                 />
                 {(r.hayAnterior || r.haySiguiente) && (
+                  // El control cuenta páginas de cursor, no unidades: `pageSize` 1 y `total` igual
+                  // a las páginas conocidas, sin suponer el tamaño de página del `bff`.
                   <Pagination
                     page={r.numeroPagina}
-                    pageSize={TAMANO_PAGINA}
-                    total={r.totalEstimado}
+                    pageSize={1}
+                    total={r.paginasConocidas}
                     showInfo={false}
                     onPageChange={r.irAPagina}
                   />

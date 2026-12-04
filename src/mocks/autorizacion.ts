@@ -9,6 +9,13 @@ import { decodificarClaims, rolValido } from '@/lib/contracts/jwt';
 import type { Rol } from '@/lib/contracts';
 import { puede, type Capacidad } from '@/lib/permisos';
 
+/**
+ * Código de segundo factor que acepta `POST /sesion` en el modo mock para todas las cuentas
+ * demo. En V1 el factor es obligatorio (bff.yaml `CredencialesEntrada`, DEC-094); el IdP real
+ * valida un TOTP, aquí basta este código fijo.
+ */
+export const CODIGO_SEGUNDO_FACTOR_DEMO = '123456';
+
 /** Rol del token de la petición; `null` si falta o no se puede decodificar. */
 export function rolDeSolicitud(request: Request): Rol | null {
   const token = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '';

@@ -329,6 +329,8 @@ export function crearViajeMock(
           origen: entrada.origen,
           destinos: entrada.destinos,
           fecha_hora_servicio: entrada.fecha_hora_servicio ?? null,
+          // Como `operacion`: el tipo de servicio capturado se conserva y el detalle lo muestra.
+          tipo_servicio: entrada.tipo_servicio ?? null,
           creado_en,
         },
         condiciones_activas: [],
@@ -676,6 +678,7 @@ function filasReporte(visibles: ViajesVisiblesMock): FilaViaje[] {
     .filter(({ detalle }) => esVisible(visibles, detalle.viaje.id))
     .map(({ detalle, creado_en, cerrado_en }) => ({
       viaje_id: detalle.viaje.id,
+      ...(detalle.viaje.cliente_id && { cliente_id: detalle.viaje.cliente_id }),
       estado: detalle.viaje.estado,
       creado_en,
       ...(cerrado_en && { cerrado_en }),
@@ -770,7 +773,8 @@ export function abrirIncidenciaMock(
 
 export function resolverIncidenciaMock(viajeId: string, incidenciaId: string): Incidencia | null {
   const existente = registroViaje(viajeId)?.incidencias.find((item) => item.id === incidenciaId);
-  if (!existente) return null;
+  // Como operacion -m: solo se resuelve una incidencia en atención; si no, 404 (incidencia.go).
+  if (!existente || existente.estado !== 'en_atencion') return null;
   const resuelta: Incidencia = {
     ...existente,
     estado: 'resuelta',
@@ -978,7 +982,13 @@ function crearConversacionInterna(
       cliente_id: base.clienteId,
       bandeja_id: 'BDJ-1',
       estado: base.estado ?? 'abierta',
-      escritura_hasta: soloLectura ? marcaConversaciones(-60) : marcaConversaciones(60 * 24 * 3),
+      // La ventana de una conversación escribible se cuenta desde el reloj real: el panel decide
+      // la escritura también por `escritura_hasta` (DEC-025 #4), y una fecha fija la vencería sola.
+      escritura_hasta: soloLectura
+        ? marcaConversaciones(-60)
+        : new Date(
+            Math.max(Date.now(), INSTANTE_BASE_CONVERSACIONES) + 3 * 24 * 60 * 60_000,
+          ).toISOString(),
       ultima_secuencia: ultima,
       version_reclamo: base.version,
       reclamo_activo: base.responsableId

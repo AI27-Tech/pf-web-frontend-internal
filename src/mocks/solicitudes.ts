@@ -5,7 +5,7 @@
  * autoridad. El estado vive en memoria; `reiniciarSolicitudesMock()` lo devuelve a la semilla.
  *
  * La bandeja de conversaciones de solicitud responde vacía.
- * El Jefe Operativo solo ve `PAGADO`, sin `cotizacion` ni `pago` (DEC-148 #22 y #67); una
+ * El Jefe Operativo solo ve `PAGADO`, con `cotizacion` y `pago` en `null` (DEC-148 #22 y #67); una
  * solicitud fuera de `PAGADO` le responde `404`. Aprobar crea el viaje en el almacén simulado, con el id y el cliente de la solicitud.
  * Guardas de `tracer.47`: fecha y hora del servicio en el pasado (`400` al cotizar y reprogramar,
  * `409 fecha_hora_servicio_pasada` al aprobar), moneda solo `MXN`, monto sin signo y un solo
@@ -22,6 +22,7 @@ import type {
   Solicitud,
 } from '@/lib/contracts/solicitudes';
 import { puede } from '@/lib/permisos';
+import { aFechaPanel } from '@/lib/fechas';
 import { autorizarMock, rolDeSolicitud } from './autorizacion';
 import { CLIENTES_DEMO, crearViajeMock } from './data';
 
@@ -38,8 +39,9 @@ interface SolicitudMock extends Omit<Solicitud, 'cotizacion' | 'pago' | 'cliente
 const VIGENCIA_DIAS = 15;
 const DIA_MS = 24 * 60 * 60 * 1000;
 
+/** Día de calendario en `America/Mexico_City`, como lo cuenta el servidor (DEC-148 #34, DEC-156 #6). */
 function dia(desde: Date, dias = 0): string {
-  return new Date(desde.getTime() + dias * DIA_MS).toISOString().slice(0, 10);
+  return aFechaPanel(new Date(desde.getTime() + dias * DIA_MS));
 }
 
 function cotizacionDe(version: number, entregada: Date, fecha: string): Cotizacion {
@@ -231,7 +233,10 @@ function error(status: number, codigo: string, mensaje: string) {
   return HttpResponse.json({ codigo, mensaje }, { status });
 }
 
-/** Wire de la solicitud. Quien no ve datos comerciales no recibe `cotizacion` ni `pago`. */
+/**
+ * Wire de la solicitud. Quien no ve datos comerciales recibe `cotizacion` y `pago` en `null`
+ * (las llaves van presentes): significa "oculto", no "sin cotizar" (contrato `Solicitud`, DEC-148 #67).
+ */
 function wire(solicitud: SolicitudMock, rol: Rol | null): Solicitud {
   const { cotizacion, pago } = solicitud;
   const resto: Partial<SolicitudMock> = { ...solicitud };
@@ -244,7 +249,7 @@ function wire(solicitud: SolicitudMock, rol: Rol | null): Solicitud {
   return {
     ...resto,
     ...(cliente ? { cliente: { id: cliente.id, nombre: cliente.nombre } } : {}),
-    ...(comercial ? { cotizacion, pago } : {}),
+    ...(comercial ? { cotizacion, pago } : { cotizacion: null, pago: null }),
   } as Solicitud;
 }
 
@@ -301,7 +306,13 @@ const fechaFutura = (valor: string): boolean => new Date(valor).getTime() > Date
 export const handlersSolicitudes = [
   // Pool de conversaciones de solicitud (cotizacion y administrador). Vacío: el almacén de
   // conversaciones simuladas es del viaje; leer, reclamar y responder sigue el mismo mecanismo.
+  // Un rol interno sin esta bandeja recibe `404`, no `403`: el `403` es solo para la audiencia
+  // cliente, que este portal no emite (contrato `listarTrabajoBandejaSolicitudes`, DEC-148 #12 y #28).
   http.get(path('/bandeja/solicitudes'), ({ request }) => {
+    const rol = rolDeSolicitud(request);
+    if (rol !== null && !puede(rol, 'solicitud.conversacion')) {
+      return error(404, 'no_encontrado', `el rol ${rol} no tiene esta bandeja`);
+    }
     const denegado = autorizarMock(request, 'solicitud.conversacion');
     if (denegado) return denegado;
     return HttpResponse.json({ items: [], revision: 0, cursor_siguiente: null });
@@ -334,9 +345,12 @@ export const handlersSolicitudes = [
     const solicitud = buscar(params.id, rol);
     if (!solicitud) return noEncontrada();
     const comercial = puede(rol, 'solicitud.verComercial');
-    const items = solicitud.historico.map(({ cotizacion: _cotizacion, ...resto }) =>
-      comercial ? { ...resto, cotizacion: _cotizacion } : resto,
-    );
+    // Sin datos comerciales no van la cotización de cada versión ni el motivo de `pago_revertido`,
+    // que es texto libre y puede nombrar montos o referencias (DEC-148 #67 y #73).
+    const items = solicitud.historico.map(({ cotizacion: _cotizacion, ...resto }) => {
+      if (comercial) return { ...resto, cotizacion: _cotizacion };
+      return resto.accion === 'pago_revertido' ? { ...resto, motivo: null } : resto;
+    });
     return HttpResponse.json({ items });
   }),
 
@@ -357,12 +371,9 @@ export const handlersSolicitudes = [
     ) {
       return error(400, 'validacion', 'monto, moneda (MXN) y fecha_hora_servicio son obligatorios');
     }
-    // Fecha pasada: `400` sin `codigo` propio (DEC-148 #66).
+    // Fecha pasada: `400` con el `codigo` genérico `validacion`, sin uno propio (DEC-148 #66).
     if (!fechaFutura(cuerpo.fecha_hora_servicio)) {
-      return HttpResponse.json(
-        { mensaje: 'la fecha y hora del servicio ya pasó' },
-        { status: 400 },
-      );
+      return error(400, 'validacion', 'la fecha y hora del servicio ya pasó');
     }
     if (solicitud.estado !== 'SOLICITADO' && solicitud.estado !== 'COTIZADO') {
       return transicionNoPermitida();
@@ -400,10 +411,7 @@ export const handlersSolicitudes = [
       return error(400, 'validacion', 'fecha_hora_servicio y motivo son obligatorios');
     }
     if (!fechaFutura(cuerpo.fecha_hora_servicio)) {
-      return HttpResponse.json(
-        { mensaje: 'la fecha y hora del servicio ya pasó' },
-        { status: 400 },
-      );
+      return error(400, 'validacion', 'la fecha y hora del servicio ya pasó');
     }
     if (solicitud.estado !== 'PAGADO') return transicionNoPermitida();
     solicitud.fecha_hora_servicio = cuerpo.fecha_hora_servicio;
@@ -433,7 +441,7 @@ export const handlersSolicitudes = [
     }
     // Un segundo `VENCIDA → PAGADO` no deja cambios (DEC-148 #64).
     if (tardio && solicitud.pagoTardioUsado) return transicionNoPermitida();
-    const entrega = solicitud.cotizacion.entregada_en.slice(0, 10);
+    const entrega = aFechaPanel(solicitud.cotizacion.entregada_en);
     if (cuerpo.fecha_pago < entrega || cuerpo.fecha_pago > solicitud.cotizacion.vigente_hasta) {
       return error(
         409,

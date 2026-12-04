@@ -57,7 +57,7 @@ import {
 } from './data';
 import type { TransicionEntrada, EtaEntrada, FechaHoraEntrada } from '@/lib/contracts/viajeDetalle';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
-import { autorizarMock } from './autorizacion';
+import { autorizarMock, CODIGO_SEGUNDO_FACTOR_DEMO } from './autorizacion';
 import {
   autorDeSolicitud,
   clientesDelSolicitante,
@@ -283,10 +283,12 @@ export const handlers = [
   ...handlersEmergencias,
   ...handlersPosiciones,
   ...handlersConversaciones,
-  // GET /clientes ÔÇö cat├ílogo proyectado por el BFF (tracer.20). El mock devuelve
-  // ├║nicamente clientes activos dentro del alcance del operador demo.
+  // GET /clientes — catálogo proyectado por el BFF. El mock devuelve todos los clientes
+  // activos, sin filtro por alcance (DEC-152 #15).
   http.get(path('/clientes'), ({ request }) => {
-    // Jefe Operativo y Administrador (decisión del Lead 3); otro rol recibe 403.
+    // DEC-152 #15 (tracer.48): cualquier rol interno lista todos los clientes activos, sin
+    // filtro por alcance; lo usan la bandeja (nombres) y el alta de viaje. La guarda real
+    // vive en `autorizarMock` con la capacidad `clientes.listar`.
     const denegado = autorizarMock(request, 'clientes.listar', { permitirSinToken: true });
     if (denegado) return denegado;
     const url = new URL(request.url);
@@ -354,7 +356,10 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'viaje.ficha.ver');
     if (denegado) return denegado;
     if (!obtenerDetalleViajeMock(id)) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'Viaje no encontrado' },
+        { status: 404 },
+      );
     }
     // Ficha sin captura: 200 con la forma vacía del contrato (tracer.40).
     const ficha = obtenerFichaMock(id) ?? {
@@ -376,7 +381,10 @@ export const handlers = [
     const ficha = guardarFichaMock(id, body);
 
     if (!ficha) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'Viaje no encontrado' },
+        { status: 404 },
+      );
     }
 
     return HttpResponse.json(ficha, { status: 200 });
@@ -462,7 +470,12 @@ export const handlers = [
     const exito = transicionarViajeMock(id, a_estado);
 
     if (!exito) {
-      return HttpResponse.json({ error: { codigo: 'transicion_no_permitida' } }, { status: 409 });
+      // Como `operacion` -m (internal/viajes/transicion.go): 409 `conflicto` genérico.
+      // BRECHA-CONTRATO: bff.yaml declara `transicion_no_permitida`, que el backend no emite.
+      return HttpResponse.json(
+        { codigo: 'conflicto', mensaje: 'La transición no es válida desde el estado actual.' },
+        { status: 409 },
+      );
     }
 
     // Devolver el detalle completo actualizado
@@ -509,7 +522,15 @@ export const handlers = [
     const exito = completarFechaHoraMock(id, fecha_hora_servicio);
 
     if (!exito) {
-      return HttpResponse.json({ error: { codigo: 'fecha_hora_invalida' } }, { status: 400 });
+      // Como `operacion` -m (internal/viajes/servicio.go): 400 `validacion` si falta la fecha
+      // o no es posterior al momento de guardar (bff.yaml `completarFechaHora`).
+      return HttpResponse.json(
+        {
+          codigo: 'validacion',
+          mensaje: 'La fecha y hora del servicio debe ser posterior al momento de guardar.',
+        },
+        { status: 400 },
+      );
     }
 
     // Devolver el detalle completo actualizado
@@ -537,24 +558,48 @@ export const handlers = [
       unidades_ids.length === 0 ||
       unidades_ids.some((unidad_id) => typeof unidad_id !== 'string' || unidad_id.length === 0)
     ) {
-      return HttpResponse.json({ mensaje: 'Se requiere al menos una unidad.' }, { status: 400 });
+      return HttpResponse.json(
+        { codigo: 'validacion', mensaje: 'Se requiere al menos una unidad.' },
+        { status: 400 },
+      );
     }
 
-    if (!obtenerDetalleViajeMock(id)) {
+    const detalleAsignacion = obtenerDetalleViajeMock(id);
+    if (!detalleAsignacion) {
       return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+    }
+
+    // Mismo orden y códigos que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
+    // `{ codigo, mensaje }` (_comunes.yaml `Error`). BRECHA-CONTRATO: el backend responde 409
+    // `conflicto`, no el `recurso_no_disponible` que declara bff.yaml.
+    const rechazo = (status: 400 | 409, codigo: string, mensaje: string) =>
+      HttpResponse.json({ codigo, mensaje }, { status });
+    if (detalleAsignacion.viaje.estado !== EstadoViaje.Aprobado) {
+      return rechazo(409, 'conflicto', 'Solo se asigna un viaje APROBADO.');
+    }
+    if (!detalleAsignacion.viaje.fecha_hora_servicio) {
+      return rechazo(400, 'validacion', 'Asignar requiere fecha_hora_servicio en el viaje.');
+    }
+    const unidadInexistente = unidades_ids.find((unidad_id) => !unidadDelRosterMock(unidad_id));
+    if (unidadInexistente) {
+      return rechazo(400, 'validacion', `La unidad ${unidadInexistente} no existe en el roster.`);
+    }
+    const unidadInactiva = unidades_ids.find(
+      (unidad_id) => unidadDelRosterMock(unidad_id)?.activa !== true,
+    );
+    if (unidadInactiva) {
+      return rechazo(409, 'conflicto', `La unidad ${unidadInactiva} está desactivada.`);
     }
 
     const url = new URL(request.url);
     const conflictoForzado =
       request.headers.get('x-mock-asignacion-conflicto') === 'true' ||
       url.searchParams.get('conflicto') === '1';
-    const unidadNoDisponible = unidades_ids.some(
-      (unidad_id) =>
-        unidadDelRosterMock(unidad_id)?.activa !== true ||
-        unidadReservadaEnOtroViaje(unidad_id, id),
+    const unidadReservada = unidades_ids.some((unidad_id) =>
+      unidadReservadaEnOtroViaje(unidad_id, id),
     );
-    if (conflictoForzado || unidadNoDisponible) {
-      return HttpResponse.json({ error: { codigo: 'recurso_no_disponible' } }, { status: 409 });
+    if (conflictoForzado || unidadReservada) {
+      return rechazo(409, 'conflicto', 'Una unidad ya está reservada en esa ventana.');
     }
 
     const asignacion = asignarEscoltaMock(id, unidades_ids, unidadDelRosterMock);
@@ -571,7 +616,10 @@ export const handlers = [
     if (denegado) return denegado;
     if (request.headers.get('x-mock-expediente') === 'prohibido') {
       return HttpResponse.json(
-        { mensaje: 'No tienes autorización para descargar este expediente.' },
+        {
+          codigo: 'prohibido',
+          mensaje: 'No tienes autorización para descargar este expediente.',
+        },
         { status: 403 },
       );
     }
@@ -580,7 +628,10 @@ export const handlers = [
         ? null
         : descargarViajeMock(id, autorDeSolicitud(request));
     if (expediente === null) {
-      return HttpResponse.json({ mensaje: 'El viaje no existe.' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'El viaje no existe.' },
+        { status: 404 },
+      );
     }
     return HttpResponse.json(expediente, { status: 200 });
   }),
@@ -639,7 +690,10 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
+        { status: 403 },
+      );
     }
     return HttpResponse.json(listarAdjuntosMock(id), { status: 200 });
   }),
@@ -650,7 +704,10 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
+        { status: 403 },
+      );
     }
     const rechazo = request.headers.get('x-mock-adjunto-rechazo');
     if (rechazo === 'formato' || rechazo === 'tamano') {
@@ -670,11 +727,14 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
+        { status: 403 },
+      );
     }
     const autorizacion = descargarAdjuntoMock(id, aid);
     if (autorizacion === null) {
-      return HttpResponse.json({ mensaje: 'No existe.' }, { status: 404 });
+      return HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No existe.' }, { status: 404 });
     }
     return HttpResponse.json(autorizacion, { status: 200 });
   }),
@@ -723,8 +783,8 @@ export const handlers = [
     });
   }),
 
-  // POST /viajes/{id}/incidencias — abre una incidencia. Una segunda del mismo
-  // tipo abierta responde 409 `condicion_ya_abierta` (índice único parcial).
+  // POST /viajes/{id}/incidencias — abre una incidencia. Con otra abierta en el
+  // viaje responde 409 `condicion_ya_abierta` (índice único parcial).
   http.post(path('/viajes/:id/incidencias'), async ({ params, request }) => {
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'viaje.incidencia.abrir');
@@ -732,7 +792,10 @@ export const handlers = [
     const body = (await request.json()) as IncidenciaEntrada;
     const resultado = abrirIncidenciaMock(id, body);
     if (resultado === 'condicion_ya_abierta') {
-      return HttpResponse.json({ error: { codigo: 'condicion_ya_abierta' } }, { status: 409 });
+      return HttpResponse.json(
+        { codigo: 'condicion_ya_abierta', mensaje: 'Ya existe una incidencia abierta.' },
+        { status: 409 },
+      );
     }
     return HttpResponse.json(resultado, { status: 201 });
   }),
@@ -745,11 +808,26 @@ export const handlers = [
     const denegado = denegarAccesoViaje(request, id, 'viaje.incidencia.resolver');
     if (denegado) return denegado;
     if (request.headers.get('x-mock-rol-sin-correccion') === '1') {
-      return HttpResponse.json({ mensaje: 'Autorización insuficiente' }, { status: 403 });
+      return HttpResponse.json(
+        { codigo: 'prohibido', mensaje: 'Autorización insuficiente' },
+        { status: 403 },
+      );
     }
-    const resuelta = resolverIncidenciaMock(id, iid);
+    // BRECHA-CONTRATO: operacion (rama pf-op-m, internal/viajes/incidencia.go) responde
+    // 404 al resolver una incidencia ya resuelta; el mock reproduce ese 404.
+    let cursor: string | null = null;
+    let actual: ReturnType<typeof listarIncidenciasMock>['items'][number] | undefined;
+    do {
+      const pagina = listarIncidenciasMock(id, cursor);
+      actual = pagina.items.find((incidencia) => incidencia.id === iid);
+      cursor = pagina.cursor_siguiente ?? null;
+    } while (!actual && cursor !== null);
+    const resuelta = actual?.estado === 'en_atencion' ? resolverIncidenciaMock(id, iid) : null;
     if (!resuelta) {
-      return HttpResponse.json({ mensaje: 'Incidencia no encontrada' }, { status: 404 });
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'No hay una incidencia abierta con ese id.' },
+        { status: 404 },
+      );
     }
     return HttpResponse.json(resuelta, { status: 200 });
   }),
@@ -774,23 +852,28 @@ export const handlers = [
     return HttpResponse.json(abrirEstadiaMock(id, body), { status: 201 });
   }),
 
-  // PATCH /viajes/{id}/estadias/{eid} — cierra una estadía. Cerrar una ya
-  // cerrada responde 409 `estadia_ya_cerrada`.
+  // PATCH /viajes/{id}/estadias/{eid} — cierra una estadía.
+  // BRECHA-CONTRATO: el contrato responde 409 `estadia_ya_cerrada` a una ya cerrada, pero
+  // operacion (rama pf-op-m, internal/viajes/estadia.go) responde 404; el mock reproduce
+  // el 404 del backend. El 409 del contrato se ejerce en pruebas con server.use.
   http.patch(path('/viajes/:id/estadias/:eid'), ({ params, request }) => {
     const { id, eid } = params as { id: string; eid: string };
     const denegado = denegarAccesoViaje(request, id, 'viaje.estadia.operar');
     if (denegado) return denegado;
     const resultado = cerrarEstadiaMock(id, eid);
-    if (resultado === null) {
-      return HttpResponse.json({ mensaje: 'Estadía no encontrada' }, { status: 404 });
-    }
-    if (resultado === 'estadia_ya_cerrada') {
-      return HttpResponse.json({ error: { codigo: 'estadia_ya_cerrada' } }, { status: 409 });
+    if (resultado === null || resultado === 'estadia_ya_cerrada') {
+      return HttpResponse.json(
+        { codigo: 'no_encontrado', mensaje: 'No hay una estadía abierta con ese id.' },
+        { status: 404 },
+      );
     }
     return HttpResponse.json(resultado, { status: 200 });
   }),
 
-  // POST /sesion — login. Valida contra el catálogo de cuentas demo.
+  // POST /sesion — login. Valida contra el catálogo de cuentas demo y exige el segundo factor,
+  // obligatorio en V1 (bff.yaml `CredencialesEntrada`, DEC-094). Código demo fijo de todas las
+  // cuentas: `123456` (CODIGO_SEGUNDO_FACTOR_DEMO). Un factor ausente, vacío o distinto responde
+  // el mismo 401 uniforme que una contraseña incorrecta. El éxito es 201, como el contrato.
   http.post(path('/sesion'), async ({ request }) => {
     // Un cuerpo que no es JSON se trata como credenciales vacías.
     let cuerpo: unknown = null;
@@ -801,12 +884,13 @@ export const handlers = [
     }
     const campos: Record<string, unknown> =
       typeof cuerpo === 'object' && cuerpo !== null ? (cuerpo as Record<string, unknown>) : {};
-    const { usuario, contrasena } = campos;
+    const { usuario, contrasena, segundo_factor } = campos;
     const cuenta =
       typeof usuario === 'string' &&
       typeof contrasena === 'string' &&
       usuario !== '' &&
-      contrasena !== ''
+      contrasena !== '' &&
+      segundo_factor === CODIGO_SEGUNDO_FACTOR_DEMO
         ? cuentaPorCredenciales(usuario, contrasena)
         : undefined;
 
@@ -814,7 +898,7 @@ export const handlers = [
       return HttpResponse.json({ mensaje: 'Credenciales inválidas' }, { status: 401 });
     }
     reiniciarConversacionesMock({ sujetoId: sujetoDeCuenta(cuenta) });
-    return HttpResponse.json(createSessionWire(cuenta), { status: 200 });
+    return HttpResponse.json(createSessionWire(cuenta), { status: 201 });
   }),
 
   // POST /sesion/refresh — renueva la sesión. La cuenta sale del refresh_token, así que

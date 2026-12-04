@@ -16,6 +16,7 @@ import type { ReactNode } from 'react';
 import { DetalleViaje } from '@/features/viajes/detalle/DetalleViaje';
 import { ViajeShell } from '@/features/viajes/ViajeShell';
 import { API_PREFIX } from '@/lib/constants';
+import { desdeHoraDeParedPanel } from '@/lib/fechas';
 import { escribirFechaHora } from '../helpers/fechaHora';
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
@@ -106,7 +107,7 @@ describe('corregir fecha y hora del servicio', () => {
     await escribirFechaHora(user, campo, futura);
     await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
 
-    await waitFor(() => expect(recibido).toBe(new Date(futura).toISOString()));
+    await waitFor(() => expect(recibido).toBe(desdeHoraDeParedPanel(futura)));
   });
 
   it.each(['monitorista', 'supervisor', 'coordinador'])(
@@ -122,6 +123,31 @@ describe('corregir fecha y hora del servicio', () => {
       expect(screen.queryByRole('button', { name: /fecha y hora/i })).not.toBeInTheDocument();
     },
   );
+});
+
+describe('rechazos del servidor al guardar la fecha y hora', () => {
+  it.each([
+    [
+      400,
+      { codigo: 'validacion' },
+      'La fecha y hora del servicio debe ser posterior a este momento.',
+    ],
+    [409, { codigo: 'conflicto' }, 'El viaje ya no admite cambios: está en un estado terminal.'],
+  ])('un %i muestra un texto legible y nunca el mensaje técnico', async (status, cuerpo, texto) => {
+    rolActual = 'jefe_operativo';
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () => HttpResponse.json(viajeAprobado(null))),
+      http.patch(path('/viajes/:id/fecha-hora'), () => HttpResponse.json(cuerpo, { status })),
+    );
+    renderDetalle();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Completar fecha y hora/i }));
+    const campo = await screen.findByLabelText(/Fecha y hora del servicio/);
+    await escribirFechaHora(user, campo, `${new Date().getFullYear() + 1}-10-21T10:00`);
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
+    expect(await screen.findByText(texto)).toBeInTheDocument();
+    expect(screen.queryByText(/PATCH|→ \d{3}/)).not.toBeInTheDocument();
+  });
 });
 
 describe('ETA: el valor del input local viaja en RFC3339', () => {
@@ -142,7 +168,7 @@ describe('ETA: el valor del input local viaja en RFC3339', () => {
     await escribirFechaHora(user, await screen.findByLabelText(/ETA estimado/), '2026-10-21T18:30');
     await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
 
-    await waitFor(() => expect(recibido).toBe(new Date('2026-10-21T18:30').toISOString()));
+    await waitFor(() => expect(recibido).toBe(desdeHoraDeParedPanel('2026-10-21T18:30')));
   });
 });
 

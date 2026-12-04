@@ -441,6 +441,11 @@ describe('lo que se hace en una pantalla se ve en las demás', () => {
 
   it('la aptitud de la escolta sale del roster simulado', async () => {
     // Se reasigna la escolta que el viaje ya tiene: todas las unidades activas están reservadas.
+    // Como en operacion -m, solo se asigna un viaje APROBADO: se regresa el viaje a ese estado
+    // (el `beforeEach` reinicia el almacén).
+    const registro = obtenerAlmacen().viajes['VJ-1003'];
+    if (!registro) throw new Error('falta VJ-1003 en la semilla');
+    (registro.detalle.viaje as { estado: string }).estado = 'APROBADO';
     const asignada = await llamar('POST', '/viajes/VJ-1003/asignacion', JO, {
       unidades_ids: ['UN-1003'],
     });

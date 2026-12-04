@@ -13,12 +13,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import { SeccionPosicionesViaje } from '@/features/viajes/posiciones/SeccionPosicionesViaje';
-import {
-  antiguedadPosicion,
-  formatearHoraPosicion,
-  textoRumbo,
-  textoVelocidad,
-} from '@/features/viajes/posiciones/formatoPosicion';
+import { textoRumbo, textoVelocidad } from '@/features/viajes/posiciones/formatoPosicion';
 import { API_PREFIX, leerCadenciaPolling, POSICIONES_POLLING_MS_DEFECTO } from '@/lib/constants';
 import { posicionesDemo } from '@/mocks/posiciones';
 
@@ -75,18 +70,6 @@ function pintar(rol: string, estado = 'EN_TRANSITO') {
 }
 
 describe('formato de una posición', () => {
-  it('hora en America/Mexico_City, 24 h, "30 nov 2026, 14:05"', () => {
-    expect(formatearHoraPosicion('2026-11-30T20:05:00Z')).toBe('30 nov 2026, 14:05');
-  });
-
-  it('antigüedad relativa corta y nunca en futuro', () => {
-    const ahora = new Date('2026-11-30T20:08:00Z');
-    expect(antiguedadPosicion('2026-11-30T20:05:00Z', ahora)).toBe('hace 3 min');
-    expect(antiguedadPosicion('2026-11-30T20:07:15Z', ahora)).toBe('hace 45 s');
-    expect(antiguedadPosicion('2026-11-30T18:00:00Z', ahora)).toBe('hace 2 h');
-    expect(antiguedadPosicion('2026-11-30T20:09:00Z', ahora)).toBe('ahora');
-  });
-
   it('rumbo -1 o ausente es "sin rumbo"; 0 es un valor real', () => {
     expect(textoRumbo(-1)).toBe('sin rumbo');
     expect(textoRumbo(null)).toBe('sin rumbo');

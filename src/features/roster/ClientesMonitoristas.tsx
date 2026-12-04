@@ -22,7 +22,9 @@ import {
 } from '@ai27-tech/ui';
 import type { Column } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
+import { useSession } from '@/context/SessionContext';
 import { esProhibido } from '@/lib/api/errors';
+import { puede } from '@/lib/permisos';
 import type { UsuarioAdmin } from '@/lib/contracts/alcance';
 import type { Cliente } from '@/lib/contracts/clientes';
 import { ClientesMonitoristaForm } from './ClientesMonitoristaForm';
@@ -64,6 +66,9 @@ function ClientesAsignados({
 }
 
 export function ClientesMonitoristas() {
+  const { usuario } = useSession();
+  // Afordancia por rol de la política; la autoridad es el 403 del `bff`.
+  const fijaClientes = puede(usuario?.rol, 'alcance.clientes.fijar');
   const r = useClientesMonitoristas();
   const [editando, setEditando] = useState<MonitoristaConClientes | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -82,7 +87,9 @@ export function ClientesMonitoristas() {
       header: 'Clientes asignados',
       cell: (f) => <ClientesAsignados ids={f.clientesIds} porId={porId} />,
     },
-    {
+  ];
+  if (fijaClientes) {
+    columnas.push({
       key: 'acciones',
       header: 'Acciones',
       cell: (f) => (
@@ -100,8 +107,8 @@ export function ClientesMonitoristas() {
           Editar clientes
         </a>
       ),
-    },
-  ];
+    });
+  }
 
   return (
     <>

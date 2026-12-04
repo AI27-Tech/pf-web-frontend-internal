@@ -130,7 +130,7 @@ describe('E8-T7 · BandejaViajes — cuatro estados de UI (9.2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
     // La celda de estado (no la opción del filtro) muestra el viaje recargado.
-    await waitFor(() => expect(screen.getByTestId('estado')).toHaveTextContent('EN_TRANSITO'));
+    await waitFor(() => expect(screen.getByTestId('estado')).toHaveTextContent('En recorrido'));
     expect(llamadas).toBe(2);
   });
 
@@ -175,7 +175,7 @@ describe('E8-T7 · BandejaViajes — filtro y paginación (9.3)', () => {
     expect(peticiones[0]?.get('cursor')).toBeNull();
 
     // Seleccionar un estado en el filtro (select custom del FilterBar).
-    await seleccionarEstado('EN_TRANSITO');
+    await seleccionarEstado('En recorrido');
 
     await waitFor(() => expect(peticiones.length).toBe(2));
     // Segunda petición: con el estado seleccionado y SIN cursor (paginación reiniciada).
@@ -201,7 +201,7 @@ describe('E8-T7 · BandejaViajes — filtro y paginación (9.3)', () => {
     await waitFor(() => expect(screen.getByText('todos')).toBeInTheDocument());
 
     // Filtrar por un estado: la UI muestra la fila filtrada.
-    await seleccionarEstado('EN_TRANSITO');
+    await seleccionarEstado('En recorrido');
     await waitFor(() => expect(screen.getByText('filtrado')).toBeInTheDocument());
 
     // Limpiar el filtro con la afordancia de limpiar del FilterBar (librería):
@@ -232,5 +232,44 @@ describe('E8-T7 · BandejaViajes — filtro y paginación (9.3)', () => {
     expect(within(filas[0]!).getByText('v1')).toBeInTheDocument();
     expect(within(filas[1]!).getByText('v2')).toBeInTheDocument();
     expect(within(filas[2]!).getByText('v3')).toBeInTheDocument();
+  });
+
+  it('el filtro no ofrece PATRULLA_EN_CAMINO, inalcanzable en V1', async () => {
+    server.use(
+      http.get(BFF_VIAJES, () => HttpResponse.json({ items: [], cursor_siguiente: null })),
+    );
+    renderBandeja();
+    await userEvent.click(triggerFiltroEstado());
+    expect(screen.getByRole('button', { name: 'En recorrido' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /patrulla en camino/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'PATRULLA_EN_CAMINO' })).not.toBeInTheDocument();
+  });
+
+  it('pagina con "Siguiente"/"Anterior" según cursor_siguiente, sin derivar totales', async () => {
+    const cursores: Array<string | null> = [];
+    server.use(
+      http.get(BFF_VIAJES, ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor');
+        cursores.push(cursor);
+        return HttpResponse.json(
+          cursor === 'c-2'
+            ? { items: [{ id: 'v2', estado: 'APROBADO', origen: 'MTY' }], cursor_siguiente: null }
+            : {
+                items: [{ id: 'v1', estado: 'APROBADO', origen: 'CDMX' }],
+                cursor_siguiente: 'c-2',
+              },
+        );
+      }),
+    );
+    renderBandeja();
+    await screen.findByText('v1');
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await screen.findByText('v2');
+    expect(cursores).toContain('c-2');
+    expect(screen.getByText('Página 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Anterior' }));
+    expect(await screen.findByText('v1')).toBeInTheDocument();
   });
 });

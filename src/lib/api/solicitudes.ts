@@ -9,6 +9,7 @@ import type {
   CotizacionEntrada,
   EstadoSolicitud,
   HistoricoSolicitud,
+  MotivoEntrada,
   PagoEntrada,
   PaginaSolicitudes,
   ReprogramacionEntrada,
@@ -79,10 +80,14 @@ export function confirmarPago(
 }
 
 /** `PAGADO` → `COTIZADO`, con motivo. Solo el administrador (DEC-148 #37). */
-export function revertirPago(id: string, motivo: string, accessToken: string): Promise<Solicitud> {
+export function revertirPago(
+  id: string,
+  entrada: MotivoEntrada,
+  accessToken: string,
+): Promise<Solicitud> {
   return request<Solicitud>(ruta(id, '/reversa-pago'), {
     method: 'POST',
-    body: { motivo },
+    body: entrada,
     accessToken,
   });
 }
@@ -95,12 +100,12 @@ export function aprobarSolicitud(id: string, accessToken: string): Promise<Solic
 /** `PAGADO` → `RECHAZADO_POR_AI27`, con motivo. No crea viaje. */
 export function rechazarSolicitud(
   id: string,
-  motivo: string,
+  entrada: MotivoEntrada,
   accessToken: string,
 ): Promise<Solicitud> {
   return request<Solicitud>(ruta(id, '/rechazo'), {
     method: 'POST',
-    body: { motivo },
+    body: entrada,
     accessToken,
   });
 }

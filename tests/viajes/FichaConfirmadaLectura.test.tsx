@@ -46,9 +46,10 @@ function usarFicha(ficha: object | null) {
   server.use(
     http.get(path('/viajes/:id/detalle'), () => HttpResponse.json(detalle)),
     http.get(path('/viajes/:id/ficha'), () =>
-      ficha
-        ? HttpResponse.json(ficha)
-        : HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'sin ficha' }, { status: 404 }),
+      // Sin captura, operacion responde 200 con la ficha vacía; el 404 es solo de viaje.
+      HttpResponse.json(
+        ficha ?? { viaje_id: 'VJ-20', tracto: null, contenedores: [], gps_ids: [] },
+      ),
     ),
     http.get(path('/gps'), () =>
       HttpResponse.json({
@@ -103,11 +104,11 @@ describe('FichaTecnicaViaje: ficha confirmada en lectura', () => {
     expect(screen.getByText('Sin GPS registrados.')).toBeInTheDocument();
   });
 
-  it('sin ficha ofrece capturarla y abre el editor', async () => {
+  it('sin captura ofrece editarla y abre el editor', async () => {
     usarFicha(null);
     renderFicha();
 
-    const boton = await screen.findByRole('button', { name: 'Capturar ficha' });
+    const boton = await screen.findByRole('button', { name: 'Editar ficha' });
     expect(screen.queryByRole('button', { name: 'Guardar ficha' })).toBeNull();
     boton.click();
     expect(await screen.findByRole('button', { name: 'Guardar ficha' })).toBeInTheDocument();

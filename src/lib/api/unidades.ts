@@ -16,7 +16,10 @@ import type {
 } from '../contracts/unidades';
 import { request } from './client';
 
-/** Lista las unidades del roster que el Jefe Operativo puede elegir. */
+/**
+ * Primera página del roster. `operacion` corta cada página en 50 unidades, así
+ * que los selectores de escolta usan `listarTodasUnidades`.
+ */
 export async function listarUnidades(accessToken: string): Promise<Unidad[]> {
   const pagina = await request<PaginaUnidades>('/unidades', { accessToken });
   return pagina.items;
