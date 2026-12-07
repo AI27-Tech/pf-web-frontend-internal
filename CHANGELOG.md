@@ -1,4 +1,21 @@
-# CHANGELOG
+﻿# CHANGELOG
+
+## 2026:12:07 11:32
+
+**Resumen:** El mock del BFF rechaza lo que rechazaría el BFF real, con la misma forma de error y los mismos códigos del contrato. Es la tarjeta de Trello «Modo mock: aplicar las reglas del BFF (estados, guardas y rol)». No cambia contrato, operaciones ni facultades por rol del portal: solo el modo mock. Las reglas se leyeron de `bff.yaml` en `pf-pkg-contracts` `v0.1.0-tracer.53`; el portal sigue instalando `tracer.48`.
+**Cambios:**
+
+- **Forma de error única:** las 13 respuestas de `src/mocks/handlers.ts` que usaban `{ mensaje }` o `{ error: { codigo } }` ahora salen del helper `respuestaError` con `{ codigo, mensaje }` (`_comunes.yaml`, `Error`). El cliente HTTP ya leía ambas formas. Códigos: `no_encontrado` (404), `prohibido` (403), `validacion` (400) y `no_autorizado` (401). Se corrige de paso el texto «Sesión finalizada», que tenía caracteres dañados.
+- **Códigos del 409:** asignar responde `recurso_no_disponible` (único 409 que declara `asignarRecursos`) en sus tres rechazos: viaje fuera de `APROBADO`, unidad desactivada y unidad ya reservada. Una transición inválida responde `transicion_no_permitida`. La interfaz ya trataba ambos códigos como conflicto.
+- **Reportes:** `GET /reportes/viajes` y `/reportes/estados` dejan de aceptar peticiones sin token. Sin token responden 401 y con un rol que no es de monitoreo, 403 (`reportes.ver`; DEC-152 #5).
+- **Permisos por token:** se quitan `x-mock-rol-sin-facultad`, `x-mock-rol-sin-correccion`, `x-mock-reportes`, `x-mock-adjuntos` y la rama `prohibido` de `x-mock-expediente`. Esos handlers ya validaban el rol con `denegarAccesoViaje` y `autorizarMock`, y sus capacidades coinciden con el contrato. Se conservan las cabeceras que no son de permisos (`x-mock-frescura`, `x-mock-session-cut`, `x-mock-409-generico`, `x-mock-asignacion-conflicto`, `x-mock-expediente: inexistente` y las de cierre y adjunto).
+- **Brecha contractual, sin cambio en el portal:** `operacion` responde el 409 genérico `conflicto` (`NewConflicto` en `internal/asignacion/servicio.go` y `internal/viajes/transicion.go`, ramas `pf-op-m` y `pf-op-d`), no `recurso_no_disponible` ni `transicion_no_permitida`. El mock sigue el contrato y la diferencia queda marcada `BRECHA-CONTRATO` en `handlers.ts`. Pendiente de reportar al equipo de `operacion`.
+- **Fuera de alcance:** quedan 17 llamadas con `permitirSinToken` en conversaciones (8), emergencias (7), clientes (1) y `denegarAccesoViaje` en `alcance.ts` (1). Esta última es la guarda de 23 handlers de `/viajes/{id}/...`, así que esos handlers siguen aceptando peticiones sin token (el 403 por rol sí sale del token). Quitarlas todas rompe 52 pruebas de `BandejaConversaciones.test.tsx`, que usa un token de prueba que no se puede decodificar. Va en otra tarjeta.
+  **Verificación:** `tsc --build --force`, `eslint` y `prettier --check` sin errores. `vitest` completo: 125 archivos y 1959 pruebas, todas pasan. La prueba nueva `tests/mocks/erroresBff.test.ts` tiene 15 casos y 8 fallan contra el `handlers.ts` anterior. En corridas intermedias fallaron por tiempo de espera `CrearViaje`, `CrearViajeRoles` y `Roster`; pasan solas y en la corrida final. **No se probó** contra el BFF real.
+  **Archivos modificados:**
+- `src/mocks/handlers.ts`
+- `tests/mocks/erroresBff.test.ts`
+- `CHANGELOG.md`
 
 ## 2026:12:07 10:15
 
