@@ -1,5 +1,50 @@
 # CHANGELOG
 
+## 2026:12:07 10:15
+
+**Resumen:** El login queda correcto para teclado y lector de pantalla, último criterio de la tarjeta de Trello «[Interno] Login: textos correctos, errores claros y sin controles vacíos». No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Foco:** el botón de envío se deshabilita mientras el login está en vuelo (`Button loading`) y el navegador suelta el foco. Si faltan datos, el foco va al primer campo con error, en el orden visual. Si el servidor rechaza el login, vuelve al campo contraseña. El aviso `role="alert"` lo anuncia el lector.
+- **Campos obligatorios:** los tres campos llevan `aria-required="true"`. El asterisco de `FormField` es `aria-hidden`, así que el lector no los anunciaba como obligatorios.
+- **Texto de ayuda:** el código de segundo factor lleva `helpText` («Código de 6 dígitos de tu app de autenticación»). El placeholder no basta como descripción. Se muestra cuando no hay error y el campo queda enlazado por `aria-describedby`.
+- **Mostrar/ocultar contraseña:** pasa del `<button>` hecho a mano al `passwordToggle` de `Input` de la librería (con `aria-pressed` y foco visible propios). Se borra el estado `showPassword` y los iconos.
+- **Sin cambio:** «¿Olvidaste tu contraseña?» sigue como `href="#"`; la tarjeta lo conserva hasta su historia.
+  **Verificación:** `tsc --build --force` y `eslint` sin errores; `vitest` sobre `LoginForm.test.tsx`: 12 de 12, con pruebas nuevas de `aria-required`, texto de ayuda, foco al campo inválido, foco tras rechazo y mostrar/ocultar. **No se probó** con un lector de pantalla real.
+  **Archivos modificados:**
+- `src/features/sesion/LoginForm.tsx`, `tests/sesion/LoginForm.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:07 09:46
+
+**Resumen:** El login muestra el error del servidor en un aviso con `role="alert"` y con los textos que fijó Producto. Es la tarjeta de Trello «[Interno] Login: textos correctos, errores claros y sin controles vacíos». No cambia contrato, operaciones ni facultades por rol. `/two-factor` queda fuera, como dice la tarjeta: el segundo factor sigue en la misma pantalla y con un solo envío (decisión de Angel Arredondo, 2026-12-04, pendiente de registro como DEC).
+**Cambios:**
+
+- **`LoginForm.tsx`:** el error del servidor ya no se pinta como error del campo contraseña. Sale en un `Alert` de la librería (`variant="danger"`, `role="alert"`) sobre los campos. Las validaciones de campo vacío no cambian.
+- **`useLogin.ts`:** credenciales o código inválidos: «Usuario, contraseña o código incorrectos». IdP no disponible (`red` o `degradado`): «No pudimos verificar tu identidad. Intenta en unos minutos». Los demás mensajes no cambian.
+- **`lib/api/sesion.ts`:** el mensaje interno del `ApiError('invalidCredentials')` queda con el mismo texto.
+- **Brecha contractual, sin cambio de código:** «El código expiró; usa el nuevo de tu app» no se puede mostrar. `bff.yaml` (`tracer.52`, `iniciarSesion`) responde el mismo 401 para una credencial inválida y para un segundo factor ausente, incorrecto o vencido. Pendiente de reportar al equipo del contrato.
+  **Verificación:** `pnpm exec tsc --build --force` y `eslint .` sin errores. `vitest` sobre `tests/sesion`: pasa, con pruebas nuevas del aviso en `LoginForm.test.tsx` y los textos nuevos en `useLogin.test.tsx`.
+  **Archivos modificados:**
+- `src/features/sesion/LoginForm.tsx`, `src/features/sesion/useLogin.ts`, `src/lib/api/sesion.ts`
+- `tests/sesion/LoginForm.test.tsx`, `tests/sesion/useLogin.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:07 09:45
+
+**Resumen:** La sesión reintenta la renovación del token cuando falla por red o por un 5xx, y los nombres de cliente se descargan una vez por sujeto. Es la tarjeta de Trello «Sesión: reintentar la renovación cuando falla la red». No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **`SessionContext.tsx`:** si la renovación falla por red o 5xx, se reintenta con espera creciente (2, 4, 8 y 15 s de tope, sin pasar de la expiración del `accessToken`). Mientras tanto expone `renovacionFallida`. Un 401 sigue cerrando la sesión. Si el token expira sin renovarse, se ejecuta `cortarSesion()` (vuelve al login con el aviso de sesión finalizada y conserva el `redirect`). Antes el `catch` no hacía nada y la sesión caducaba sin aviso hasta el siguiente 401.
+- **`AppShell.tsx`:** con `renovacionFallida` muestra un `Alert` de advertencia («No pudimos renovar tu sesión…») para que se guarde lo capturado antes del corte.
+- **`lib/backoff.ts` y `lib/constants.ts`:** `backoffDelay` y las constantes `SESSION_RETRY_BASE_MS` (2 s) y `SESSION_RETRY_MAX_MS` (15 s).
+- **`useNombresCliente.ts`:** depende del sujeto de la sesión y no del objeto `sesion`, así que renovar el token ya no vuelve a descargar la lista de clientes. Cancela la petición al desmontar o al cambiar de sujeto, y un fallo que no sea de sesión se registra con `console.error` en vez de descartarse (los consumidores siguen cayendo al id). `listarClientes` y `listarTodosClientes` aceptan un `signal` opcional.
+  **Verificación:** `pnpm exec tsc --build --force` y `eslint .` sin errores. Pruebas nuevas en `SessionContext.test.tsx` (reintentos con espera creciente, renovación lograda, corte por expiración, 401 durante los reintentos, cancelación al cerrar sesión), `tests/lib/backoff.test.ts` y `tests/conversaciones/useNombresCliente.test.tsx`. La prueba «conserva la sesión ante un fallo de refresco» cambia: antes fijaba que no se reintentaba. Los mocks de sesión de `DashboardMonitoreo.test.tsx` y `DashboardRoles.test.tsx` ganan `usuario`, que la sesión real siempre trae. **Sin prueba automática:** el `Alert` de `AppShell` (la lógica que lo activa sí está probada).
+  **Archivos modificados:**
+- `src/context/SessionContext.tsx`, `src/components/layout/AppShell.tsx`, `src/features/conversaciones/useNombresCliente.ts`, `src/lib/api/clientes.ts`, `src/lib/constants.ts`, `src/lib/backoff.ts`
+- `tests/sesion/SessionContext.test.tsx`, `tests/lib/backoff.test.ts`, `tests/conversaciones/useNombresCliente.test.tsx`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/DashboardRoles.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:04 14:25
 
 **Resumen:** `pnpm audit --prod` deja de reportar avisos: `seroval` sube de 1.6.7 a 1.8.5 y `seroval-plugins` de 1.6.7 a 1.8.1 en el lockfile. Es el segundo bloque de la tarjeta de Trello «Build de producción: CSP, sin worker de mocks y dependencias parchadas». Los avisos eran altos (GHSA-97r2-qh9m-474h, GHSA-wp97-x4hv-qvhp y otros), con parche en `seroval >= 1.6.8`. No cambia código, contrato, operaciones ni facultades por rol.

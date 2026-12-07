@@ -22,7 +22,7 @@ let rolActual: string | undefined;
 
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
-    sesion: { accessToken: 'token-de-prueba' },
+    sesion: { accessToken: 'token-de-prueba', usuario: { id: 'u-1', rol: rolActual } },
     usuario: rolActual ? { id: 'u-1', rol: rolActual } : null,
   }),
 }));

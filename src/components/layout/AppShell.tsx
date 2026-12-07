@@ -8,6 +8,7 @@
  */
 
 import { useState } from 'react';
+import { Alert } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
 import { useSession } from '@/context/SessionContext';
@@ -19,7 +20,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const { usuario, logout } = useSession();
+  const { usuario, renovacionFallida, logout } = useSession();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -93,6 +94,14 @@ export function AppShell({ children }: AppShellProps) {
       >
         {/* Topbar adelgazada, alineada a la altura del header del sidebar */}
         <SessionTopbar />
+
+        {/* Aviso previo al corte: la renovación del token falla y se sigue reintentando */}
+        {renovacionFallida && (
+          <Alert variant="warning" title="No pudimos renovar tu sesión">
+            Hay un problema de conexión. Seguimos intentándolo; si no se logra antes de que venza,
+            tendrás que iniciar sesión de nuevo. Guarda lo que estés capturando.
+          </Alert>
+        )}
 
         {/* Área de contenido */}
         <div
