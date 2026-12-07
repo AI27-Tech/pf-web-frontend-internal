@@ -1,4 +1,22 @@
-﻿# CHANGELOG
+# CHANGELOG
+
+## 2026:12:07 13:12
+
+**Resumen:** Limpieza del panel interno (tarjeta #47 de Trello): el README solo cita archivos y comportamientos que existen, la tarea 14 de E8-T18 queda marcada como descartada y `MOTIVOS_CIERRE` lleva la marca de brecha contractual.
+
+**Cambios:**
+
+- **`README.md`:** se quitan las referencias a archivos inexistentes (`tests/tracking/parseTrackingPayload.test.ts`, `tests/contracts/sequences.test.ts`, `tests/degradation/mode.test.ts`, `tests/bandejas/claim.test.ts`, `tests/ui/FreshnessMark.test.tsx`, `e2e/journey.spec.ts`, `src/app/queryClient.ts`, `src/lib/api/generated/`). La sección de pruebas y el árbol de `src/` describen lo que hay. «Dónde vive el fetch» dice que los hooks usan `useQuery` y que la conversación y las emergencias usan `crearPolling` con `useState` y `useEffect`. Las piezas de tracking, SSE y degradación quedan como «Pendiente: aún no existe», con una nota de estado en esa sección y en «Reglas del cliente». Se corrige la fila de componentes UI (`@ai27-tech/ui`), se quita el script `gen:contracts` (no existe en `package.json`) y se avisa en «Decisiones abiertas» que la tabla no está reconciliada.
+- **`.kiro/specs/e8-t18-emergencia-reaccion/tasks.md`:** la tarea 14 pasa de `[ ]` a `[-]` (descartada de V1, DEC-134, DT-15), con la convención de los otros specs.
+- **`src/lib/contracts/cierreViaje.ts`:** comentario `BRECHA-CONTRATO` en `MOTIVOS_CIERRE`. `@ai27-tech/contracts` solo exporta el tipo `MotivoCierre`, no la lista como valor, ni en `tracer.48` (instalado) ni en `tracer.53` (último). El valor no cambia.
+
+**Verificación:** `pnpm run typecheck` y `pnpm run lint` sin errores. `vitest` sobre `tests/viajes/cierreViaje.unit.test.ts` y `cierreViaje.property.test.ts`: 14 pruebas, todas pasan. No se corrió la suite completa ni `test:e2e`. `pnpm run format:check` falla en 512 archivos por fin de línea de esta máquina, no por estos cambios.
+
+**Archivos modificados:**
+
+- `README.md`, `CHANGELOG.md`
+- `.kiro/specs/e8-t18-emergencia-reaccion/tasks.md`
+- `src/lib/contracts/cierreViaje.ts`
 
 ## 2026:12:07 12:07
 
