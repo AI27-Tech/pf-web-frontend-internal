@@ -5,7 +5,13 @@ import { EstadoViaje, type TransicionEntrada } from './viajeDetalle';
 /** Motivo de cierre generado por el contrato (DEC-113). */
 export type MotivoCierre = components['schemas']['MotivoCierre'];
 
-/** Catálogo contractual completo de motivos de cierre de V1. */
+/**
+ * Catálogo contractual completo de motivos de cierre de V1.
+ *
+ * BRECHA-CONTRATO: `@ai27-tech/contracts` solo exporta el tipo `MotivoCierre` (`bff.gen.ts`),
+ * no la lista como valor, ni en tracer.48 (instalado) ni en tracer.53 (último). Por eso la lista
+ * se mantiene a mano. Reemplazarla cuando el contrato la exporte.
+ */
 export const MOTIVOS_CIERRE: readonly MotivoCierre[] = ['normal', 'por_incidencia'] as const;
 
 /**
