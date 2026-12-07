@@ -128,6 +128,21 @@ export function NavigationSidebar({
             {grupo.items.map((item) => {
               const IconComponent = item.icon;
               const isActive = location.pathname.startsWith(item.path);
+              if (item.noDisponible) {
+                // Entrada visible pero sin enlace: la pantalla aún no está disponible. La librería
+                // usa label como título (al pasar el cursor) y como descripción accesible.
+                return (
+                  <SidebarItem
+                    key={item.id}
+                    icon={<IconComponent />}
+                    label={item.noDisponible}
+                    aria-disabled="true"
+                    style={{ opacity: 'var(--ui-opacity-disabled)', cursor: 'not-allowed' }}
+                  >
+                    {item.label}
+                  </SidebarItem>
+                );
+              }
               return (
                 <NavLinkItem
                   key={item.id}
