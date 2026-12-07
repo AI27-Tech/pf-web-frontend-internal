@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026:12:08 16:00
+
+**Resumen:** Estructura del shell (tarjeta #18 de Trello), lo que seguía vigente: `<main>` con ancho máximo, enlace «Saltar al contenido», menú que recuerda su colapso, «Sin sesión activa» con salida al login, fin del doble scroll en `_private/index.tsx` y ruta activa sin falsos positivos por prefijo.
+**Cambios:**
+
+- **`AppShell.tsx`:** el contenido va en `<main id="contenido-principal">` con ancho máximo de 90 rem centrado. Enlace «Saltar al contenido» visible solo con foco de teclado. «Sin sesión activa» gana el botón «Ir a iniciar sesión».
+- **`src/lib/menuColapsado.ts` (nuevo):** guarda en `localStorage` si el menú estaba colapsado; `AppShell` lo lee al montar.
+- **`NavigationSidebar.tsx`:** la entrada activa coincide con la ruta o una subruta (`/viajes/12`), no con cualquier prefijo.
+- **`routes/_private/index.tsx`:** deja de usar `min-h-screen` dentro del shell.
+- **`tests/layout/shell-estructura.test.tsx` (nuevo).**
+  **Decisiones:** no se hizo en esta tarjeta: cajón móvil (la librería no tiene el componente; falta tarjeta [Librería]), foco al `h1` al cambiar de ruta (lo cubre «Título de la pestaña y foco al cambiar de pantalla») ni el grupo «Recursos» (el menú ya está agrupado en Inicio, Operación, Gestión y Cuenta; pendiente de decisión de Producto).
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (131 archivos, 2014 pruebas) sin errores.
+  **Archivos modificados:**
+- `src/components/layout/AppShell.tsx`, `NavigationSidebar.tsx`, `src/lib/menuColapsado.ts`, `src/routes/_private/index.tsx`
+- `tests/layout/shell-estructura.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:08 14:00
 
 **Resumen:** Etiquetas legibles (tarjeta #16 de Trello): los huecos que quedaban con tokens del sistema como texto. Estado del viaje, condición y tipo de unidad se muestran con nombre en español y color en la creación de viajes, el encabezado del viaje, el dashboard, la ficha, el roster y la emergencia.

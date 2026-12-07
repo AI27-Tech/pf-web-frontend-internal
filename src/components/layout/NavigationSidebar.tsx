@@ -127,7 +127,8 @@ export function NavigationSidebar({
           <SidebarGroup key={grupo.id} label={grupo.label}>
             {grupo.items.map((item) => {
               const IconComponent = item.icon;
-              const isActive = location.pathname.startsWith(item.path);
+              // Coincide con la ruta o con una subruta (/viajes/12), no con otra que solo comparta prefijo.
+              const isActive = location.pathname === item.path || location.pathname.startsWith(`/`);
               if (item.noDisponible) {
                 // Entrada visible pero sin enlace: la pantalla aún no está disponible. La librería
                 // usa label como título (al pasar el cursor) y como descripción accesible.
