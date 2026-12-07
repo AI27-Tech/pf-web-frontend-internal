@@ -1,5 +1,19 @@
 ﻿# CHANGELOG
 
+## 2026:12:07 12:07
+
+**Resumen:** Se ajusta el mock del 409 de asignar y se actualizan las marcas `BRECHA-CONTRATO` de esa brecha, tras la respuesta del equipo de `operacion`: es un defecto del backend ya decidido (`operacion` emitirá `recurso_no_disponible` y `transicion_no_permitida`), el contrato no cambia y no hace falta subir el pin. La decisión está pendiente de registro como DEC en el repo de contexto. No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **`src/mocks/handlers.ts`:** el 409 de asignar un viaje que no está `APROBADO` vuelve a `conflicto`, como el backend, porque esa rama no tiene código definido ni en el contrato ni en `operacion`. Unidad reservada, unidad desactivada y transición no permitida siguen con los códigos del contrato. Comentarios actualizados a `tracer.53`.
+- **Marcas `BRECHA-CONTRATO`:** `lib/api/viajeDetalle.ts` pasa de `tracer.48` a `tracer.53`, y `viajeDetalle.ts`, `useDetalleViaje.ts` y el mock aclaran que es un defecto del backend ya decidido. Cuando `operacion` lo corrija: ramificar por `codigo` y retirar las marcas (también en `DetalleViaje.tsx` y `adaptadorCrearViaje.ts`).
+- **`tests/mocks/erroresBff.test.ts`:** el caso de viaje fuera de `APROBADO` espera `conflicto`; casos nuevos para unidad desactivada y unidad reservada (`recurso_no_disponible`).
+  **Verificación:** `tsc --build --force` y `eslint` sobre los archivos tocados sin errores; `prettier --check` sobre los mismos archivos pasa. `vitest` completo: 125 archivos y 1961 pruebas, todas pasan. **No se probó** contra el BFF real.
+  **Archivos modificados:**
+- `src/mocks/handlers.ts`, `src/lib/api/viajeDetalle.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`
+- `tests/mocks/erroresBff.test.ts`
+- `CHANGELOG.md`
+
 ## 2026:12:07 11:32
 
 **Resumen:** El mock del BFF rechaza lo que rechazaría el BFF real, con la misma forma de error y los mismos códigos del contrato. Es la tarjeta de Trello «Modo mock: aplicar las reglas del BFF (estados, guardas y rol)». No cambia contrato, operaciones ni facultades por rol del portal: solo el modo mock. Las reglas se leyeron de `bff.yaml` en `pf-pkg-contracts` `v0.1.0-tracer.53`; el portal sigue instalando `tracer.48`.

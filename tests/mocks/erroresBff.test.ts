@@ -75,12 +75,37 @@ describe('mock del bff: los errores usan { codigo, mensaje }', () => {
     );
   });
 
-  it('asignar un viaje que no está APROBADO responde 409 recurso_no_disponible', async () => {
-    // VJ-1001 está EN_TRANSITO.
+  it('asignar un viaje que no está APROBADO responde 409 conflicto', async () => {
+    // Sin código definido en el contrato ni en operacion: el mock responde conflicto, como el
+    // backend, hasta que se defina. VJ-1001 está EN_TRANSITO.
     await esperarError(
       await llamar('POST', '/viajes/VJ-1001/asignacion', {
         rol: JO,
-        cuerpo: { unidades_ids: ['UNI-1001'] },
+        cuerpo: { unidades_ids: ['UN-1003'] },
+      }),
+      409,
+      'conflicto',
+    );
+  });
+
+  it('asignar una unidad desactivada responde 409 recurso_no_disponible', async () => {
+    // VJ-1002 está APROBADO y UN-1002 está desactivada en el roster demo.
+    await esperarError(
+      await llamar('POST', '/viajes/VJ-1002/asignacion', {
+        rol: JO,
+        cuerpo: { unidades_ids: ['UN-1002'] },
+      }),
+      409,
+      'recurso_no_disponible',
+    );
+  });
+
+  it('asignar una unidad ya reservada responde 409 recurso_no_disponible', async () => {
+    await esperarError(
+      await llamar('POST', '/viajes/VJ-1002/asignacion', {
+        rol: JO,
+        cuerpo: { unidades_ids: ['UN-1003'] },
+        cabeceras: { 'x-mock-asignacion-conflicto': 'true' },
       }),
       409,
       'recurso_no_disponible',

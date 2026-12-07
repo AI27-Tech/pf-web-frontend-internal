@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Handlers del bff simulado (MSW).
  *
  * Solo cubren la sesión por ahora. Devuelven forma de contrato (snake_case) y
@@ -468,9 +468,10 @@ export const handlers = [
     const exito = transicionarViajeMock(id, a_estado);
 
     if (!exito) {
-      // Código del contrato (bff.yaml `transicion_no_permitida`).
-      // BRECHA-CONTRATO: `operacion` -m (internal/viajes/transicion.go) responde 409 `conflicto`;
-      // el mock sigue el contrato y no reproduce esa diferencia del backend.
+      // Código del contrato (bff.yaml tracer.53, `transicion_no_permitida`).
+      // BRECHA-CONTRATO (tracer.53): `operacion` (internal/viajes/transicion.go) responde hoy 409
+      // `conflicto`. Es un defecto del backend ya decidido: emitirá `transicion_no_permitida`.
+      // Al llegar, se retira esta marca.
       return HttpResponse.json(
         {
           codigo: 'transicion_no_permitida',
@@ -576,13 +577,16 @@ export const handlers = [
     }
 
     // Mismo orden de validación que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
-    // `{ codigo, mensaje }` (_comunes.yaml `Error`). El 409 usa el único código
-    // que declara bff.yaml (`recurso_no_disponible`). BRECHA-CONTRATO: el backend responde 409
-    // `conflicto`; el mock sigue el contrato y no reproduce esa diferencia.
+    // `{ codigo, mensaje }` (_comunes.yaml `Error`). Unidad desactivada o reservada: el único 409
+    // que declara bff.yaml (tracer.53) es `recurso_no_disponible`.
+    // BRECHA-CONTRATO (tracer.53): `operacion` responde hoy 409 `conflicto`. Es un defecto del
+    // backend ya decidido: emitirá `recurso_no_disponible`. Al llegar, se retira esta marca.
+    // El viaje fuera de APROBADO no tiene código definido (ni en el contrato ni en `operacion`):
+    // el mock sigue emitiendo `conflicto`, como el backend, hasta que se defina.
     const rechazo = (status: 400 | 409, codigo: string, mensaje: string) =>
       HttpResponse.json({ codigo, mensaje }, { status });
     if (detalleAsignacion.viaje.estado !== EstadoViaje.Aprobado) {
-      return rechazo(409, 'recurso_no_disponible', 'Solo se asigna un viaje APROBADO.');
+      return rechazo(409, 'conflicto', 'Solo se asigna un viaje APROBADO.');
     }
     if (!detalleAsignacion.viaje.fecha_hora_servicio) {
       return rechazo(400, 'validacion', 'Asignar requiere fecha_hora_servicio en el viaje.');
