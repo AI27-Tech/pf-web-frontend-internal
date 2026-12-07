@@ -23,9 +23,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { esSesionInvalida } from '@/lib/api/errors';
 import { refrescarSesionCoordinado } from '@/lib/api/refreshCoordinator';
 import { cerrarSesion, iniciarSesion } from '@/lib/api/sesion';
-import { onCut, restablecerCorte } from '@/lib/api/sessionCut';
+import { cortarSesion, onCut, restablecerCorte } from '@/lib/api/sessionCut';
 import { tokenStore } from '@/lib/api/tokenStore';
-import { SESSION_REFRESH_MARGIN_MS } from '@/lib/constants';
+import { backoffDelay } from '@/lib/backoff';
+import {
+  SESSION_REFRESH_MARGIN_MS,
+  SESSION_RETRY_BASE_MS,
+  SESSION_RETRY_MAX_MS,
+} from '@/lib/constants';
 import type { CredencialesEntrada, Sesion, Usuario } from '@/lib/contracts';
 import { router } from '@/app/router';
 
@@ -36,6 +41,11 @@ interface SessionValue {
   usuario: Usuario | null;
   /** true mientras el comando de login está en vuelo. */
   authenticating: boolean;
+  /**
+   * true si la renovación del token falló por red o 5xx y se sigue reintentando: la sesión
+   * se corta si el token expira sin renovarse. La pantalla lo avisa para que se guarde el trabajo.
+   */
+  renovacionFallida: boolean;
   /** Inicia sesión. Lanza ApiError('credencialesInvalidas') si fallan. */
   login: (credenciales: CredencialesEntrada) => Promise<void>;
   /** Cierra la sesión local y avisa a bff de forma best-effort. */
@@ -48,6 +58,7 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
   const queryClient = useQueryClient();
   const [sesion, setSesion] = useState<Sesion | null>(() => tokenStore.cargar());
   const [authenticating, setAuthenticating] = useState(false);
+  const [renovacionFallida, setRenovacionFallida] = useState(false);
   // Último sujeto que tuvo sesión en esta pestaña; decide si la caché sigue siendo suya.
   const ultimoSujeto = useRef<string | null>(sesion?.usuario.id ?? null);
 
@@ -62,6 +73,8 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
         queryClient.clear();
         tokenStore.limpiar();
       }
+      // Una sesión nueva (o ninguna) deja atrás el aviso de renovación fallida.
+      setRenovacionFallida(false);
       setSesion(next);
     },
     [queryClient],
@@ -104,27 +117,56 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
   );
 
   useEffect(() => {
-    if (!sesion?.refreshToken) return;
-    const delay = Math.max(0, sesion.expiraEn - Date.now() - SESSION_REFRESH_MARGIN_MS);
-    const timer = setTimeout(() => {
-      void (async () => {
-        try {
-          // El mismo refresco compartido que usa client.ts ante un 401 (refreshCoordinator).
-          applySession(await refrescarSesionCoordinado(sesion.refreshToken!));
-        } catch (error) {
-          // 401 o corte ya ejecutado (p. ej. cuenta de audiencia Cliente): la sesión termina.
-          if (esSesionInvalida(error)) {
-            applySession(null);
-          }
+    const refreshToken = sesion?.refreshToken;
+    if (!sesion || !refreshToken) return;
+    const { expiraEn } = sesion;
+    let cancelado = false;
+    let attempt = 0;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const renovar = async () => {
+      try {
+        // El mismo refresco compartido que usa client.ts ante un 401 (refreshCoordinator).
+        applySession(await refrescarSesionCoordinado(refreshToken));
+      } catch (error) {
+        if (cancelado) return;
+        // 401 o corte ya ejecutado (p. ej. cuenta de audiencia Cliente): la sesión termina.
+        if (esSesionInvalida(error)) {
+          applySession(null);
+          return;
         }
-      })();
-    }, delay);
-    return () => clearTimeout(timer);
+        // Red o 5xx: el token sigue valendo hasta `expiraEn`, así que se reintenta con espera
+        // creciente (sin pasarse de la expiración). Si no alcanza, se corta la sesión.
+        const restante = expiraEn - Date.now();
+        if (restante <= 0) {
+          cortarSesion();
+          return;
+        }
+        setRenovacionFallida(true);
+        attempt += 1;
+        const espera = backoffDelay(attempt, SESSION_RETRY_BASE_MS, SESSION_RETRY_MAX_MS);
+        timer = setTimeout(() => void renovar(), Math.min(espera, restante));
+      }
+    };
+
+    const delay = Math.max(0, expiraEn - Date.now() - SESSION_REFRESH_MARGIN_MS);
+    timer = setTimeout(() => void renovar(), delay);
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
   }, [sesion, applySession]);
 
   const value = useMemo<SessionValue>(
-    () => ({ sesion, usuario: sesion?.usuario ?? null, authenticating, login, logout }),
-    [sesion, authenticating, login, logout],
+    () => ({
+      sesion,
+      usuario: sesion?.usuario ?? null,
+      authenticating,
+      renovacionFallida,
+      login,
+      logout,
+    }),
+    [sesion, authenticating, renovacionFallida, login, logout],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

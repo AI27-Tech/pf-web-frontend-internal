@@ -17,7 +17,7 @@ const sesionFalsa = vi.hoisted(() => ({ rol: 'monitorista' as string }));
 
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
-    sesion: { accessToken: 'token-de-prueba' },
+    sesion: { accessToken: 'token-de-prueba', usuario: { id: 'u-1', rol: sesionFalsa.rol } },
     usuario: { rol: sesionFalsa.rol },
   }),
 }));
