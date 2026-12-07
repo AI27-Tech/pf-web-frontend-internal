@@ -173,3 +173,10 @@ export function gruposVisiblesPara(rol: Rol): readonly GrupoVisible[] {
     items: visibles.filter((item) => item.grupo === grupo.id),
   })).filter((grupo) => grupo.items.length > 0);
 }
+/**
+ * La entrada está activa si la ruta actual es la suya o una subruta (`/viajes/12`). No basta con
+ * compartir prefijo: `/viajes-archivo` no activa `/viajes`.
+ */
+export function rutaActiva(pathname: string, path: string): boolean {
+  return pathname === path || pathname.startsWith(path + '/');
+}
