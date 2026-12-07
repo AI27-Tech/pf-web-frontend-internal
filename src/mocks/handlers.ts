@@ -85,6 +85,10 @@ import type { IntencionSubidaAdjuntoEntrada } from '@/lib/contracts/adjuntos';
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
 
+/** Error con la forma del contrato (_comunes.yaml, Error): siempre `{ codigo, mensaje }`. */
+const respuestaError = (status: number, codigo: string, mensaje: string) =>
+  HttpResponse.json({ codigo, mensaje }, { status });
+
 /**
  * Viajes que cuenta un reporte: todos para quien no tiene alcance por cliente; para el resto,
  * solo los de sus clientes, igual que la lista de viajes.
@@ -308,7 +312,7 @@ export const handlers = [
       request.headers.get('x-mock-session-cut') === '1' ||
       request.headers.get('cookie')?.includes('ai27-mock-session-cut=1')
     ) {
-      return HttpResponse.json({ mensaje: 'Sesi├│n finalizada' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Sesión finalizada');
     }
     // Como el BFF: ejecutivo y reacción reciben 403; monitoreo ve solo los clientes de su alcance.
     const denegado = autorizarMock(request, 'viajes.listar');
@@ -397,7 +401,7 @@ export const handlers = [
     const detalle = obtenerDetalleViajeMock(id);
 
     if (!detalle) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
     return HttpResponse.json(detalle, { status: 200 });
@@ -419,22 +423,19 @@ export const handlers = [
     const detalle = obtenerDetalleViajeMock(id);
 
     if (!detalle) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
     const rolSinFacultad = request.headers.get('x-mock-rol-sin-facultad');
     if (rolSinFacultad === 'true' || rolSinFacultad === '1') {
-      return HttpResponse.json({ mensaje: 'Autorización insuficiente' }, { status: 403 });
+      return respuestaError(403, 'prohibido', 'Autorización insuficiente');
     }
 
     if (a_estado === EstadoViaje.Cerrado) {
       const motivoValido =
         body.motivo_cierre === 'normal' || body.motivo_cierre === 'por_incidencia';
       if (!motivoValido) {
-        return HttpResponse.json(
-          { mensaje: 'El motivo de cierre es obligatorio.' },
-          { status: 400 },
-        );
+        return respuestaError(400, 'validacion', 'El motivo de cierre es obligatorio.');
       }
 
       // Simula la carrera entre la lectura del detalle y la confirmación.
@@ -448,7 +449,11 @@ export const handlers = [
       const codigo409 = request.headers.get('x-mock-409-generico');
       const codigoConflicto = codigo409 === 'true' || codigo409 === '1' ? 'conflicto' : undefined;
       const conflicto = (codigo: string) =>
-        HttpResponse.json({ error: { codigo: codigoConflicto ?? codigo } }, { status: 409 });
+        respuestaError(
+          409,
+          codigoConflicto ?? codigo,
+          'La operación no es válida para el estado actual del viaje.',
+        );
 
       if (detalle.viaje.estado === EstadoViaje.EnTransito) {
         if (body.motivo_cierre !== 'por_incidencia') {
@@ -493,7 +498,11 @@ export const handlers = [
     const exito = fijarEtaMock(id, eta_estimado);
 
     if (!exito) {
-      return HttpResponse.json({ error: { codigo: 'viaje_en_estado_terminal' } }, { status: 409 });
+      return respuestaError(
+        409,
+        'viaje_en_estado_terminal',
+        'El viaje está en un estado terminal.',
+      );
     }
 
     // Devolver el detalle completo actualizado
@@ -514,7 +523,7 @@ export const handlers = [
     const fecha_hora_servicio = body.fecha_hora_servicio ?? '';
 
     if (!obtenerDetalleViajeMock(id)) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
     const exito = completarFechaHoraMock(id, fecha_hora_servicio);
@@ -564,7 +573,7 @@ export const handlers = [
 
     const detalleAsignacion = obtenerDetalleViajeMock(id);
     if (!detalleAsignacion) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
     // Mismo orden y códigos que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
@@ -641,7 +650,7 @@ export const handlers = [
   // GET /reportes/viajes — `en_curso=true` sin rango, o `desde` + `hasta` sin `en_curso`.
   http.get(path('/reportes/viajes'), ({ request }) => {
     if (request.headers.get('x-mock-reportes') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return respuestaError(403, 'prohibido', 'Sin autorización.');
     }
     const denegado = autorizarMock(request, 'reportes.ver', { permitirSinToken: true });
     if (denegado) return denegado;
@@ -663,7 +672,7 @@ export const handlers = [
   // GET /reportes/estados — exige `desde` y `hasta`.
   http.get(path('/reportes/estados'), ({ request }) => {
     if (request.headers.get('x-mock-reportes') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
+      return respuestaError(403, 'prohibido', 'Sin autorización.');
     }
     const denegado = autorizarMock(request, 'reportes.ver', { permitirSinToken: true });
     if (denegado) return denegado;
@@ -893,7 +902,7 @@ export const handlers = [
         : undefined;
 
     if (!cuenta) {
-      return HttpResponse.json({ mensaje: 'Credenciales inválidas' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Credenciales inválidas');
     }
     reiniciarConversacionesMock({ sujetoId: sujetoDeCuenta(cuenta) });
     return HttpResponse.json(createSessionWire(cuenta), { status: 201 });
@@ -906,7 +915,7 @@ export const handlers = [
       request.headers.get('x-mock-session-cut') === '1' ||
       request.headers.get('cookie')?.includes('ai27-mock-session-cut=1')
     ) {
-      return HttpResponse.json({ mensaje: 'Sesión revocada' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Sesión revocada');
     }
     // Un cuerpo que no es JSON se trata como refresh_token ausente.
     let cuerpo: unknown = null;
@@ -922,7 +931,7 @@ export const handlers = [
       typeof refresh_token === 'string' ? cuentaPorRefreshToken(refresh_token) : undefined;
 
     if (!cuenta) {
-      return HttpResponse.json({ mensaje: 'Refresh token inválido' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Refresh token inválido');
     }
     return HttpResponse.json(createSessionWire(cuenta), { status: 200 });
   }),
