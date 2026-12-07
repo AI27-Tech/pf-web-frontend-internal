@@ -7,8 +7,6 @@
  * dejó de funcionar".
  */
 
-import type { Rol } from '@ai27-tech/contracts/roles';
-
 export const TEXTOS_ADMINISTRACION = {
   accesoNoAutorizado:
     'No tiene acceso a la administración. Esta sección es solo para el rol administrador.',
@@ -196,16 +194,3 @@ export type AccionExito = keyof typeof TEXTOS_EXITO;
 export function mensajesDeExito(accion: AccionExito): string {
   return TEXTOS_EXITO[accion];
 }
-
-/** Etiqueta visible de cada rol del enum. Texto de trabajo. */
-export const ETIQUETAS_ROL: Record<Rol, string> = {
-  cliente: 'Cliente',
-  jefe_operativo: 'Jefe operativo',
-  monitorista: 'Monitorista',
-  supervisor: 'Supervisor',
-  coordinador: 'Coordinador',
-  ejecutivo: 'Ejecutivo',
-  reaccion: 'Reacción',
-  administrador: 'Administrador',
-  cotizacion: 'Cotización',
-};

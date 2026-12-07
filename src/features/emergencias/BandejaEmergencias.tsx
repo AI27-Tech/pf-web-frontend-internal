@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Alert, Badge, Inline, PageHeader, Stack } from '@ai27-tech/ui';
-import { rolLabels } from '@/components/layout/navigationConfig';
 import { useSession } from '@/context/SessionContext';
+import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
 import { EstadisticasBandeja } from './EstadisticasBandeja';
 import { ListaCasos } from './ListaCasos';
 import { useBandejaEmergencias } from './useBandejaEmergencias';
@@ -43,7 +43,7 @@ export function BandejaEmergencias() {
             <span>Bandeja de Emergencias</span>
             {usuario && (
               <Badge variant="primary" appearance="outline">
-                {rolLabels[usuario.rol]}
+                {ETIQUETAS_ROL[usuario.rol]}
               </Badge>
             )}
           </Inline>

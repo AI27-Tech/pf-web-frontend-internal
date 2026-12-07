@@ -21,19 +21,6 @@ import {
 } from 'lucide-react';
 import { puede, type Capacidad } from '@/lib/permisos';
 
-/** Forma legible en español de cada rol. */
-export const rolLabels: Record<Rol, string> = {
-  cliente: 'Cliente',
-  jefe_operativo: 'Jefe Operativo',
-  monitorista: 'Monitorista',
-  supervisor: 'Supervisor',
-  coordinador: 'Coordinador',
-  ejecutivo: 'Ejecutivo',
-  reaccion: 'Reacción',
-  administrador: 'Administrador',
-  cotizacion: 'Cotización',
-};
-
 /** Identificador de un grupo de la barra lateral. */
 export type GrupoNavegacionId = 'inicio' | 'operacion' | 'gestion';
 

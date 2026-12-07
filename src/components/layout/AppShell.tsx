@@ -28,7 +28,9 @@ export function AppShell({ children }: AppShellProps) {
     // Navega al login antes de limpiar la sesión. Si se limpiara primero, AppShell
     // pintaría su estado "Sin sesión" mientras la navegación espera al servidor.
     void navigate({ to: '/login' });
-    await logout();
+    const confirmado = await logout();
+    // Si bff no confirmó el cierre, el login lo avisa; la sesión local ya está limpia.
+    if (!confirmado) void navigate({ to: '/login', search: { motivo: 'cierre_no_confirmado' } });
   };
 
   if (!usuario) {

@@ -10,7 +10,7 @@ import { Button, DescriptionList, Inline, Modal, Radio, Section, Stack } from '@
 
 import type { Usuario } from '@/lib/contracts';
 import { cambiarTema, leerTema, type Tema } from '@/lib/tema';
-import { rolLabels } from './navigationConfig';
+import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
 
 interface ConfiguracionModalProps {
   readonly open: boolean;
@@ -63,7 +63,7 @@ export function ConfiguracionModal({ open, onClose, usuario, onLogout }: Configu
             columns={1}
             items={[
               { label: 'Identificador', value: usuario.id },
-              { label: 'Rol', value: rolLabels[usuario.rol] },
+              { label: 'Rol', value: ETIQUETAS_ROL[usuario.rol] },
             ]}
           />
         </Section>
