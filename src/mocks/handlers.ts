@@ -473,10 +473,14 @@ export const handlers = [
     const exito = transicionarViajeMock(id, a_estado);
 
     if (!exito) {
-      // Como `operacion` -m (internal/viajes/transicion.go): 409 `conflicto` genérico.
-      // BRECHA-CONTRATO: bff.yaml declara `transicion_no_permitida`, que el backend no emite.
+      // Código del contrato (bff.yaml `transicion_no_permitida`).
+      // BRECHA-CONTRATO: `operacion` -m (internal/viajes/transicion.go) responde 409 `conflicto`;
+      // el mock sigue el contrato y no reproduce esa diferencia del backend.
       return HttpResponse.json(
-        { codigo: 'conflicto', mensaje: 'La transición no es válida desde el estado actual.' },
+        {
+          codigo: 'transicion_no_permitida',
+          mensaje: 'La transición no es válida desde el estado actual.',
+        },
         { status: 409 },
       );
     }
@@ -576,13 +580,14 @@ export const handlers = [
       return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
-    // Mismo orden y códigos que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
-    // `{ codigo, mensaje }` (_comunes.yaml `Error`). BRECHA-CONTRATO: el backend responde 409
-    // `conflicto`, no el `recurso_no_disponible` que declara bff.yaml.
+    // Mismo orden de validación que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
+    // `{ codigo, mensaje }` (_comunes.yaml `Error`). El 409 usa el único código
+    // que declara bff.yaml (`recurso_no_disponible`). BRECHA-CONTRATO: el backend responde 409
+    // `conflicto`; el mock sigue el contrato y no reproduce esa diferencia.
     const rechazo = (status: 400 | 409, codigo: string, mensaje: string) =>
       HttpResponse.json({ codigo, mensaje }, { status });
     if (detalleAsignacion.viaje.estado !== EstadoViaje.Aprobado) {
-      return rechazo(409, 'conflicto', 'Solo se asigna un viaje APROBADO.');
+      return rechazo(409, 'recurso_no_disponible', 'Solo se asigna un viaje APROBADO.');
     }
     if (!detalleAsignacion.viaje.fecha_hora_servicio) {
       return rechazo(400, 'validacion', 'Asignar requiere fecha_hora_servicio en el viaje.');
@@ -595,7 +600,7 @@ export const handlers = [
       (unidad_id) => unidadDelRosterMock(unidad_id)?.activa !== true,
     );
     if (unidadInactiva) {
-      return rechazo(409, 'conflicto', `La unidad ${unidadInactiva} está desactivada.`);
+      return rechazo(409, 'recurso_no_disponible', `La unidad ${unidadInactiva} está desactivada.`);
     }
 
     const url = new URL(request.url);
@@ -606,7 +611,7 @@ export const handlers = [
       unidadReservadaEnOtroViaje(unidad_id, id),
     );
     if (conflictoForzado || unidadReservada) {
-      return rechazo(409, 'conflicto', 'Una unidad ya está reservada en esa ventana.');
+      return rechazo(409, 'recurso_no_disponible', 'Una unidad ya está reservada en esa ventana.');
     }
 
     const asignacion = asignarEscoltaMock(id, unidades_ids, unidadDelRosterMock);
