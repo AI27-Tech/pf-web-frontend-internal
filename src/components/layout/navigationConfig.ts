@@ -53,7 +53,16 @@ export interface NavItem {
   readonly capacidad: Capacidad;
   /** Grupo de la barra lateral al que pertenece la entrada. */
   readonly grupo: GrupoNavegacionId;
+  /**
+   * Si existe, la pantalla aún no está disponible: la entrada se muestra sin enlace y con este
+   * texto para el usuario (sin códigos de historia). Quien la tenga visible por rol la sigue
+   * viendo; solo cambia que no navega.
+   */
+  readonly noDisponible?: string;
 }
+
+/** Texto para el usuario mientras la sección de reportes no está disponible. */
+export const TEXTO_REPORTES_NO_DISPONIBLE = 'Reportes en proceso de construcción';
 
 /** Catálogo de navegación en el orden de la pantalla. */
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -128,6 +137,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/reportes',
     capacidad: 'reportes.ver',
     grupo: 'gestion',
+    // Mientras los reportes sean un stub, la entrada se ve pero no navega (tarjeta #40).
+    noDisponible: TEXTO_REPORTES_NO_DISPONIBLE,
   },
   {
     id: 'administracion',

@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## 2026:12:07 13:42
+
+**Resumen:** Inicio por rol (tarjeta #40 de Trello): `/monitoreo` y `/jefe-operativo` redirigen a su pantalla real, «Reportes» se muestra como no disponible mientras E6 sea un stub, y las pruebas de inicio por rol cubren los nueve roles.
+
+**Cambios:**
+
+- **`src/routes/_private/monitoreo/index.tsx` y `src/routes/_private/jefe-operativo/index.tsx` (nuevos):** `/monitoreo` redirige a `/monitoreo/dashboard` y `/jefe-operativo` a `/jefe-operativo/panel` con `beforeLoad`, para que ya no queden en blanco. Se probó en navegador contra el bundle mock que no aparece el 404 visual que motivó el `useEffect` de `_private/index.tsx`.
+- **`src/components/layout/navigationConfig.ts`:** `NavItem` gana `noDisponible` (texto para el usuario). La entrada «Reportes» lo usa con «Reportes en proceso de construcción» (`TEXTO_REPORTES_NO_DISPONIBLE`). Los roles que la veían la siguen viendo.
+- **`src/components/layout/NavigationSidebar.tsx`:** la entrada con `noDisponible` se pinta atenuada, sin enlace y con `aria-disabled`. El texto no se pinta como una línea aparte: es el título de la entrada (al pasar el cursor) y su descripción accesible, expandida o contraída.
+- **`src/routes/_private/reportes.tsx`:** la pantalla ya no muestra el código de historia «E6». Muestra el mismo texto. Solo se alcanza escribiendo la URL.
+- **`tests/layout/initial-route.test.ts`:** cubre `cliente` y `cotizacion` y comprueba, para cada rol, que la ruta devuelta existe en el árbol de rutas.
+- **`tests/layout/reportes-visibilidad.test.ts`:** además de la visibilidad por rol, comprueba que Reportes lleva `noDisponible`, que el texto no lleva códigos de historia y que ninguna otra entrada está marcada.
+- **`tests/layout/raices-redirigen.test.ts` (nuevo):** carga el árbol de rutas real y comprueba las redirecciones de las dos raíces.
+- **`tests/layout/reportes-en-construccion.test.tsx` (nuevo):** la barra lateral muestra Reportes sin enlace, deshabilitado y con el texto como título y descripción accesible, expandida y contraída, sin línea de texto aparte.
+- **`e2e/inicio-por-rol.spec.ts` (nuevo):** en navegador contra el bundle mock, las dos redirecciones y que Reportes no navega.
+
+**Decisiones:** la entrada «Reportes» se muestra como no disponible, con el texto «Reportes en proceso de construcción» (decidido por el lead del equipo; corregida la errata «constucción»). Dónde se pinta el texto (título y descripción accesible, no una línea visible) fue criterio de implementación.
+
+**Verificación:** `pnpm run typecheck` y `pnpm run lint` sin errores. `vitest` completo: 127 archivos y 1988 pruebas, todas pasan. `playwright`: las 3 pruebas nuevas pasan; la suite completa (8 pruebas) pasó antes del último ajuste del menú y no se repitió completa.
+
+**Archivos modificados:**
+
+- `src/routes/_private/monitoreo/index.tsx`, `src/routes/_private/jefe-operativo/index.tsx`, `src/routes/_private/reportes.tsx`
+- `src/components/layout/navigationConfig.ts`, `src/components/layout/NavigationSidebar.tsx`
+- `tests/layout/initial-route.test.ts`, `tests/layout/reportes-visibilidad.test.ts`, `tests/layout/raices-redirigen.test.ts`, `tests/layout/reportes-en-construccion.test.tsx`
+- `e2e/inicio-por-rol.spec.ts`
+- `CHANGELOG.md`
+
 ## 2026:12:07 13:12
 
 **Resumen:** Limpieza del panel interno (tarjeta #47 de Trello): el README solo cita archivos y comportamientos que existen, la tarea 14 de E8-T18 queda marcada como descartada y `MOTIVOS_CIERRE` lleva la marca de brecha contractual.
