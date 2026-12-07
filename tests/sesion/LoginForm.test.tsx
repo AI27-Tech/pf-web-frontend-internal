@@ -2,14 +2,15 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { loginMock } = vi.hoisted(() => ({
+const { loginMock, estado } = vi.hoisted(() => ({
   loginMock: vi.fn(),
+  estado: { error: null as string | null },
 }));
 
 vi.mock('@/features/sesion/useLogin', () => ({
   useLogin: () => ({
     submitting: false,
-    error: null,
+    error: estado.error,
     login: loginMock,
   }),
 }));
@@ -19,6 +20,23 @@ import LoginForm from '@/features/sesion/LoginForm';
 describe('LoginForm', () => {
   beforeEach(() => {
     loginMock.mockReset();
+    estado.error = null;
+  });
+
+  it('muestra el error del servidor en un aviso con role="alert", no bajo el campo contraseña', () => {
+    estado.error = 'Usuario, contraseña o código incorrectos';
+    render(<LoginForm onSuccess={vi.fn()} />);
+
+    const aviso = screen.getByRole('alert');
+    expect(aviso).toHaveTextContent('Usuario, contraseña o código incorrectos');
+    // El campo contraseña no se marca como inválido por un error que no es suyo.
+    expect(screen.getByPlaceholderText('••••••••')).not.toBeInvalid();
+  });
+
+  it('no muestra aviso mientras no haya error del servidor', () => {
+    render(<LoginForm onSuccess={vi.fn()} />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('impide el envío cuando ambos campos están vacíos', async () => {

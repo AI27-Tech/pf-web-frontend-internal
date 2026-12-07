@@ -20,7 +20,7 @@
  */
 
 import { useState, type FormEvent } from 'react';
-import { Button, Card, CardBody, Checkbox, Form, FormField, Input } from '@ai27-tech/ui';
+import { Alert, Button, Card, CardBody, Checkbox, Form, FormField, Input } from '@ai27-tech/ui';
 import { ArrowRight, EyeIcon, EyeOffIcon, LockIcon, MailIcon, ShieldIcon } from 'lucide-react';
 
 import { useLogin } from '@/features/sesion/useLogin';
@@ -77,6 +77,10 @@ function LoginForm({ onSuccess }: LoginFormProps) {
         </header>
 
         <Form onSubmit={handleSubmit} noValidate>
+          {/* Error del servidor: aviso con role="alert" (lo anuncia el lector de pantalla),
+              no un error del campo contraseña. */}
+          {error !== null && <Alert variant="danger">{error}</Alert>}
+
           <FormField
             label="Correo electrónico empresarial"
             required
@@ -95,7 +99,7 @@ function LoginForm({ onSuccess }: LoginFormProps) {
             />
           </FormField>
 
-          <FormField label="Contraseña" required error={passwordError ?? error ?? undefined}>
+          <FormField label="Contraseña" required error={passwordError ?? undefined}>
             <Input
               type={showPassword ? 'text' : 'password'}
               value={password}

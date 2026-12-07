@@ -55,13 +55,13 @@ function errorMessage(e: unknown): string {
     switch (e.kind) {
       // El 401 es uniforme: no dice si falló el correo, la contraseña o el código (DEC-094).
       case 'invalidCredentials':
-        return 'Correo, contraseña o código incorrectos.';
+        return 'Usuario, contraseña o código incorrectos';
       // 400: el servidor rechazó la forma de la petición; no es una caída del servicio.
       case 'invalido':
         return 'Revisa los datos capturados e inténtalo de nuevo.';
       case 'red':
       case 'degradado':
-        return 'El servicio de identidad no está disponible ahora mismo. Inténtalo más tarde.';
+        return 'No pudimos verificar tu identidad. Intenta en unos minutos';
       default:
         return 'No se pudo iniciar sesión. Inténtalo de nuevo.';
     }
