@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:07 10:15
+
+**Resumen:** El login queda correcto para teclado y lector de pantalla, último criterio de la tarjeta de Trello «[Interno] Login: textos correctos, errores claros y sin controles vacíos». No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Foco:** el botón de envío se deshabilita mientras el login está en vuelo (`Button loading`) y el navegador suelta el foco. Si faltan datos, el foco va al primer campo con error, en el orden visual. Si el servidor rechaza el login, vuelve al campo contraseña. El aviso `role="alert"` lo anuncia el lector.
+- **Campos obligatorios:** los tres campos llevan `aria-required="true"`. El asterisco de `FormField` es `aria-hidden`, así que el lector no los anunciaba como obligatorios.
+- **Texto de ayuda:** el código de segundo factor lleva `helpText` («Código de 6 dígitos de tu app de autenticación»). El placeholder no basta como descripción. Se muestra cuando no hay error y el campo queda enlazado por `aria-describedby`.
+- **Mostrar/ocultar contraseña:** pasa del `<button>` hecho a mano al `passwordToggle` de `Input` de la librería (con `aria-pressed` y foco visible propios). Se borra el estado `showPassword` y los iconos.
+- **Sin cambio:** «¿Olvidaste tu contraseña?» sigue como `href="#"`; la tarjeta lo conserva hasta su historia.
+  **Verificación:** `tsc --build --force` y `eslint` sin errores; `vitest` sobre `LoginForm.test.tsx`: 12 de 12, con pruebas nuevas de `aria-required`, texto de ayuda, foco al campo inválido, foco tras rechazo y mostrar/ocultar. **No se probó** con un lector de pantalla real.
+  **Archivos modificados:**
+- `src/features/sesion/LoginForm.tsx`, `tests/sesion/LoginForm.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:07 09:46
 
 **Resumen:** El login muestra el error del servidor en un aviso con `role="alert"` y con los textos que fijó Producto. Es la tarjeta de Trello «[Interno] Login: textos correctos, errores claros y sin controles vacíos». No cambia contrato, operaciones ni facultades por rol. `/two-factor` queda fuera, como dice la tarjeta: el segundo factor sigue en la misma pantalla y con un solo envío (decisión de Angel Arredondo, 2026-12-04, pendiente de registro como DEC).

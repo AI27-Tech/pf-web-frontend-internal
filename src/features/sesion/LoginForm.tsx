@@ -1,8 +1,9 @@
 /*
  * LoginForm — subcomponente hoja del login.
  *
- * Aquí vive el estado de interacción (email, password, recordar sesión, ver u
- * ocultar contraseña), como manda el README: no en una *Section contenedora.
+ * Aquí vive el estado de interacción (email, password, recordar sesión), como
+ * manda el README: no en una *Section contenedora. El botón de ver u ocultar la
+ * contraseña es el `passwordToggle` de la librería.
  * Delega el comando en useLogin y, al tener éxito, invoca onSuccess.
  *
  * UI con la librería de componentes compartida @ai27-tech/ui (Card, Form,
@@ -19,9 +20,9 @@
  *   - Nota de seguridad al pie.
  */
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Alert, Button, Card, CardBody, Checkbox, Form, FormField, Input } from '@ai27-tech/ui';
-import { ArrowRight, EyeIcon, EyeOffIcon, LockIcon, MailIcon, ShieldIcon } from 'lucide-react';
+import { ArrowRight, LockIcon, MailIcon, ShieldIcon } from 'lucide-react';
 
 import { useLogin } from '@/features/sesion/useLogin';
 
@@ -38,7 +39,11 @@ function LoginForm({ onSuccess }: LoginFormProps) {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [secondFactorError, setSecondFactorError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
+  // Para llevar el foco al campo que hay que corregir: el botón de envío se deshabilita mientras
+  // el login está en vuelo y, al deshabilitarse, el navegador suelta el foco.
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const secondFactorRef = useRef<HTMLInputElement>(null);
   const [remember, setRemember] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -53,7 +58,16 @@ function LoginForm({ onSuccess }: LoginFormProps) {
       secondFactorIsEmpty ? 'El código de segundo factor es obligatorio.' : null,
     );
 
-    if (emailIsEmpty || passwordIsEmpty || secondFactorIsEmpty) return;
+    if (emailIsEmpty || passwordIsEmpty || secondFactorIsEmpty) {
+      // El foco va al primer campo con error, en el orden visual del formulario.
+      const primerInvalido = emailIsEmpty
+        ? emailRef
+        : passwordIsEmpty
+          ? passwordRef
+          : secondFactorRef;
+      primerInvalido.current?.focus();
+      return;
+    }
 
     // El segundo factor es obligatorio en V1 para todo rol: el `bff` rechaza uno ausente o vacío
     // con el mismo 401 que una credencial inválida (bff.yaml `CredencialesEntrada`, DEC-094).
@@ -65,6 +79,9 @@ function LoginForm({ onSuccess }: LoginFormProps) {
     };
     const ok = await login(credenciales);
     if (ok) onSuccess();
+    // Credenciales rechazadas: el aviso lo anuncia el lector de pantalla y el foco vuelve al
+    // formulario (en la contraseña, el primer dato que conviene volver a escribir).
+    else passwordRef.current?.focus();
   }
 
   return (
@@ -93,6 +110,8 @@ function LoginForm({ onSuccess }: LoginFormProps) {
                 setEmail(e.target.value);
                 if (e.target.value.trim() !== '') setEmailError(null);
               }}
+              inputRef={emailRef}
+              aria-required="true"
               placeholder="nombre@empresa.com"
               autoComplete="email"
               startAdornment={<MailIcon className="size-4" aria-hidden="true" />}
@@ -101,7 +120,10 @@ function LoginForm({ onSuccess }: LoginFormProps) {
 
           <FormField label="Contraseña" required error={passwordError ?? undefined}>
             <Input
-              type={showPassword ? 'text' : 'password'}
+              type="password"
+              passwordToggle
+              inputRef={passwordRef}
+              aria-required="true"
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
@@ -110,29 +132,18 @@ function LoginForm({ onSuccess }: LoginFormProps) {
               placeholder="••••••••"
               autoComplete="current-password"
               startAdornment={<LockIcon className="size-4" aria-hidden="true" />}
-              endAdornment={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-inherit"
-                >
-                  {showPassword ? (
-                    <EyeOffIcon className="size-4" aria-hidden="true" />
-                  ) : (
-                    <EyeIcon className="size-4" aria-hidden="true" />
-                  )}
-                </button>
-              }
             />
           </FormField>
 
           <FormField
             label="Código de segundo factor"
             required
+            helpText="Código de 6 dígitos de tu app de autenticación"
             error={secondFactorError ?? undefined}
           >
             <Input
+              inputRef={secondFactorRef}
+              aria-required="true"
               type="text"
               value={secondFactor}
               onChange={(e) => {
