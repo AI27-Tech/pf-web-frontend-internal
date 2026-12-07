@@ -657,7 +657,7 @@ export const handlers = [
     if (request.headers.get('x-mock-reportes') === 'prohibido') {
       return respuestaError(403, 'prohibido', 'Sin autorización.');
     }
-    const denegado = autorizarMock(request, 'reportes.ver', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'reportes.ver');
     if (denegado) return denegado;
     const url = new URL(request.url);
     const enCurso = url.searchParams.get('en_curso') === 'true';
@@ -679,7 +679,7 @@ export const handlers = [
     if (request.headers.get('x-mock-reportes') === 'prohibido') {
       return respuestaError(403, 'prohibido', 'Sin autorización.');
     }
-    const denegado = autorizarMock(request, 'reportes.ver', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'reportes.ver');
     if (denegado) return denegado;
     const url = new URL(request.url);
     if (!url.searchParams.has('desde') || !url.searchParams.has('hasta')) {
