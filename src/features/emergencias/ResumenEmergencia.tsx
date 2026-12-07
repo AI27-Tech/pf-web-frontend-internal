@@ -18,6 +18,7 @@ import type { UnidadEscoltaEmergencia } from '@/lib/contracts/emergencias';
 import { formatearFechaHora, formatearRelativo } from '@/lib/fechas';
 import { useCasoActual } from './CasoEmergenciaContexto';
 import { TelefonoCustodio } from './TelefonoCustodio';
+import { etiquetaTipoUnidad } from '@/features/viajes/etiquetas';
 
 function TituloTarjeta({ children }: { children: string }) {
   return (
@@ -165,7 +166,7 @@ function EscoltaUnidad({ unidad }: { unidad: UnidadEscoltaEmergencia }) {
     <Stack gap={2}>
       <div>
         <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text)', margin: 0 }}>
-          <strong>{unidad.tipo}</strong>
+          <strong>{etiquetaTipoUnidad(unidad.tipo)}</strong>
         </p>
         {identificacion.length > 0 && (
           <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
@@ -179,7 +180,7 @@ function EscoltaUnidad({ unidad }: { unidad: UnidadEscoltaEmergencia }) {
         </p>
       ) : (
         <DescriptionList
-          aria-label={`Custodios de ${unidad.tipo}`}
+          aria-label={`Custodios de ${etiquetaTipoUnidad(unidad.tipo)}`}
           columns={1}
           orientation="horizontal"
           items={unidad.custodios.map((custodio) => ({

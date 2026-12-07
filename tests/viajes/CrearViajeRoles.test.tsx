@@ -94,7 +94,7 @@ describe('crear viaje: feliz', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar creación' }));
 
     expect(await screen.findByText('Viaje creado correctamente.')).toBeInTheDocument();
-    expect(screen.getByText('APROBADO')).toBeInTheDocument();
+    expect(screen.getByText('Aprobado')).toBeInTheDocument();
   });
 });
 

@@ -12,7 +12,8 @@ import type { ReactNode } from 'react';
 import { AdministracionProvider } from '@/context/AdministracionContext';
 import type { Organizacion } from '@/lib/contracts/administracion';
 import { AltaUsuarioDialog } from '@/features/administracion/AltaUsuarioDialog';
-import { ETIQUETAS_ROL, TEXTOS_ADMINISTRACION as TEXTOS } from '@/features/administracion/mensajes';
+import { TEXTOS_ADMINISTRACION as TEXTOS } from '@/features/administracion/mensajes';
+import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
 import { useEnvioUnico, type EnvioUnico } from '@/features/administracion/useEnvioUnico';
 import { crearPuertoFalso, type PuertoFalso } from './puertoFalso';
 

@@ -1,5 +1,63 @@
 # CHANGELOG
 
+## 2026:12:08 16:00
+
+**Resumen:** Estructura del shell (tarjeta #18 de Trello), lo que seguía vigente: `<main>` con ancho máximo, enlace «Saltar al contenido», menú que recuerda su colapso, «Sin sesión activa» con salida al login, fin del doble scroll en `_private/index.tsx` y ruta activa sin falsos positivos por prefijo.
+**Cambios:**
+
+- **`AppShell.tsx`:** el contenido va en `<main id="contenido-principal">` con ancho máximo de 90 rem centrado. Enlace «Saltar al contenido» visible solo con foco de teclado. «Sin sesión activa» gana el botón «Ir a iniciar sesión».
+- **`src/lib/menuColapsado.ts` (nuevo):** guarda en `localStorage` si el menú estaba colapsado; `AppShell` lo lee al montar.
+- **`NavigationSidebar.tsx`:** la entrada activa coincide con la ruta o una subruta (`/viajes/12`), no con cualquier prefijo.
+- **`routes/_private/index.tsx`:** deja de usar `min-h-screen` dentro del shell.
+- **`tests/layout/shell-estructura.test.tsx` (nuevo).**
+  **Decisiones:** no se hizo en esta tarjeta: cajón móvil (la librería no tiene el componente; falta tarjeta [Librería]), foco al `h1` al cambiar de ruta (lo cubre «Título de la pestaña y foco al cambiar de pantalla») ni el grupo «Recursos» (el menú ya está agrupado en Inicio, Operación, Gestión y Cuenta; pendiente de decisión de Producto).
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (131 archivos, 2014 pruebas) sin errores.
+  **Archivos modificados:**
+- `src/components/layout/AppShell.tsx`, `NavigationSidebar.tsx`, `src/lib/menuColapsado.ts`, `src/routes/_private/index.tsx`
+- `tests/layout/shell-estructura.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 14:00
+
+**Resumen:** Etiquetas legibles (tarjeta #16 de Trello): los huecos que quedaban con tokens del sistema como texto. Estado del viaje, condición y tipo de unidad se muestran con nombre en español y color en la creación de viajes, el encabezado del viaje, el dashboard, la ficha, el roster y la emergencia.
+**Cambios:**
+
+- **`src/features/viajes/etiquetas.ts` (nuevo):** `ETIQUETA_CONDICION`, `VARIANTE_CONDICION` (movida desde `filaViaje.tsx`; ahora `Incidencia` es `alert` y `Sin señal` `warning` también en el encabezado) y `ETIQUETA_TIPO_UNIDAD`, con helpers que dejan un token desconocido tal cual.
+- **`src/features/viajes/EstadoViajeBadge.tsx` (nuevo):** estado del viaje como `Badge` con nombre de negocio y el color de `ESTADO_BADGE`. Lo usan la bandeja, el dashboard, el encabezado del viaje y la creación.
+- **`CrearViaje.tsx`:** el resultado ya no pinta `APROBADO` ni el estado de la asignación como token con color fijo.
+- **`ViajeShell.tsx`:** estado y condiciones con etiqueta y variante propias (antes `warning` para todas).
+- **`DashboardMonitoreo.tsx`:** el filtro de estado muestra el nombre de negocio. `TarjetaViajes.tsx`, `filaViaje.tsx`: usan el componente.
+- **`Roster.tsx`, `ResumenEmergencia.tsx`, `FichaTecnicaViaje.tsx`:** tipo de unidad como «Patrulla» o «Moto».
+- **`seguimiento.ts`:** `PATRULLA_EN_CAMINO` tiene nombre («Patrulla en camino»), antes caía al token.
+- **`tests/viajes/etiquetas.test.ts` (nuevo):** cada valor de `EstadoViaje`, `CondicionViaje` y tipo de unidad tiene etiqueta y variante. Ajustadas las pruebas que esperaban el token crudo.
+  **Decisiones:** textos y colores son propuesta de trabajo, pendiente de Producto. «Patrulla en camino» es traducción directa del token. No se creó un módulo único de etiquetas: los mapas por feature (solicitudes, emergencias, estadías) ya cumplían y moverlos no aportaba.
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (130 archivos, 2011 pruebas) sin errores. En una corrida completa fallaron por timeout 3 pruebas de `CrearViaje` que pasan solas y en la corrida siguiente.
+  **Archivos modificados:**
+- `src/features/viajes/etiquetas.ts`, `EstadoViajeBadge.tsx`, `filaViaje.tsx`, `ViajeShell.tsx`, `crear/CrearViaje.tsx`, `detalle/seguimiento.ts`, `ficha/FichaTecnicaViaje.tsx`
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `TarjetaViajes.tsx`
+- `src/features/roster/Roster.tsx`, `src/features/emergencias/ResumenEmergencia.tsx`
+- `tests/viajes/etiquetas.test.ts`, `Asignacion.test.tsx`, `CrearViajeRoles.test.tsx`, `DashboardMonitoreo.test.tsx`, `FichaTecnicaViaje.test.tsx`, `filaViaje.property.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:08 12:00
+
+**Resumen:** Barra superior (tarjeta #17 de Trello): muestra el rol en un `Badge` y el alcance efectivo en lugar del UUID, hay un solo mapa de nombres de rol, y el login avisa si bff no confirmó el cierre de sesión.
+**Cambios:**
+
+- **`src/components/layout/SessionTopbar.tsx`:** deja de pintar `usuario.id` (el `sub` del token, un UUID). Muestra el rol en un `Badge` y, para los roles con `alcance.leerPropio` (monitorista, supervisor, coordinador), cuántos clientes tiene (`useMiAlcance`, sin la lista). Otro rol no pide el alcance.
+- **`src/lib/etiquetasRol.ts` (nuevo):** único mapa `ETIQUETAS_ROL`. Sustituye a `rolLabels` (`navigationConfig.ts`) y al `ETIQUETAS_ROL` de `features/administracion/mensajes.ts`. Unifica el texto de `jefe_operativo` en «Jefe Operativo».
+- **`ConfiguracionModal`, `BandejaEmergencias` y los cuatro componentes de administración:** usan el mapa único.
+- **`src/context/SessionContext.tsx`:** `logout` devuelve `false` si bff no confirmó el cierre. La sesión local se limpia igual.
+- **`src/components/layout/AppShell.tsx`, `src/lib/api/sessionCut.ts`, `src/routes/(auth)/login.tsx`:** si el cierre no se confirmó, el login se abre con el motivo `cierre_no_confirmado` y un aviso.
+- **`tests/layout/session-topbar.test.tsx` y `tests/layout/cierre-sesion.test.tsx` (nuevos).**
+  **Decisiones:** BRECHA-CONTRATO: el usuario de la sesión no trae nombre ni correo; la barra muestra el rol. «Jefe Operativo» con mayúsculas (como el resto de la app) queda pendiente de confirmar con Producto. Un menú de usuario en la barra con «Cerrar sesión» queda pendiente de decisión de diseño; el cierre sigue en el modal de Configuración.
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (129 archivos, 1994 pruebas) sin errores.
+  **Archivos modificados:**
+- `src/components/layout/SessionTopbar.tsx`, `AppShell.tsx`, `ConfiguracionModal.tsx`, `navigationConfig.ts`
+- `src/lib/etiquetasRol.ts`, `src/lib/api/sessionCut.ts`, `src/context/SessionContext.tsx`, `src/routes/(auth)/login.tsx`
+- `src/features/administracion/*` (mensajes y cuatro componentes), `src/features/emergencias/BandejaEmergencias.tsx`
+- `tests/layout/session-topbar.test.tsx`, `tests/layout/cierre-sesion.test.tsx`, `tests/administracion/alta-usuario.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:07 13:42
 
 **Resumen:** Inicio por rol (tarjeta #40 de Trello): `/monitoreo` y `/jefe-operativo` redirigen a su pantalla real, «Reportes» se muestra como no disponible mientras E6 sea un stub, y las pruebas de inicio por rol cubren los nueve roles.

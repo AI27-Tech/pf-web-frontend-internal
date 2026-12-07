@@ -49,6 +49,7 @@ import type { ViajeInterno } from '@/lib/contracts/viajeDetalle';
 import { datosDesdeFicha, type DatosFichaTecnica } from './adaptadorFichaTecnica';
 import { FichaEditor } from './FichaEditor';
 import { useFichaTecnica, type FichaTecnicaHook } from './useFichaTecnica';
+import { etiquetaTipoUnidad } from '../etiquetas';
 
 const MENSAJE_GUARDAR_SIN_PERMISO = 'No tienes permiso para guardar la ficha técnica.';
 
@@ -327,7 +328,7 @@ function Escolta({
                       Unidad {unidad.id}
                     </span>
                     <Badge variant="escort" size="sm">
-                      {unidad.tipo}
+                      {etiquetaTipoUnidad(unidad.tipo)}
                     </Badge>
                   </Inline>
                   <DescriptionList

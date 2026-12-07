@@ -9,7 +9,8 @@ import { useState, type ReactNode } from 'react';
 import { Badge, Breadcrumb, Inline, PageHeader, Stack } from '@ai27-tech/ui';
 import { EnlaceRuta } from '@/components/layout/EnlaceRuta';
 import { useSession } from '@/context/SessionContext';
-import { badgeDeEstado } from '@/features/monitoreo/dashboard/estadoBadge';
+import { EstadoViajeBadge } from './EstadoViajeBadge';
+import { etiquetaCondicion, varianteCondicion } from './etiquetas';
 import {
   AccionEmergencia,
   type AvisoEmergencia,
@@ -44,7 +45,6 @@ export function ViajeShell({ id, seccion, children }: ViajeShellProps) {
   const [avisoEmergencia, setAvisoEmergencia] = useState<AvisoEmergencia | null>(null);
 
   const viaje = d.viaje;
-  const descriptorEstado = viaje ? badgeDeEstado(viaje.estado) : null;
   const incidenciaAbierta = d.condicionesActivas.find((c) => c.tipo === 'INCIDENCIA');
 
   const titulo =
@@ -78,20 +78,11 @@ export function ViajeShell({ id, seccion, children }: ViajeShellProps) {
           title={
             <Inline gap={2} align="center">
               <span>{titulo}</span>
-              {viaje && descriptorEstado && (
-                <Badge
-                  variant={descriptorEstado.variant}
-                  appearance={descriptorEstado.appearance}
-                  dot={descriptorEstado.dot}
-                  pulse={descriptorEstado.pulse}
-                >
-                  {viaje.estado}
-                </Badge>
-              )}
+              {viaje && <EstadoViajeBadge data-testid="estado-viaje" estado={viaje.estado} />}
               {viaje && !incidenciaAbierta && <Badge variant="neutral">Sin incidencias</Badge>}
               {d.condicionesActivas.map((c) => (
-                <Badge key={c.tipo} variant="warning" dot>
-                  {c.tipo}
+                <Badge key={c.tipo} variant={varianteCondicion(c.tipo)} dot>
+                  {etiquetaCondicion(c.tipo)}
                 </Badge>
               ))}
             </Inline>

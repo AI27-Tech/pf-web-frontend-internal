@@ -17,10 +17,16 @@ const AVISO_POR_MOTIVO: Record<SessionCutReason, string> = {
   sesion_finalizada: 'Tu sesión finalizó. Inicia sesión de nuevo para continuar.',
   // El refresco devolvió un rol de audiencia Cliente (DEC-054, DEC-141 #2).
   cuenta_de_cliente: 'Esta cuenta es del portal de clientes.',
+  cierre_no_confirmado:
+    'Saliste de este equipo, pero el servidor no confirmó el cierre. Tu sesión caducará sola.',
 };
 
 function esMotivo(valor: unknown): valor is SessionCutReason {
-  return valor === 'sesion_finalizada' || valor === 'cuenta_de_cliente';
+  return (
+    valor === 'sesion_finalizada' ||
+    valor === 'cuenta_de_cliente' ||
+    valor === 'cierre_no_confirmado'
+  );
 }
 
 export const Route = createFileRoute('/(auth)/login')({
@@ -73,7 +79,7 @@ function LoginPage() {
         {search.motivo !== undefined && (
           <ToastContainer position="top-right">
             <Toast
-              variant={search.motivo === 'cuenta_de_cliente' ? 'warning' : 'info'}
+              variant={search.motivo === 'sesion_finalizada' ? 'info' : 'warning'}
               title={AVISO_POR_MOTIVO[search.motivo]}
             />
           </ToastContainer>

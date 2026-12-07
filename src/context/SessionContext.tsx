@@ -48,8 +48,11 @@ interface SessionValue {
   renovacionFallida: boolean;
   /** Inicia sesión. Lanza ApiError('credencialesInvalidas') si fallan. */
   login: (credenciales: CredencialesEntrada) => Promise<void>;
-  /** Cierra la sesión local y avisa a bff de forma best-effort. */
-  logout: () => Promise<void>;
+  /**
+   * Cierra la sesión local y avisa a bff. La sesión local se limpia siempre; devuelve `false` si
+   * bff no confirmó el cierre (la sesión del servidor puede seguir viva hasta que expire).
+   */
+  logout: () => Promise<boolean>;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -95,12 +98,13 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
   const logout = useCallback(async () => {
     const current = sesion;
     applySession(null);
-    if (current) {
-      try {
-        await cerrarSesion(current.accessToken);
-      } catch {
-        // El cierre en servidor es best-effort; el estado local ya está limpio.
-      }
+    if (!current) return true;
+    try {
+      await cerrarSesion(current.accessToken);
+      return true;
+    } catch {
+      // El estado local ya está limpio; el llamador avisa que el servidor no confirmó el cierre.
+      return false;
     }
   }, [sesion, applySession]);
 

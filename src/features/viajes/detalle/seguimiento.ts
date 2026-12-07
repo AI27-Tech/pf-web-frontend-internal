@@ -29,6 +29,7 @@ const NOMBRE_ESTADO: Readonly<Record<string, string>> = {
   [EstadoViaje.Asignado]: 'Asignado',
   [EstadoViaje.AptoParaSalida]: 'Apto para salida',
   [EstadoViaje.EnEmbarque]: 'En embarque',
+  [EstadoViaje.PatrullaEnCamino]: 'Patrulla en camino',
   [EstadoViaje.EnTransito]: 'En recorrido',
   [EstadoViaje.EnDestino]: 'Arribo a destino',
   [EstadoViaje.EnDescarga]: 'En descarga',

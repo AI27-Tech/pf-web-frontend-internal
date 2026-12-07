@@ -16,7 +16,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 
 import { useSession } from '@/context/SessionContext';
 import { ConfiguracionModal } from './ConfiguracionModal';
-import { gruposVisiblesPara } from './navigationConfig';
+import { gruposVisiblesPara, rutaActiva } from './navigationConfig';
 
 /**
  * SidebarItem que navega con TanStack Router.
@@ -127,7 +127,7 @@ export function NavigationSidebar({
           <SidebarGroup key={grupo.id} label={grupo.label}>
             {grupo.items.map((item) => {
               const IconComponent = item.icon;
-              const isActive = location.pathname.startsWith(item.path);
+              const isActive = rutaActiva(location.pathname, item.path);
               if (item.noDisponible) {
                 // Entrada visible pero sin enlace: la pantalla aún no está disponible. La librería
                 // usa label como título (al pasar el cursor) y como descripción accesible.

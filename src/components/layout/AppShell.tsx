@@ -8,12 +8,16 @@
  */
 
 import { useState } from 'react';
-import { Alert } from '@ai27-tech/ui';
+import { Alert, Button } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
 import { useSession } from '@/context/SessionContext';
+import { guardarMenuColapsado, leerMenuColapsado } from '@/lib/menuColapsado';
 import { SessionTopbar } from './SessionTopbar';
 import { NavigationSidebar } from './NavigationSidebar';
+
+/** Ancho máximo del contenido: en pantallas anchas no se estira de borde a borde. */
+const ANCHO_MAXIMO_CONTENIDO = '90rem';
 
 interface AppShellProps {
   children?: React.ReactNode;
@@ -22,13 +26,20 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const { usuario, renovacionFallida, logout } = useSession();
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(leerMenuColapsado);
+  const alternarMenu = () =>
+    setCollapsed((prev) => {
+      guardarMenuColapsado(!prev);
+      return !prev;
+    });
 
   const handleLogout = async () => {
     // Navega al login antes de limpiar la sesión. Si se limpiara primero, AppShell
     // pintaría su estado "Sin sesión" mientras la navegación espera al servidor.
     void navigate({ to: '/login' });
-    await logout();
+    const confirmado = await logout();
+    // Si bff no confirmó el cierre, el login lo avisa; la sesión local ya está limpia.
+    if (!confirmado) void navigate({ to: '/login', search: { motivo: 'cierre_no_confirmado' } });
   };
 
   if (!usuario) {
@@ -62,6 +73,9 @@ export function AppShell({ children }: AppShellProps) {
           >
             Por favor, inicia sesión para continuar.
           </p>
+          <div style={{ marginTop: 'var(--ui-space-4)' }}>
+            <Button onClick={() => void navigate({ to: '/login' })}>Ir a iniciar sesión</Button>
+          </div>
         </div>
       </div>
     );
@@ -75,11 +89,23 @@ export function AppShell({ children }: AppShellProps) {
         overflow: 'hidden',
       }}
     >
+      {/* Enlace para saltar la navegación: solo se ve al recibir foco con el teclado. */}
+      <a
+        href="#contenido-principal"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50"
+        style={{
+          padding: 'var(--ui-space-2) var(--ui-space-4)',
+          backgroundColor: 'var(--ui-color-surface)',
+          color: 'var(--ui-color-text)',
+        }}
+      >
+        Saltar al contenido
+      </a>
       {/* Sidebar: ocupa la altura completa a la izquierda; maneja su propio ancho.
           El cierre de sesión vive en el modal de configuración del grupo "Cuenta". */}
       <NavigationSidebar
         collapsed={collapsed}
-        onToggleCollapse={() => setCollapsed((prev) => !prev)}
+        onToggleCollapse={alternarMenu}
         onLogout={handleLogout}
       />
 
@@ -104,7 +130,9 @@ export function AppShell({ children }: AppShellProps) {
         )}
 
         {/* Área de contenido */}
-        <div
+        <main
+          id="contenido-principal"
+          tabIndex={-1}
           style={{
             flex: 1,
             backgroundColor: 'var(--ui-color-surface-muted)',
@@ -112,8 +140,8 @@ export function AppShell({ children }: AppShellProps) {
             overflow: 'auto',
           }}
         >
-          {children}
-        </div>
+          <div style={{ maxWidth: ANCHO_MAXIMO_CONTENIDO, marginInline: 'auto' }}>{children}</div>
+        </main>
       </div>
     </div>
   );
