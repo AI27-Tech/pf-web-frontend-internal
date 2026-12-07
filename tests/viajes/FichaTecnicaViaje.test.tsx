@@ -116,7 +116,7 @@ describe('FichaTecnicaViaje — lectura y escolta', () => {
 
     expect(await screen.findByText('Escolta (derivada de la asignación)')).toBeInTheDocument();
     expect(await screen.findByText(/Unidad UN-1/)).toBeInTheDocument();
-    expect(screen.getByText('patrulla')).toBeInTheDocument();
+    expect(screen.getByText('Patrulla')).toBeInTheDocument();
     expect(screen.getByText('P-101 · ABC-1234')).toBeInTheDocument();
     expect(screen.getByText('Juan Pérez, Ana López')).toBeInTheDocument();
     expect(screen.getByText(/no se recapturan custodios ni patrullas/i)).toBeInTheDocument();

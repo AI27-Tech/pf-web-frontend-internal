@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Columnas y celdas de la tabla de viajes (E8-T7).
  *
  * Define las columnas de la `Table` de @ai27-tech/ui. Ninguna columna es
@@ -15,23 +15,12 @@
  */
 
 import { Badge, Inline } from '@ai27-tech/ui';
-import type { BadgeVariant, Column } from '@ai27-tech/ui';
+import type { Column } from '@ai27-tech/ui';
 import { Link } from '@tanstack/react-router';
 
-import { badgeDeEstado } from '@/features/monitoreo/dashboard/estadoBadge';
-import { CondicionViaje } from '@/lib/contracts/viajes';
-import { nombreEstado } from './detalle/seguimiento';
+import { EstadoViajeBadge } from './EstadoViajeBadge';
+import { etiquetaCondicion, varianteCondicion } from './etiquetas';
 import type { ViajeVista } from './viajeVista';
-
-/**
- * Variante de `Badge` por condición. Cubre el enum `CondicionViaje` completo
- * (procedencia: @ai27-tech/contracts). P15: la condición NUNCA sustituye al
- * estado; esto solo elige su presentación visual.
- */
-export const VARIANTE_CONDICION: Record<CondicionViaje, BadgeVariant> = {
-  [CondicionViaje.Incidencia]: 'alert',
-  [CondicionViaje.SinSenal]: 'warning',
-};
 
 /**
  * Columna de condiciones activas (P15: separada del estado). No se monta en la bandeja
@@ -43,8 +32,8 @@ export const columnaCondiciones: Column<ViajeVista> = {
   cell: (v) => (
     <Inline gap={1} data-testid="condiciones">
       {(v.condiciones_activas ?? []).map((c) => (
-        <Badge key={c} variant={VARIANTE_CONDICION[c]} dot>
-          {c}
+        <Badge key={c} variant={varianteCondicion(c)} dot>
+          {etiquetaCondicion(c)}
         </Badge>
       ))}
     </Inline>
@@ -80,22 +69,9 @@ export function obtenerColumnasViaje(): Column<ViajeVista>[] {
     {
       key: 'estado',
       header: 'Estado',
-      cell: (v) => {
-        // Mismo mapa estado a Badge que el dashboard de monitorista (ESTADO_BADGE), con el
-        // nombre de negocio del estado; un token desconocido se muestra tal cual.
-        const descriptor = badgeDeEstado(v.estado);
-        return (
-          <Badge
-            data-testid="estado"
-            dot={descriptor.dot}
-            variant={descriptor.variant}
-            appearance={descriptor.appearance}
-            pulse={descriptor.pulse}
-          >
-            {nombreEstado(v.estado)}
-          </Badge>
-        );
-      },
+      // Mismo mapa estado a Badge que el dashboard de monitorista (ESTADO_BADGE), con el
+      // nombre de negocio del estado; un token desconocido se muestra tal cual.
+      cell: (v) => <EstadoViajeBadge data-testid="estado" estado={v.estado} />,
     },
     { key: 'origen', header: 'Origen', accessor: 'origen' },
     {

@@ -42,6 +42,7 @@ import { mensajeErrorRoster } from './mensajes';
 import { UnidadForm } from './UnidadForm';
 import { useClientesActivos } from './useClientesMonitoristas';
 import { useRoster } from './useRoster';
+import { etiquetaTipoUnidad } from '@/features/viajes/etiquetas';
 
 const TEXTO_TENUE = 'var(--ui-color-text-muted)';
 
@@ -104,7 +105,7 @@ function RosterAutorizado() {
         );
       },
     },
-    { key: 'tipo', header: 'Tipo', cell: (u) => (u.tipo === 'moto' ? 'Moto' : 'Patrulla') },
+    { key: 'tipo', header: 'Tipo', cell: (u) => etiquetaTipoUnidad(u.tipo) },
     {
       key: 'activa',
       header: 'Estado',

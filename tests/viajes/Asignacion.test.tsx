@@ -127,7 +127,7 @@ describe('Asignación de escolta', () => {
     await userEvent.click(checkboxes[1]!);
     await userEvent.click(screen.getByRole('button', { name: /Confirmar asignación/i }));
 
-    await waitFor(() => expect(screen.getByText('ASIGNADO')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('estado-viaje')).toHaveTextContent('Asignado'));
     expect(screen.getByText('Escolta asignada correctamente')).toBeInTheDocument();
   });
 
@@ -338,7 +338,7 @@ describe('Detalle del viaje — un 403 no cierra la sesión', () => {
     expect(
       await screen.findByText('No tienes permiso para consultar el roster de unidades.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('APROBADO')).toBeInTheDocument();
+    expect(screen.getByTestId('estado-viaje')).toHaveTextContent('Aprobado');
     expect(logoutSpy).not.toHaveBeenCalled();
     expect(navigateSpy).not.toHaveBeenCalled();
   });

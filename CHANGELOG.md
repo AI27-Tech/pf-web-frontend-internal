@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 2026:12:08 14:00
+
+**Resumen:** Etiquetas legibles (tarjeta #16 de Trello): los huecos que quedaban con tokens del sistema como texto. Estado del viaje, condición y tipo de unidad se muestran con nombre en español y color en la creación de viajes, el encabezado del viaje, el dashboard, la ficha, el roster y la emergencia.
+**Cambios:**
+
+- **`src/features/viajes/etiquetas.ts` (nuevo):** `ETIQUETA_CONDICION`, `VARIANTE_CONDICION` (movida desde `filaViaje.tsx`; ahora `Incidencia` es `alert` y `Sin señal` `warning` también en el encabezado) y `ETIQUETA_TIPO_UNIDAD`, con helpers que dejan un token desconocido tal cual.
+- **`src/features/viajes/EstadoViajeBadge.tsx` (nuevo):** estado del viaje como `Badge` con nombre de negocio y el color de `ESTADO_BADGE`. Lo usan la bandeja, el dashboard, el encabezado del viaje y la creación.
+- **`CrearViaje.tsx`:** el resultado ya no pinta `APROBADO` ni el estado de la asignación como token con color fijo.
+- **`ViajeShell.tsx`:** estado y condiciones con etiqueta y variante propias (antes `warning` para todas).
+- **`DashboardMonitoreo.tsx`:** el filtro de estado muestra el nombre de negocio. `TarjetaViajes.tsx`, `filaViaje.tsx`: usan el componente.
+- **`Roster.tsx`, `ResumenEmergencia.tsx`, `FichaTecnicaViaje.tsx`:** tipo de unidad como «Patrulla» o «Moto».
+- **`seguimiento.ts`:** `PATRULLA_EN_CAMINO` tiene nombre («Patrulla en camino»), antes caía al token.
+- **`tests/viajes/etiquetas.test.ts` (nuevo):** cada valor de `EstadoViaje`, `CondicionViaje` y tipo de unidad tiene etiqueta y variante. Ajustadas las pruebas que esperaban el token crudo.
+  **Decisiones:** textos y colores son propuesta de trabajo, pendiente de Producto. «Patrulla en camino» es traducción directa del token. No se creó un módulo único de etiquetas: los mapas por feature (solicitudes, emergencias, estadías) ya cumplían y moverlos no aportaba.
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (130 archivos, 2011 pruebas) sin errores. En una corrida completa fallaron por timeout 3 pruebas de `CrearViaje` que pasan solas y en la corrida siguiente.
+  **Archivos modificados:**
+- `src/features/viajes/etiquetas.ts`, `EstadoViajeBadge.tsx`, `filaViaje.tsx`, `ViajeShell.tsx`, `crear/CrearViaje.tsx`, `detalle/seguimiento.ts`, `ficha/FichaTecnicaViaje.tsx`
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `TarjetaViajes.tsx`
+- `src/features/roster/Roster.tsx`, `src/features/emergencias/ResumenEmergencia.tsx`
+- `tests/viajes/etiquetas.test.ts`, `Asignacion.test.tsx`, `CrearViajeRoles.test.tsx`, `DashboardMonitoreo.test.tsx`, `FichaTecnicaViaje.test.tsx`, `filaViaje.property.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:08 12:00
 
 **Resumen:** Barra superior (tarjeta #17 de Trello): muestra el rol en un `Badge` y el alcance efectivo en lugar del UUID, hay un solo mapa de nombres de rol, y el login avisa si bff no confirmó el cierre de sesión.

@@ -24,7 +24,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import {
   Alert,
-  Badge,
   Breadcrumb,
   Button,
   Card,
@@ -76,6 +75,8 @@ import { useCrearViaje } from './useCrearViaje';
 import { OPCIONES_TIPO_SERVICIO, type TipoServicio } from './tipoServicio';
 import { custodiosLegibles, vehiculoLegible } from '../unidadLegible';
 import { columnaClienteUnidad, nombresDeClientes } from '../detalle/columnaClienteUnidad';
+import { nombreEstado } from '../detalle/seguimiento';
+import { EstadoViajeBadge } from '../EstadoViajeBadge';
 
 const columnasUnidades: Column<Unidad>[] = [
   { key: 'vehiculo_id', header: 'Vehículo', cell: (unidad: Unidad) => vehiculoLegible(unidad) },
@@ -599,7 +600,7 @@ function Resultado({
           <p>
             Identificador: <strong>{resultado.viaje.id}</strong>
           </p>
-          <Badge variant="secure">{resultado.viaje.estado}</Badge>
+          <EstadoViajeBadge estado={resultado.viaje.estado} />
         </CardBody>
       </Card>
     );
@@ -612,7 +613,7 @@ function Resultado({
           <p>
             Identificador: <strong>{resultado.viaje.id}</strong>
           </p>
-          <Badge variant="escort">{resultado.asignacion.estado}</Badge>
+          <EstadoViajeBadge estado={resultado.asignacion.estado} />
           <p>Escolta confirmada:</p>
           <ul>
             {resultado.asignacion.unidades.map((unidad) => (
@@ -631,7 +632,8 @@ function Resultado({
           <p>{resultado.mensaje}</p>
           {resultado.viaje && (
             <p>
-              Viaje creado: <strong>{resultado.viaje.id}</strong> ({resultado.viaje.estado}).
+              Viaje creado: <strong>{resultado.viaje.id}</strong> (
+              {nombreEstado(resultado.viaje.estado)}).
             </p>
           )}
         </CardBody>
@@ -642,8 +644,8 @@ function Resultado({
     <Card variant="outlined">
       <CardBody role="alert">
         <p>
-          El viaje {resultado.viaje.id} quedó en {resultado.viaje.estado}, pero la asignación no
-          pudo confirmarse.
+          El viaje {resultado.viaje.id} quedó en {nombreEstado(resultado.viaje.estado)}, pero la
+          asignación no pudo confirmarse.
         </p>
         <p>{mensajeErrorCrearViaje(resultado.error, 'asignarRecursos')}</p>
         <p>La escolta puede intentarse desde el detalle del viaje.</p>

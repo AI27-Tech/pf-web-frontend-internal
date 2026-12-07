@@ -20,11 +20,8 @@ import fc from 'fast-check';
 
 import { CondicionViaje } from '@/lib/contracts/viajes';
 import type { CondicionViaje as CondicionViajeTipo } from '@/lib/contracts/viajes';
-import {
-  columnaCondiciones,
-  obtenerColumnasViaje,
-  VARIANTE_CONDICION,
-} from '@/features/viajes/filaViaje';
+import { columnaCondiciones, obtenerColumnasViaje } from '@/features/viajes/filaViaje';
+import { VARIANTE_CONDICION, etiquetaCondicion } from '@/features/viajes/etiquetas';
 import { nombreEstado } from '@/features/viajes/detalle/seguimiento';
 import type { ViajeVista } from '@/features/viajes/viajeVista';
 
@@ -87,7 +84,8 @@ describe('Feature: e8-t7-bandeja-viajes, Property 3: Estado y condiciones separa
         const badges = Array.from(slotCondiciones.children);
         expect(badges).toHaveLength(condiciones.length);
         for (const c of condiciones) {
-          expect(slotCondiciones).toHaveTextContent(c);
+          expect(slotCondiciones).toHaveTextContent(etiquetaCondicion(c));
+          expect(slotCondiciones).not.toHaveTextContent(c);
         }
         if (condiciones.length === 0) {
           expect(slotCondiciones).toBeEmptyDOMElement();
@@ -117,8 +115,9 @@ describe('e8-t7-bandeja-viajes · variantes de condición (ejemplo, tarea 5.3)',
     };
     render(<div>{celda('condiciones', fila)}</div>);
     const slot = screen.getByTestId('condiciones');
-    expect(slot).toHaveTextContent('INCIDENCIA');
-    expect(slot).toHaveTextContent('SIN_SENAL');
+    expect(slot).toHaveTextContent('Incidencia');
+    expect(slot).toHaveTextContent('Sin señal');
+    expect(slot).not.toHaveTextContent('SIN_SENAL');
   });
 
   it('la bandeja no monta la columna «Condiciones» mientras el listado no las traiga', () => {
