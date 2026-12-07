@@ -426,11 +426,6 @@ export const handlers = [
       return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
-    const rolSinFacultad = request.headers.get('x-mock-rol-sin-facultad');
-    if (rolSinFacultad === 'true' || rolSinFacultad === '1') {
-      return respuestaError(403, 'prohibido', 'Autorización insuficiente');
-    }
-
     if (a_estado === EstadoViaje.Cerrado) {
       const motivoValido =
         body.motivo_cierre === 'normal' || body.motivo_cierre === 'por_incidencia';
@@ -626,15 +621,6 @@ export const handlers = [
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-expediente') === 'prohibido') {
-      return HttpResponse.json(
-        {
-          codigo: 'prohibido',
-          mensaje: 'No tienes autorización para descargar este expediente.',
-        },
-        { status: 403 },
-      );
-    }
     const expediente =
       request.headers.get('x-mock-expediente') === 'inexistente'
         ? null
@@ -649,14 +635,11 @@ export const handlers = [
   }),
 
   // --- E8-T17 · Bloque B: dashboard (reportes del bff, datos demo) ---
-  // Variantes por cabecera: `x-mock-frescura` (fresca | atrasada | no_informada | sin_datos)
-  // y `x-mock-reportes: prohibido` para el 403.
+  // Variante por cabecera: `x-mock-frescura` (fresca | atrasada | no_informada | sin_datos).
+  // El 401 y el 403 salen del rol del token (`reportes.ver`).
 
   // GET /reportes/viajes — `en_curso=true` sin rango, o `desde` + `hasta` sin `en_curso`.
   http.get(path('/reportes/viajes'), ({ request }) => {
-    if (request.headers.get('x-mock-reportes') === 'prohibido') {
-      return respuestaError(403, 'prohibido', 'Sin autorización.');
-    }
     const denegado = autorizarMock(request, 'reportes.ver');
     if (denegado) return denegado;
     const url = new URL(request.url);
@@ -676,9 +659,6 @@ export const handlers = [
 
   // GET /reportes/estados — exige `desde` y `hasta`.
   http.get(path('/reportes/estados'), ({ request }) => {
-    if (request.headers.get('x-mock-reportes') === 'prohibido') {
-      return respuestaError(403, 'prohibido', 'Sin autorización.');
-    }
     const denegado = autorizarMock(request, 'reportes.ver');
     if (denegado) return denegado;
     const url = new URL(request.url);
@@ -701,12 +681,6 @@ export const handlers = [
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
-        { status: 403 },
-      );
-    }
     return HttpResponse.json(listarAdjuntosMock(id), { status: 200 });
   }),
 
@@ -715,12 +689,6 @@ export const handlers = [
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
-        { status: 403 },
-      );
-    }
     const rechazo = request.headers.get('x-mock-adjunto-rechazo');
     if (rechazo === 'formato' || rechazo === 'tamano') {
       // El contrato no define códigos de máquina para estos rechazos: solo `400` genérico.
@@ -738,12 +706,6 @@ export const handlers = [
     const { id, aid } = params as { id: string; aid: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
-        { status: 403 },
-      );
-    }
     const autorizacion = descargarAdjuntoMock(id, aid);
     if (autorizacion === null) {
       return HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No existe.' }, { status: 404 });
@@ -813,18 +775,12 @@ export const handlers = [
   }),
 
   // PATCH /viajes/{id}/incidencias/{iid} — resuelve una incidencia. Resolver es
-  // facultad de Supervisor/Coordinador: el header `x-mock-rol-sin-correccion`
-  // fuerza el 403 que impone el `bff` para un rol sin facultad.
+  // facultad de Supervisor/Coordinador: el 403 de un rol sin ella sale del token
+  // (`viaje.incidencia.resolver`), como lo impone el `bff`.
   http.patch(path('/viajes/:id/incidencias/:iid'), ({ params, request }) => {
     const { id, iid } = params as { id: string; iid: string };
     const denegado = denegarAccesoViaje(request, id, 'viaje.incidencia.resolver');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-rol-sin-correccion') === '1') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Autorización insuficiente' },
-        { status: 403 },
-      );
-    }
     // BRECHA-CONTRATO: operacion (rama pf-op-m, internal/viajes/incidencia.go) responde
     // 404 al resolver una incidencia ya resuelta; el mock reproduce ese 404.
     let cursor: string | null = null;
