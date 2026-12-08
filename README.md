@@ -325,25 +325,30 @@ Sobre la bandeja: `mensajeria` es dueño del pool, del reclamo y del orden canó
 
 Vitest y Testing Library en `tests/` (`pnpm test`), agrupadas por dominio igual que `src/features/`. Playwright en `e2e/` (`pnpm test:e2e`). Algunas pruebas viven junto al código en `src/lib/api/` (`refreshCoordinator`, `sessionCut`, `tokenStore`).
 
-| Ubicación                 | Qué cubre                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `tests/viajes/`           | Bandeja, detalle, creación, cierre, expediente, evidencia y ficha técnica, con acceso por rol |
-| `tests/conversaciones/`   | Bandeja de conversaciones, polling, afordancias y aplicación de cambios                       |
-| `tests/emergencias/`      | Bandeja de emergencias, activación, polling, sesión y roles                                   |
-| `tests/solicitudes/`      | Solicitudes y transferencia                                                                   |
-| `tests/sesion/`           | Login, contexto de sesión, cuentas demo y audiencia de cliente                                |
-| `tests/layout/`           | Navegación por rol, inicio por rol, guarda de rutas privadas, Reportes y tema                 |
-| `tests/administracion/`   | Administración de usuarios, roles y organizaciones                                            |
-| `tests/catalogos/`        | Catálogos                                                                                     |
-| `tests/roster/`           | Roster                                                                                        |
-| `tests/contracts/`        | Contrato de sesión (`sesion.test.ts`)                                                         |
-| `tests/mocks/`            | Alcance por rol y forma de error del `bff` simulado                                           |
-| `tests/lib/`              | `backoff`, `fechas` y `redireccion`                                                           |
-| `e2e/login.spec.ts`       | Que la pantalla de login renderiza y que el segundo factor viaja en el mismo request          |
-| `e2e/roster.spec.ts`      | Que el Jefe Operativo entra a Roster y da de alta una unidad                                  |
-| `e2e/session-cut.spec.ts` | Que un `401` no recuperable corta la sesión y lleva al login con mensaje                      |
+| Ubicación                                                               | Qué cubre                                                                                                |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `tests/viajes/`                                                         | Bandeja, detalle, creación, cierre, expediente, evidencia y ficha técnica, con acceso por rol            |
+| `tests/conversaciones/`                                                 | Bandeja de conversaciones, polling, afordancias y aplicación de cambios                                  |
+| `tests/emergencias/`                                                    | Bandeja de emergencias, activación, polling, sesión y roles                                              |
+| `tests/solicitudes/`                                                    | Solicitudes y transferencia                                                                              |
+| `tests/sesion/`                                                         | Login, contexto de sesión, cuentas demo y audiencia de cliente                                           |
+| `tests/layout/`                                                         | Navegación por rol, inicio por rol, guarda de rutas privadas, Reportes y tema                            |
+| `tests/administracion/`                                                 | Administración de usuarios, roles y organizaciones                                                       |
+| `tests/catalogos/`                                                      | Catálogos                                                                                                |
+| `tests/roster/`                                                         | Roster                                                                                                   |
+| `tests/contracts/`                                                      | Contrato de sesión (`sesion.test.ts`)                                                                    |
+| `tests/mocks/`                                                          | Alcance por rol y forma de error del `bff` simulado                                                      |
+| `tests/lib/`                                                            | `backoff`, `fechas` y `redireccion`                                                                      |
+| `e2e/login.spec.ts`                                                     | Que la pantalla de login renderiza y que el segundo factor viaja en el mismo request                     |
+| `e2e/roster.spec.ts`                                                    | Que el Jefe Operativo entra a Roster y da de alta una unidad                                             |
+| `e2e/session-cut.spec.ts`                                               | Que un `401` no recuperable corta la sesión y lleva al login con mensaje                                 |
+| `e2e/inicio-y-menu-por-rol.spec.ts`                                     | Pantalla de inicio y menú lateral de cada una de las ocho cuentas demo                                   |
+| `e2e/acciones-por-rol.spec.ts`                                          | Matriz rol por acción en detalle, ficha, histórico y expediente del viaje                                |
+| `e2e/viajes-jefe-operativo.spec.ts`, `viajes-monitorista.spec.ts`       | Crear, asignar escolta, marcar apto y cerrar; avance, ETA, ficha, nota e incidencia                      |
+| `e2e/emergencias.spec.ts`, `conversaciones.spec.ts`                     | Activar, reclamar, resolver y cerrar una emergencia; conversación del Ejecutivo y lectura del Supervisor |
+| `e2e/solicitudes-y-catalogos.spec.ts`, `dashboard-y-expediente.spec.ts` | Aprobar una solicitud, catálogos, dashboard, evidencia y descarga del expediente                         |
 
-Los e2e corren contra el bundle de producción construido en modo mock.
+Los e2e corren contra el bundle de producción construido en modo mock. La matriz de lo que cubren, por rol y por acción, está en `docs/pruebas/matriz-flujos-por-rol.md`.
 
 ---
 

@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## 2026:12:08 17:00
+
+**Resumen:** Validar los flujos del panel interno por rol (tarjeta de Trello del mismo nombre). El e2e pasa de 8 a 64 pruebas contra el bundle mock: pantalla de inicio y menú de las ocho cuentas demo, una matriz rol por acción sobre las pantallas del viaje y los flujos principales de cada rol. Sin cambios en `src/`.
+
+**Cambios:**
+
+- **`e2e/inicio-y-menu-por-rol.spec.ts` (nuevo):** una prueba por cuenta: a qué pantalla aterriza y qué secciones del menú ve y cuáles no.
+- **`e2e/acciones-por-rol.spec.ts` (nuevo):** 28 casos de rol por acción en detalle, ficha, histórico y expediente del viaje, más el `404` por alcance del monitorista.
+- **`e2e/viajes-jefe-operativo.spec.ts`, `viajes-monitorista.spec.ts` (nuevos):** crear viaje, asignar escolta y marcar apto, cierre normal y por incidencia; avance de estado, ETA, ficha técnica, nota e incidencia.
+- **`e2e/emergencias.spec.ts`, `conversaciones.spec.ts` (nuevos):** activar, reclamar, resolver y cerrar una emergencia, el Supervisor sin poder reclamar; el Ejecutivo reclama y responde, el Supervisor lee en solo lectura.
+- **`e2e/solicitudes-y-catalogos.spec.ts`, `dashboard-y-expediente.spec.ts` (nuevos):** aprobar una solicitud pagada, alta de vehículo del Coordinador y catálogos de solo lectura para el Jefe Operativo; indicadores del dashboard, subida de evidencia y descarga del expediente.
+- **`e2e/support/sesion.ts`, `formularios.ts` (nuevos):** inicio de sesión por cuenta demo, entrada del menú lateral, y helpers para `DateInput`, `TimePicker` y el checkbox de la librería.
+- **`playwright.config.ts`:** `timeout` por prueba de 90 s y `expect.timeout` de 15 a 30 s. Con la latencia de 2.5 s por petición del mock, los flujos largos quedaban a segundos del corte y las pantallas que cargan en cadena fallaban a veces con varios navegadores.
+- **`docs/pruebas/matriz-flujos-por-rol.md` (nuevo):** matriz rol por acción con su fuente, cobertura de cada flujo, lo que aún no cubre ningún e2e y cinco hallazgos para tarjetas nuevas.
+- **`README.md`:** lista los archivos e2e nuevos y enlaza la matriz.
+
+**Decisiones:** los resultados esperados están escritos a mano en las pruebas y no se importan de `src/lib/permisos`, para que un cambio en la matriz haga fallar la prueba. No se tocaron las pruebas e2e existentes ni se unificó su `entrar` con el helper nuevo.
+
+**Verificación:** `playwright test` completo: 64 de 64, y 128 de 128 con `--repeat-each=2`. `eslint` y `prettier --check` sin errores en `e2e/` y `playwright.config.ts`; `tsc --strict` sobre los archivos nuevos sin errores (el `tsconfig` del portal no incluye `e2e/`). No se corrió `vitest`: no hay cambios en `src/` ni en `tests/`.
+
+**Archivos modificados:**
+
+- `e2e/*.spec.ts` (7 nuevos), `e2e/support/sesion.ts`, `e2e/support/formularios.ts`
+- `playwright.config.ts`, `README.md`, `docs/pruebas/matriz-flujos-por-rol.md`, `CHANGELOG.md`
+
 ## 2026:12:08 16:00
 
 **Resumen:** Estructura del shell (tarjeta #18 de Trello), lo que seguía vigente: `<main>` con ancho máximo, enlace «Saltar al contenido», menú que recuerda su colapso, «Sin sesión activa» con salida al login, fin del doble scroll en `_private/index.tsx` y ruta activa sin falsos positivos por prefijo.

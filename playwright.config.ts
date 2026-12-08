@@ -13,8 +13,13 @@ export default defineConfig({
   retries: process.env['CI'] ? 2 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
   // El bundle mock espera 2.5 s en cada petición de la API (LATENCY_MS en src/mocks/browser.ts).
-  // Con los 5 s por defecto, un flujo de login más lista más refresh no alcanza a terminar.
-  expect: { timeout: 15_000 },
+  // Con los 5 s por defecto, un flujo de login más lista más refresh no alcanza a terminar. Con 15 s
+  // fallaban a veces las pantallas que cargan en cadena (sesión, alcance y detalle) con varios
+  // navegadores a la vez.
+  expect: { timeout: 30_000 },
+  // Los flujos de varias pantallas encadenan decenas de peticiones de 2.5 s cada una; con los 30 s
+  // por defecto un flujo como asignar escolta y marcar apto queda a un par de segundos del corte.
+  timeout: 90_000,
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
