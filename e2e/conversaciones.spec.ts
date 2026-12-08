@@ -17,7 +17,7 @@ test('el Ejecutivo reclama una conversación del pool y envía un mensaje', asyn
   await page.getByRole('button', { name: 'Reclamar' }).click();
   await expect(page.getByRole('button', { name: 'Reclamar' })).toHaveCount(0);
 
-  await page.getByRole('textbox').last().fill('Confirmado, la unidad ya salió.');
+  await page.getByRole('textbox', { name: 'Mensaje' }).fill('Confirmado, la unidad ya salió.');
   await page.getByRole('button', { name: 'Enviar mensaje' }).click();
   await expect(page.getByText('Confirmado, la unidad ya salió.')).toBeVisible();
 });

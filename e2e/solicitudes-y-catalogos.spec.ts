@@ -22,6 +22,7 @@ test('el Jefe Operativo aprueba una solicitud pagada', async ({ page }) => {
   await entradaMenu(page, 'Viajes').click();
   await expect(page.getByRole('row', { name: /SOL-1003/ })).toContainText(/aprobado/i);
 });
+
 test('el Coordinador da de alta un vehículo en el catálogo', async ({ page }) => {
   await entrarA(page, 'coordinador', '/catalogos');
   await expect(page.getByRole('tab', { name: /Vehículos\s*12/ })).toBeVisible();

@@ -15,6 +15,9 @@ export function fechaEnDias(dias: number): string {
 /**
  * Teclea la fecha en un `DateInput`. El campo la confirma al perder el foco: sin el `Tab`, queda
  * escrita pero sin valor y el formulario sigue marcándola como faltante.
+ *
+ * TODO: rodeo a un defecto de `DateInput` en `@ai27-tech/ui`. Quitar el `Tab` cuando la
+ * librería lo corrija (tarjeta [Librería] DateInput: https://trello.com/c/z7EPPkwd).
  */
 export async function teclearFecha(campo: Locator, ddmmaaaa: string): Promise<void> {
   await campo.pressSequentially(ddmmaaaa);

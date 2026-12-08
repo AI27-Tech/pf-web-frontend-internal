@@ -46,11 +46,13 @@ acción. «Monitoreo» agrupa a `monitorista`, `supervisor` y `coordinador`.
 | Detalle, aprobado (VJ-1002)                | Editar ETA, Activar emergencia         | —   | Sí        | Sí                       | Sí            |
 | Detalle, en recorrido (VJ-1006)            | Cerrar servicio                        | Sí  | —         | —                        | Sí            |
 | Detalle, en recorrido (VJ-1006)            | Avanzar a: Arribo a destino            | —   | Sí        | Sí                       | Sí            |
-| Detalle, arribo a destino (VJ-1004)        | Pasar a: En recorrido (retroceder)     | —   | —         | Sí                       | —             |
+| Detalle, arribo a destino (VJ-1004)        | Pasar a: En recorrido (retroceder)     | —   | n/d       | Sí                       | Sí            |
 | Ficha técnica (VJ-1001)                    | Editar ficha                           | —   | Sí        | Sí                       | Sí            |
 | Histórico con incidencia abierta (VJ-1010) | Nueva nota, Marcar incidencia, Estadía | —   | Sí        | Sí                       | Sí            |
 | Histórico con incidencia abierta (VJ-1010) | Resolver incidencia                    | —   | —         | Sí                       | Sí            |
 | Expediente y evidencia (VJ-1001)           | Descargar expediente, Subir evidencia  | —   | Sí        | Sí                       | Sí            |
+
+n/d: no se prueba. VJ-1004 es de Cliente Sur y queda fuera del alcance del monitorista.
 
 Alcance: el monitorista no ve VJ-1004 (Cliente Sur, fuera de su alcance) y recibe «Viaje no
 encontrado» (DEC-149 #18).

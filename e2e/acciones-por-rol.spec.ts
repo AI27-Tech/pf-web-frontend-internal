@@ -73,7 +73,15 @@ const CASOS: readonly Caso[] = [
     visibles: ['Cerrar servicio', 'Avanzar a: Arribo a destino', 'Editar ETA'],
     ausentes: [],
   },
-  // Retroceder un estado («Pasar a») solo lo hacen el supervisor y el coordinador (VJ-1004)
+  // Retroceder un estado («Pasar a») es del supervisor, el coordinador y el administrador (VJ-1004).
+  // El monitorista no se prueba aquí: VJ-1004 es de Cliente Sur y queda fuera de su alcance.
+  {
+    cuenta: 'operador',
+    pantalla: 'detalle de un viaje en arribo a destino',
+    ruta: '/viajes/VJ-1004',
+    visibles: ['Cerrar servicio'],
+    ausentes: ['Pasar a: En recorrido', 'Avanzar a: En descarga'],
+  },
   ...(['supervisor', 'coordinador'] as const).map((cuenta): Caso => ({
     cuenta,
     pantalla: 'detalle de un viaje en arribo a destino',
@@ -81,7 +89,13 @@ const CASOS: readonly Caso[] = [
     visibles: ['Pasar a: En recorrido', 'Avanzar a: En descarga'],
     ausentes: ['Cerrar servicio'],
   })),
-  // Ficha técnica (VJ-1001)
+  {
+    cuenta: 'administrador',
+    pantalla: 'detalle de un viaje en arribo a destino',
+    ruta: '/viajes/VJ-1004',
+    visibles: ['Pasar a: En recorrido', 'Pasar a: En descarga', 'Cerrar servicio'],
+    ausentes: [],
+  }, // Ficha técnica (VJ-1001)
   {
     cuenta: 'operador',
     pantalla: 'ficha técnica',

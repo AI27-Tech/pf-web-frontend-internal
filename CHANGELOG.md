@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 2026:12:08 19:00
+
+**Resumen:** Ajustes a la revisión del PR #52 (seis comentarios en línea). La matriz y los e2e vuelven a coincidir: la fila de «Pasar a» estaba mal para el administrador y la de histórico prometía más de lo que se probaba. El e2e pasa de 64 a 66 pruebas.
+
+**Cambios:**
+
+- **`e2e/acciones-por-rol.spec.ts`:** en VJ-1004 se agregan el operador (sin «Pasar a» ni «Avanzar a») y el administrador (con «Pasar a: En recorrido», «Pasar a: En descarga» y «Cerrar servicio»). En el histórico de VJ-1010, supervisor, coordinador y administrador verifican también «Marcar incidencia» y «Abrir estadía».
+- **`docs/pruebas/matriz-flujos-por-rol.md`:** el administrador sí ve «Pasar a: En recorrido»; la celda del monitorista es `n/d` porque VJ-1004 está fuera de su alcance.
+- **`e2e/conversaciones.spec.ts`:** el campo de mensaje se busca por su nombre accesible («Mensaje») y no con `getByRole('textbox').last()`.
+- **`e2e/support/formularios.ts`:** el `TODO` de `teclearFecha` enlaza la tarjeta de la librería (https://trello.com/c/z7EPPkwd).
+- **`playwright.config.ts`:** se anota que en CI una prueba colgada tarda hasta unos 270 s en fallar (90 s por 3 intentos) y se corrige el comentario: lo que corre en paralelo son pruebas, no navegadores.
+- **`e2e/solicitudes-y-catalogos.spec.ts`:** línea en blanco entre dos `test`.
+
+**Decisiones:** quedan fuera de este PR, por pedido de la revisión, un `tsconfig.e2e.json` para que `typecheck` cubra `e2e/` y registrar tarjeta y dueño de las dos decisiones abiertas en la descripción del PR.
+
+**Verificación:** `eslint` y `prettier --check` sin errores en `e2e/`, `docs/pruebas/` y `playwright.config.ts`. `playwright test`: 66 de 66, y 132 de 132 con `--repeat-each=2`. No se corrió `vitest`: no hay cambios en `src/` ni en `tests/`.
+
+**Archivos modificados:**
+
+- `e2e/acciones-por-rol.spec.ts`, `e2e/conversaciones.spec.ts`, `e2e/solicitudes-y-catalogos.spec.ts`, `e2e/support/formularios.ts`
+- `playwright.config.ts`, `docs/pruebas/matriz-flujos-por-rol.md`, `CHANGELOG.md`
+
 ## 2026:12:08 18:30
 
 **Resumen:** Dos hallazgos de la validación e2e por rol, resueltos (tarjetas de Trello «Panel del Jefe Operativo: quitar el texto interno» y «Bandeja de conversaciones: el título debe ser un encabezado de nivel 1»). Se descarta un tercero, el expediente en blanco del Jefe Operativo, que era un falso positivo de la captura.
