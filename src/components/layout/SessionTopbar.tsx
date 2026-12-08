@@ -1,42 +1,44 @@
 /*
- * Topbar con la identidad de sesión del usuario.
+ * Topbar con la identidad de sesión del usuario: rol y alcance efectivo.
  *
- * Usa SOLO estilos de @ai27-tech/ui:
- * - Colores: variables CSS de la librería
- * - Tipografía: clases de texto de la librería
+ * Usa SOLO componentes y estilos de @ai27-tech/ui.
  *
- * Altura fija de 3.5rem para quedar alineada con el header del sidebar
- * (que mide 3.5rem en la librería). El cierre de sesión ya no vive aquí:
- * se movió al fondo del sidebar (ver NavigationSidebar).
+ * BRECHA-CONTRATO: el usuario de la sesión (claims del JWT) no trae nombre ni correo, solo el
+ * `sub`, que es un UUID. No se muestra como si fuera el nombre; mientras el contrato no lo
+ * entregue, la barra muestra el rol. El identificador sigue visible en el modal de configuración.
+ *
+ * El alcance (cuántos clientes, no la lista) solo lo leen los roles con `alcance.leerPropio`;
+ * para otro rol no se pide ni se muestra.
+ *
+ * Altura fija de 3.5rem para quedar alineada con el header del sidebar. El cierre de sesión
+ * vive en el modal de configuración del sidebar (ver ConfiguracionModal).
  */
-
+import { Badge, Inline } from '@ai27-tech/ui';
 import { useSession } from '@/context/SessionContext';
-import { type Rol } from '@ai27-tech/contracts/roles';
+import { useMiAlcance } from '@/features/viajes/useMiAlcance';
+import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
+import { puede } from '@/lib/permisos';
 
 /** Alto de la topbar: coincide con el header del sidebar de la librería. */
 const TOPBAR_HEIGHT = '3.5rem';
 
-/** Mapeo de rol a su forma legible en español. */
-const rolLabels: Record<Rol, string> = {
-  cliente: 'Cliente',
-  jefe_operativo: 'Jefe Operativo',
-  monitorista: 'Monitorista',
-  supervisor: 'Supervisor',
-  coordinador: 'Coordinador',
-  ejecutivo: 'Ejecutivo',
-  reaccion: 'Reacción',
-  administrador: 'Administrador',
-};
+/** "1 cliente" / "3 clientes". */
+function textoAlcance(cantidad: number): string {
+  return cantidad === 1 ? '1 cliente' : `${cantidad} clientes`;
+}
 
 export function SessionTopbar() {
   const { usuario } = useSession();
+  const conAlcance = puede(usuario?.rol, 'alcance.leerPropio');
+  const alcance = useMiAlcance(conAlcance);
 
   return (
-    <div
+    <Inline
+      gap={0}
+      align="center"
+      justify="end"
+      wrap={false}
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
         height: TOPBAR_HEIGHT,
         flex: 'none',
         borderBottom: '1px solid var(--ui-color-border)',
@@ -45,33 +47,20 @@ export function SessionTopbar() {
       }}
     >
       {usuario && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'baseline',
-            gap: 'var(--ui-space-2)',
-            minWidth: 0,
-          }}
-        >
-          <span
-            className="ui-text-title-md"
-            style={{
-              color: 'var(--ui-color-text)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {usuario.id}
-          </span>
-          <span
-            className="ui-text-body-sm"
-            style={{ color: 'var(--ui-color-text-muted)', whiteSpace: 'nowrap' }}
-          >
-            {rolLabels[usuario.rol]}
-          </span>
-        </div>
+        <Inline gap={3} align="center" wrap={false}>
+          {conAlcance && alcance.data && (
+            <span
+              className="ui-text-body-sm"
+              style={{ color: 'var(--ui-color-text-muted)', whiteSpace: 'nowrap' }}
+            >
+              {textoAlcance(alcance.data.clientes_efectivos_ids.length)}
+            </span>
+          )}
+          <Badge variant="primary" appearance="soft">
+            {ETIQUETAS_ROL[usuario.rol]}
+          </Badge>
+        </Inline>
       )}
-    </div>
+    </Inline>
   );
 }

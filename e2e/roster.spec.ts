@@ -12,6 +12,7 @@ test('el Jefe Operativo entra a Roster por la navegación y da de alta una unida
   await page.goto('/login?redirect=/viajes');
   await page.getByPlaceholder('nombre@empresa.com').fill('operador@demo.ai27');
   await page.getByPlaceholder('••••••••').fill('demo1234');
+  await page.getByPlaceholder('Código de 6 dígitos').fill('123456');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/viajes$/);
 
@@ -21,13 +22,26 @@ test('el Jefe Operativo entra a Roster por la navegación y da de alta una unida
   await expect(roster.getByText('P-101 · ABC-1234')).toBeVisible();
 
   await page.getByRole('button', { name: 'Nueva unidad' }).click();
-  await page.getByRole('button', { name: 'Elige un vehículo' }).click();
-  await page.getByRole('button', { name: 'P-102 · DEF-5678 (coche)' }).click();
-  // La casilla nativa queda tras su caja visual: el usuario hace clic en la etiqueta.
-  await page.getByText('María Torres').click();
-  await expect(page.getByRole('checkbox', { name: 'María Torres' })).toBeChecked();
+  // Vehículo y custodio son selectores con búsqueda. El de custodios aparece al elegir el vehículo.
+  await page.getByRole('combobox', { name: 'Vehículo' }).click();
+  await page.getByRole('option', { name: 'P-102 · DEF-5678 (coche)' }).click();
+  await page.getByRole('combobox', { name: 'Agregar custodio' }).click();
+  await page.getByRole('option', { name: 'María Torres' }).click();
+  // Cada custodio elegido es un botón que lo quita.
+  await expect(page.getByRole('button', { name: 'Quitar a María Torres' })).toBeVisible();
   await page.getByRole('button', { name: 'Crear unidad' }).click();
 
   await expect(page.getByText('Unidad creada.')).toBeVisible();
-  await expect(roster.getByRole('row', { name: /P-102 · DEF-5678/ })).toContainText('María Torres');
+
+  // La unidad nueva es la última del roster: avanza de página hasta encontrarla. `Pagination` de la
+  // librería rotula en inglés ("Next page") y no muestra el número de página (`showInfo={false}`).
+  const fila = roster.getByRole('row', { name: /P-102 · DEF-5678/ });
+  const siguiente = page.getByRole('button', { name: /Next page|Página siguiente/ });
+  for (let pagina = 2; pagina <= 5; pagina++) {
+    if (await fila.isVisible()) break;
+    if (!(await siguiente.isEnabled())) break;
+    await siguiente.click();
+    await fila.waitFor({ timeout: 8_000 }).catch(() => undefined);
+  }
+  await expect(fila).toContainText('María Torres');
 });

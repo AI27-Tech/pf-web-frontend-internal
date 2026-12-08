@@ -1,9 +1,17 @@
-import { Badge, Button, Card } from '@ai27-tech/ui';
+// BRECHA-UI: la librería no tiene lista seleccionable con fila elegida y marca lateral de atención (BRECHAS-UI #2).
+import { Alert } from '@ai27-tech/ui';
+import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
+import { BloqueError } from '@/components/feedback/BloqueError';
 import { ErrorSinAcceso, ErrorSinBandeja } from '@/lib/api/conversaciones';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
-import { capacidades } from './afordancias';
+import { formatearCorto } from '@/lib/fechas';
 import { BannerEstado } from './BannerEstado';
+import { EtiquetasConversacion } from './EtiquetasConversacion';
+import { SkeletonListaConversaciones } from './SkeletonsConversaciones';
+import { useCargaAlFinal } from './useCargaAlFinal';
+import estilos from './conversaciones.module.css';
 
+/** Parte media: la lista de conversaciones. La elegida se abre en la columna derecha. */
 export function ListaTrabajo({
   items,
   sujetoId,
@@ -37,86 +45,77 @@ export function ListaTrabajo({
   desactualizada?: boolean;
   actualizadoEn?: Date | null;
 }) {
-  if (cargando)
-    return (
-      <Card variant="outlined">
-        <p role="status">Cargando conversaciones...</p>
-      </Card>
-    );
+  // Al llegar al final de la lista se pide la siguiente página; "Cargar más" queda de respaldo.
+  const { raiz, fin } = useCargaAlFinal({
+    activo: hayMas && !cargando && !cargandoMas && !error,
+    onCargar: onMas,
+    elementos: items.length,
+  });
+  if (cargando) return <SkeletonListaConversaciones />;
   if (error instanceof ErrorSinBandeja)
     return (
-      <Card variant="outlined">
-        <p role="status">No tienes una bandeja asignada.</p>
-      </Card>
+      <div className={estilos.listaAviso}>
+        {/* 404: estado "bandeja no disponible" (no es un error ni un Toast); sesión y menú siguen. */}
+        <Alert variant="info">
+          <strong>Bandeja no disponible.</strong> No tienes una bandeja asignada.
+        </Alert>
+      </div>
     );
   if (error instanceof ErrorSinAcceso)
     return (
-      <Card variant="outlined">
-        <p role="alert">No tienes autorización para esta bandeja.</p>
-      </Card>
+      <div className={estilos.listaAviso}>
+        <Alert variant="danger">No tienes autorización para esta bandeja.</Alert>
+      </div>
     );
   if (error && !items.length)
     return (
-      <Card variant="outlined">
-        <p role="alert">{error.message}</p>
-        <Button onClick={reintentar}>Reintentar</Button>
-      </Card>
+      <div className={estilos.listaAviso}>
+        <BloqueError mensaje={error.message} onReintentar={reintentar} />
+      </div>
     );
   return (
-    <Card variant="outlined">
-      <div style={{ display: 'grid', gap: 'var(--ui-space-2)' }}>
-        <BannerEstado
-          razon={null}
-          desactualizada={desactualizada}
-          actualizadoEn={desactualizada ? actualizadoEn : null}
-        />
-        {!items.length ? (
-          <p>La bandeja no tiene conversaciones.</p>
-        ) : (
-          items.map((item) => {
-            const c = capacidades(item, sujetoId);
-            const estado = !item.reclamo_activo
-              ? 'En el pool'
-              : c.puedeResponder
-                ? 'Tuya'
-                : 'Otra persona';
-            return (
+    <div ref={raiz} className={estilos.listaScroll}>
+      {/* Sin aviso no se pinta nada: un contenedor vacío dejaría una franja con padding. */}
+      {desactualizada && (
+        <div className={estilos.listaAviso}>
+          <BannerEstado razon={null} desactualizada actualizadoEn={actualizadoEn} />
+        </div>
+      )}
+      {!items.length ? (
+        <p className={estilos.listaAviso}>La bandeja no tiene conversaciones.</p>
+      ) : (
+        <ul className={estilos.filas} aria-label="Conversaciones">
+          {items.map((item) => (
+            <li key={item.id}>
               <button
-                key={item.id}
                 type="button"
+                className={estilos.fila}
                 onClick={() => onSelect(item.id)}
-                aria-pressed={seleccionada === item.id}
-                style={{
-                  textAlign: 'left',
-                  padding: 'var(--ui-space-3)',
-                  border: '1px solid var(--ui-color-border)',
-                  background:
-                    seleccionada === item.id ? 'var(--ui-color-surface-raised)' : 'transparent',
-                }}
+                aria-current={seleccionada === item.id ? 'true' : undefined}
+                data-sin-respuesta={item.sin_respuesta ? 'true' : undefined}
               >
-                <strong>{nombres[item.cliente_id] ?? 'Cliente no disponible'}</strong>
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 'var(--ui-space-2)',
-                    marginTop: 'var(--ui-space-1)',
-                  }}
-                >
-                  <Badge variant={c.puedeResponder ? 'secure' : 'neutral'}>{estado}</Badge>
-                  {item.atendida_en && <Badge variant="secure">Atendida</Badge>}
-                  <small>{new Date(item.abierta_en).toLocaleString()}</small>
-                </div>
+                <strong className={estilos.filaNombre}>
+                  {nombres[item.cliente_id] ?? 'Cliente no disponible'}
+                </strong>
+                <EtiquetasConversacion conversacion={item} sujetoId={sujetoId} />
+                <small className={estilos.filaFecha}>{formatearCorto(item.abierta_en)}</small>
               </button>
-            );
-          })
-        )}
-        {error && items.length > 0 && <p role="alert">{error.message}</p>}
-        {hayMas && (
-          <Button variant="outline" onClick={onMas} disabled={cargandoMas}>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && items.length > 0 && (
+        <div className={estilos.listaAviso}>
+          <Alert variant="danger">{error.message}</Alert>
+        </div>
+      )}
+      {hayMas && (
+        <div ref={fin} className={estilos.listaPie}>
+          <EnlaceAccion onClick={onMas} disabled={cargandoMas}>
             {cargandoMas ? 'Cargando...' : 'Cargar más'}
-          </Button>
-        )}
-      </div>
-    </Card>
+          </EnlaceAccion>
+        </div>
+      )}
+    </div>
   );
 }

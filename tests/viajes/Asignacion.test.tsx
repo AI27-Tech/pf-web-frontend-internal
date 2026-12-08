@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -7,6 +7,7 @@ import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
 
 import { DetalleViaje } from '@/features/viajes/detalle/DetalleViaje';
+import { ViajeShell } from '@/features/viajes/ViajeShell';
 import { restablecerCorte } from '@/lib/api/sessionCut';
 import { API_PREFIX } from '@/lib/constants';
 
@@ -16,9 +17,20 @@ const logoutSpy = vi.fn();
 const navigateSpy = vi.fn();
 
 vi.mock('@/context/SessionContext', () => ({
-  useSession: () => ({ sesion: { accessToken: 'token-de-prueba' }, logout: logoutSpy }),
+  useSession: () => ({
+    sesion: { accessToken: 'token-de-prueba' },
+    usuario: { id: 'u-1', rol: 'jefe_operativo' },
+    logout: logoutSpy,
+  }),
 }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigateSpy }));
+vi.mock('@tanstack/react-router', async () => {
+  const { createElement } = await import('react');
+  return {
+    useNavigate: () => navigateSpy,
+    Link: ({ to, children }: { to: string; children?: unknown }) =>
+      createElement('a', { href: to }, children as never),
+  };
+});
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
@@ -56,7 +68,12 @@ function renderDetalle() {
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return render(<DetalleViaje id="VJ-10" />, { wrapper: Wrapper });
+  return render(
+    <ViajeShell id="VJ-10" seccion="detalle">
+      <DetalleViaje id="VJ-10" />
+    </ViajeShell>,
+    { wrapper: Wrapper },
+  );
 }
 
 describe('Asignación de escolta', () => {
@@ -79,7 +96,9 @@ describe('Asignación de escolta', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <DetalleViaje id="VJ-10" />
+        <ViajeShell id="VJ-10" seccion="detalle">
+          <DetalleViaje id="VJ-10" />
+        </ViajeShell>
       </QueryClientProvider>,
     );
     await waitFor(() =>
@@ -108,7 +127,7 @@ describe('Asignación de escolta', () => {
     await userEvent.click(checkboxes[1]!);
     await userEvent.click(screen.getByRole('button', { name: /Confirmar asignación/i }));
 
-    await waitFor(() => expect(screen.getByText('ASIGNADO')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('estado-viaje')).toHaveTextContent('Asignado'));
     expect(screen.getByText('Escolta asignada correctamente')).toBeInTheDocument();
   });
 
@@ -160,15 +179,137 @@ describe('Asignación de escolta', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <DetalleViaje id="VJ-10" />
+        <ViajeShell id="VJ-10" seccion="detalle">
+          <DetalleViaje id="VJ-10" />
+        </ViajeShell>
       </QueryClientProvider>,
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Asignar escolta' }));
     await userEvent.click((await screen.findAllByRole('checkbox'))[1]!);
     await userEvent.click(screen.getAllByRole('button', { name: /Confirmar asignación/i }).at(-1)!);
 
-    expect(await screen.findByText(/otro operador reservó una unidad/i)).toBeInTheDocument();
+    // Texto neutro: el 409 de `operacion` no distingue la causa (BRECHA-CONTRATO).
+    expect(
+      await screen.findByText(
+        'La escolta o el viaje cambiaron. Se actualizó el detalle; revisa la selección.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/otro operador/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Sin unidades disponibles para asignar.')).not.toBeInTheDocument();
+  });
+
+  it('un 409 al asignar vuelve a pedir el detalle y el roster', async () => {
+    let lecturasDetalle = 0;
+    let lecturasRoster = 0;
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () => {
+        lecturasDetalle += 1;
+        return HttpResponse.json(detalle());
+      }),
+      http.get(path('/unidades'), () => {
+        lecturasRoster += 1;
+        return HttpResponse.json(roster());
+      }),
+      http.post(path('/viajes/:id/asignacion'), () =>
+        HttpResponse.json({ codigo: 'conflicto', mensaje: 'x' }, { status: 409 }),
+      ),
+    );
+    renderDetalle();
+    await userEvent.click(await screen.findByRole('button', { name: 'Asignar escolta' }));
+    await userEvent.click((await screen.findAllByRole('checkbox'))[1]!);
+    await userEvent.click(screen.getAllByRole('button', { name: /Confirmar asignación/i }).at(-1)!);
+    await waitFor(() => expect(lecturasDetalle).toBeGreaterThan(1));
+    await waitFor(() => expect(lecturasRoster).toBeGreaterThan(1));
+  });
+
+  it.each([
+    [
+      'sin fecha y hora del servicio',
+      null,
+      'El viaje no tiene fecha y hora del servicio. Complétala antes de asignar la escolta.',
+    ],
+    [
+      'con una unidad que ya no existe',
+      '2026-10-22T10:00:00.000Z',
+      'Una de las unidades seleccionadas ya no existe en el roster. Se actualizó la lista; revisa la selección.',
+    ],
+  ])('un 400 %s muestra un texto propio y nunca el mensaje técnico', async (_c, fecha, texto) => {
+    const base = detalle();
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () =>
+        HttpResponse.json({ ...base, viaje: { ...base.viaje, fecha_hora_servicio: fecha } }),
+      ),
+      http.get(path('/unidades'), () => HttpResponse.json(roster())),
+      http.post(path('/viajes/:id/asignacion'), () =>
+        HttpResponse.json({ codigo: 'validacion', mensaje: 'x' }, { status: 400 }),
+      ),
+    );
+    renderDetalle();
+    await userEvent.click(await screen.findByRole('button', { name: 'Asignar escolta' }));
+    await userEvent.click((await screen.findAllByRole('checkbox'))[1]!);
+    await userEvent.click(screen.getAllByRole('button', { name: /Confirmar asignación/i }).at(-1)!);
+    expect(await screen.findByText(texto)).toBeInTheDocument();
+    expect(screen.queryByText(/→ 400/)).not.toBeInTheDocument();
+  });
+
+  it('el selector muestra el cliente de la unidad y marca el préstamo sin bloquearlo', async () => {
+    const base = detalle();
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () =>
+        HttpResponse.json({ ...base, viaje: { ...base.viaje, cliente_id: 'CLI-A' } }),
+      ),
+      http.get(path('/unidades'), () =>
+        HttpResponse.json(
+          roster([
+            {
+              id: 'UN-1',
+              vehiculo_id: 'VEH-1',
+              custodios_ids: ['CUS-1'],
+              tipo: 'moto',
+              activa: true,
+              cliente_id: 'CLI-A',
+            },
+            {
+              id: 'UN-2',
+              vehiculo_id: 'VEH-2',
+              custodios_ids: ['CUS-2'],
+              tipo: 'moto',
+              activa: true,
+              cliente_id: 'CLI-B',
+            },
+          ] as never),
+        ),
+      ),
+    );
+    renderDetalle();
+    await userEvent.click(await screen.findByRole('button', { name: 'Asignar escolta' }));
+    expect(await screen.findByRole('columnheader', { name: 'Cliente de la unidad' })).toBeVisible();
+    expect(screen.getAllByText('Préstamo')).toHaveLength(1);
+    expect(screen.getByText('CLI-B')).toBeInTheDocument();
+    // La unidad prestada se puede seleccionar: la marca no bloquea.
+    const casillas = screen.getAllByRole('checkbox');
+    await userEvent.click(casillas.at(-1)!);
+    expect(screen.getAllByRole('button', { name: /Confirmar asignación/i }).at(-1)).toBeEnabled();
+  });
+});
+
+describe('Detalle del viaje — datos del servicio', () => {
+  it('muestra el cliente (id sin catálogo en caché) y el tipo de servicio', async () => {
+    const base = detalle();
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () =>
+        HttpResponse.json({
+          ...base,
+          viaje: { ...base.viaje, cliente_id: 'CLI-9', tipo_servicio: 'foraneo' },
+        }),
+      ),
+    );
+    renderDetalle();
+    const datos = await screen.findByLabelText('Datos del servicio');
+    expect(within(datos).getByText('Cliente')).toBeInTheDocument();
+    expect(within(datos).getByText('CLI-9')).toBeInTheDocument();
+    expect(within(datos).getByText('Tipo de servicio')).toBeInTheDocument();
+    expect(within(datos).getByText('Foráneo')).toBeInTheDocument();
   });
 });
 
@@ -197,7 +338,7 @@ describe('Detalle del viaje — un 403 no cierra la sesión', () => {
     expect(
       await screen.findByText('No tienes permiso para consultar el roster de unidades.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('APROBADO')).toBeInTheDocument();
+    expect(screen.getByTestId('estado-viaje')).toHaveTextContent('Aprobado');
     expect(logoutSpy).not.toHaveBeenCalled();
     expect(navigateSpy).not.toHaveBeenCalled();
   });

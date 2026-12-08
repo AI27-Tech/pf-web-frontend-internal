@@ -1,27 +1,24 @@
 /*
  * Pruebas de causaTransicion.ts (E8-T8, Req 2.5).
  *
- * Verifica qué destinos exigen causa obligatoria antes de transicionar.
+ * Verifica qué destinos exigen causa obligatoria antes de transicionar. Hoy ninguno:
+ * el panel aún no ofrece cancelar (DEC-156 #1 y #2 lo piden con motivo obligatorio y ahí
+ * CanceladoPorCliente volverá a exigir causa); el rechazo es de la solicitud (tracer.45).
  */
 
 import { describe, expect, it } from 'vitest';
 
 import { requiereCausa } from '@/features/viajes/detalle/causaTransicion';
-import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
+import { ESTADOS_VIAJE, EstadoViaje } from '@/lib/contracts/viajes';
 
 describe('requiereCausa', () => {
-  it('exige causa para rechazos y cancelación (DEC-020 #2)', () => {
-    expect(requiereCausa(EstadoViaje.RechazadoPorAi27)).toBe(true);
-    expect(requiereCausa(EstadoViaje.RechazadoPorCliente)).toBe(true);
-    expect(requiereCausa(EstadoViaje.Cancelado)).toBe(true);
+  it('no exige causa para la cancelación por cliente mientras el panel no la ofrezca (pendiente DEC-156)', () => {
+    expect(requiereCausa(EstadoViaje.CanceladoPorCliente)).toBe(false);
   });
 
-  it('no exige causa para avances normales del bucle', () => {
-    expect(requiereCausa(EstadoViaje.Aprobado)).toBe(false);
-    expect(requiereCausa(EstadoViaje.Asignado)).toBe(false);
-    expect(requiereCausa(EstadoViaje.EnTransito)).toBe(false);
-    expect(requiereCausa(EstadoViaje.EnDestino)).toBe(false);
-    expect(requiereCausa(EstadoViaje.EnDescarga)).toBe(false);
-    expect(requiereCausa(EstadoViaje.Cerrado)).toBe(false);
+  it('ningún destino exige causa en V1', () => {
+    for (const estado of ESTADOS_VIAJE) {
+      expect(requiereCausa(estado)).toBe(false);
+    }
   });
 });

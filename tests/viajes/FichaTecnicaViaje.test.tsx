@@ -23,7 +23,14 @@ vi.mock('@/context/SessionContext', () => ({
     logout: logoutSpy,
   }),
 }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigateSpy }));
+vi.mock('@tanstack/react-router', async () => {
+  const { createElement } = await import('react');
+  return {
+    useNavigate: () => navigateSpy,
+    Link: ({ to, children }: { to: string; children?: unknown }) =>
+      createElement('a', { href: to }, children as never),
+  };
+});
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
@@ -109,9 +116,9 @@ describe('FichaTecnicaViaje — lectura y escolta', () => {
 
     expect(await screen.findByText('Escolta (derivada de la asignación)')).toBeInTheDocument();
     expect(await screen.findByText(/Unidad UN-1/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/patrulla · P-101 · ABC-1234 · Juan Pérez, Ana López/),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Patrulla')).toBeInTheDocument();
+    expect(screen.getByText('P-101 · ABC-1234')).toBeInTheDocument();
+    expect(screen.getByText('Juan Pérez, Ana López')).toBeInTheDocument();
     expect(screen.getByText(/no se recapturan custodios ni patrullas/i)).toBeInTheDocument();
 
     // No hay controles de edición de la escolta (solo lectura).
@@ -127,7 +134,7 @@ describe('FichaTecnicaViaje — lectura y escolta', () => {
     const items = await screen.findAllByRole('listitem');
     const destinos = items.filter((li) => /Destino [12]/.test(li.textContent ?? ''));
     expect(destinos[0]?.textContent).toContain('Destino 1');
-    expect(destinos[0]?.textContent).toContain('arribó');
+    expect(destinos[0]?.textContent).toContain('Arribó');
     expect(destinos[1]?.textContent).toContain('Destino 2');
   });
 
@@ -226,6 +233,18 @@ describe('FichaTecnicaViaje — un 403 no cierra la sesión', () => {
     );
     expect(mensajeErrorGuardarFicha(new ApiError('noAutorizado', 'x', 401))).toBe(
       'Tu sesión ya no es válida. Vuelve a iniciar sesión.',
+    );
+  });
+
+  it('un 400 al guardar usa un texto propio, no el mensaje técnico del servidor (H-8)', () => {
+    const mensaje = mensajeErrorGuardarFicha(
+      new ApiError('invalido', 'operacion: campo inválido', 400, 'solicitud_invalida'),
+    );
+    expect(mensaje).toBe(
+      'El servidor rechazó los datos de la ficha. Revisa los campos e intenta de nuevo.',
+    );
+    expect(mensajeErrorGuardarFicha(new Error('detalle interno'))).toBe(
+      'No se pudo guardar la ficha. Revisa los datos e intenta de nuevo.',
     );
   });
 });

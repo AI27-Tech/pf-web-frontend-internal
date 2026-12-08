@@ -110,11 +110,11 @@ importers:
   .:
     dependencies:
       '@ai27-tech/contracts':
-        specifier: 0.1.0-tracer.39
-        version: 0.1.0-tracer.39
+        specifier: 0.1.0-tracer.48
+        version: 0.1.0-tracer.48
       '@ai27-tech/ui':
-        specifier: 0.2.0-beta.6
-        version: 0.2.0-beta.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.3.0-beta.2
+        version: 0.3.0-beta.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
@@ -224,11 +224,11 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@ai27-tech/contracts@0.1.0-tracer.39':
-    resolution: {integrity: sha512-0dvBWLOS9V+LX9v2BFEI2aDjW2D26x3SUnWW1D6hoQF8OO/qlyij4yEz111SwP1jkqZFxtrU1fsxx+fPeZoKKA==, tarball: https://npm.pkg.github.com/download/@ai27-tech/contracts/0.1.0-tracer.39/257a716916dde3d577f97ecb63400b2c0ea91a4d}
+  '@ai27-tech/contracts@0.1.0-tracer.48':
+    resolution: {integrity: sha512-Jo6aHSmO4m9j/aPsiTxaCr+akBloe3n3an7lIHDSFOPN4zi9JHvYxQbKjeM2iFNyfhvXcCFsgV3XrKWo6xhKeg==, tarball: https://npm.pkg.github.com/download/@ai27-tech/contracts/0.1.0-tracer.48/4324768fd25377c1710b57c4344981ff453bc516}
 
-  '@ai27-tech/ui@0.2.0-beta.6':
-    resolution: {integrity: sha512-r6B4o0v06DVK4HAYdGAeZ8y23W27YnDQKdiZ7aftZE44TpRDeuXcTDlIUxzwptgfh9rSb5V4T5Qcwv3Vy7M7xw==, tarball: https://npm.pkg.github.com/download/@ai27-tech/ui/0.2.0-beta.6/af434e1bfa9207b170374252bdcd0a009d879d74}
+  '@ai27-tech/ui@0.3.0-beta.2':
+    resolution: {integrity: sha512-SFBQqbOsVDCQAzJhkiZwNE008oy4AryNGrNt4XuP4TJZcwh9C9/OdrWvtTIFj/Hw6IdITjT7dScqfiGnSrxIsQ==, tarball: https://npm.pkg.github.com/download/@ai27-tech/ui/0.3.0-beta.2/c024e1f15553a85e7de004c2264a96a46318f85c}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -1826,15 +1826,15 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  seroval-plugins@1.6.7:
-    resolution: {integrity: sha512-4Nk35ttD3DTDJW4hgw5StsVAPeU6qnDFnULAouw6tQ7oLTV/ICXrWpsXo2EE52eSP2joUMazbVf52mFEcADqRw==}
-    engines: {node: '>=10'}
+  seroval-plugins@1.8.1:
+    resolution: {integrity: sha512-4sKSORDRE0pGQdOzaJidLHCHfAR1vQy4LgUe88Q3osb5pF/vbrrTnkSh6cJtjsoAFB6du+OeGzuiFiAz0hgGjg==}
+    engines: {node: '>=20'}
     peerDependencies:
-      seroval: ^1.0
+      seroval: ^1.8.0
 
-  seroval@1.6.7:
-    resolution: {integrity: sha512-AeDcLh0yO2SFm9W71essgnSzLV9DI8ZH0x0knXn2DMnUZj728mpLbxjlbB6IqKCmqh8JA3cEqRyGoNkt584JcQ==}
-    engines: {node: '>=10'}
+  seroval@1.8.5:
+    resolution: {integrity: sha512-irQd4C+TzC1r9C1I7+O8mPwCW3FJPDqqRBCz/XamXfDu4M2cheeonpVjZeOD9T0hi7WeQez6J3g0TB1eo5SJjA==}
+    engines: {node: '>=20'}
 
   set-cookie-parser@3.1.2:
     resolution: {integrity: sha512-5/r/lTwbJ3zQ+qwdUFZYeRNqda7P5HD8zQKqlSjdGt1/S0cjLAphHusj4Y58ahDtWn/g32xrIS58/ikOvwl0Lw==}
@@ -2191,9 +2191,9 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@ai27-tech/contracts@0.1.0-tracer.39': {}
+  '@ai27-tech/contracts@0.1.0-tracer.48': {}
 
-  '@ai27-tech/ui@0.2.0-beta.6(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@ai27-tech/ui@0.3.0-beta.2(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
@@ -2670,8 +2670,8 @@ snapshots:
     dependencies:
       '@tanstack/history': 1.162.2
       cookie-es: 3.1.1
-      seroval: 1.6.7
-      seroval-plugins: 1.6.7(seroval@1.6.7)
+      seroval: 1.8.5
+      seroval-plugins: 1.8.1(seroval@1.8.5)
 
   '@tanstack/router-generator@1.167.34(supports-color@10.2.2)':
     dependencies:
@@ -3648,11 +3648,11 @@ snapshots:
 
   semver@7.8.5: {}
 
-  seroval-plugins@1.6.7(seroval@1.6.7):
+  seroval-plugins@1.8.1(seroval@1.8.5):
     dependencies:
-      seroval: 1.6.7
+      seroval: 1.8.5
 
-  seroval@1.6.7: {}
+  seroval@1.8.5: {}
 
   set-cookie-parser@3.1.2: {}
 

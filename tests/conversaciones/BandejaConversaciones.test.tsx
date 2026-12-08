@@ -136,7 +136,17 @@ beforeAll(() => {
   });
 });
 
+/*
+ * El dataset fija sus marcas en `INSTANTE_BASE_CONVERSACIONES` (src/mocks/data.ts) y la ventana
+ * de escritura vence tres días después. Como la UI ya respeta `escritura_hasta` (C-1), el reloj
+ * de la prueba corre desde ese instante; el tiempo sigue avanzando para no congelar esperas.
+ */
+const INSTANTE_BASE_DATASET = Date.parse('2026-11-03T10:00:00.000Z');
+const ahoraReal = Date.now.bind(Date);
+const desfaseReloj = ahoraReal() - INSTANTE_BASE_DATASET;
+
 beforeEach(() => {
+  vi.spyOn(Date, 'now').mockImplementation(() => ahoraReal() - desfaseReloj);
   reiniciarConversacionesMock();
   iniciarSesionComo(SUJETO);
   restablecerCorte();
@@ -147,6 +157,7 @@ beforeEach(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  vi.restoreAllMocks();
 });
 
 afterAll(() => server.close());
@@ -168,11 +179,11 @@ function seccion(indice: 0 | 1): HTMLElement {
 const lista = () => seccion(0);
 const panel = () => seccion(1);
 
-/** Filas de la bandeja (las que llevan `aria-pressed`). */
+/** Filas de la bandeja: los botones de la lista de conversaciones. */
 const filas = () =>
   within(lista())
     .queryAllByRole('button')
-    .filter((boton) => boton.hasAttribute('aria-pressed'));
+    .filter((boton) => boton.closest('li') !== null);
 
 const composer = () => within(panel()).getByLabelText('Mensaje') as HTMLTextAreaElement;
 const botonDelPanel = (nombre: string | RegExp) =>
@@ -225,6 +236,34 @@ describe('Bandeja de trabajo (Requirement 1)', () => {
     expect(solicitudes('bandeja')[0]?.query).toEqual({});
   });
 
+  it('carga la siguiente página sola cuando el final de la lista entra en vista', async () => {
+    // jsdom no trae IntersectionObserver: se simula el aviso de que el final está a la vista.
+    const avisos: Array<(entradas: IntersectionObserverEntry[]) => void> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(alAvisar: (entradas: IntersectionObserverEntry[]) => void) {
+          avisos.push(alAvisar);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+    try {
+      renderBandeja();
+      await esperarListaCargada();
+      act(() => avisos.at(-1)?.([{ isIntersecting: true } as IntersectionObserverEntry]));
+      await waitFor(() => expect(filas()).toHaveLength(6));
+      expect(solicitudes('bandeja').at(-1)?.query).toEqual({ cursor: '5' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('pagina por cursor sin confundirlo con la revisión', async () => {
     const usuario = userEvent.setup();
     renderBandeja();
@@ -249,7 +288,9 @@ describe('Bandeja de trabajo (Requirement 1)', () => {
       ),
     );
     renderBandeja();
-    expect(within(lista()).getByText('Cargando conversaciones...')).toBeInTheDocument();
+    expect(
+      within(lista()).getByRole('status', { name: 'Cargando conversaciones' }),
+    ).toBeInTheDocument();
     expect(
       await within(lista()).findByText('La bandeja no tiene conversaciones.'),
     ).toBeInTheDocument();
@@ -824,7 +865,8 @@ describe('Ausencia de gestos excluidos de V1 (Requirements 7 y 9)', () => {
     ]) {
       expect(botones.filter((nombre) => prohibido.test(nombre))).toEqual([]);
     }
-    expect(composer()).toBeDisabled();
+    // Con rol de solo lectura el compositor no se dibuja (M10).
+    expect(within(panel()).queryByLabelText('Mensaje')).not.toBeInTheDocument();
     expect(within(panel()).getByText(TEXTO_BANNER.otro)).toBeInTheDocument();
 
     // Sin selector de destino ni nombres de Ejecutivos.
@@ -837,6 +879,41 @@ describe('Ausencia de gestos excluidos de V1 (Requirements 7 y 9)', () => {
     expect(document.body).not.toHaveTextContent(/pendiente|no le[ií]dos?|sin leer/i);
   });
 
+  // 11.6 (Requirement 11.5; DEC-148 #76, DT-28): el destino de una transferencia en el viaje es el
+  // `sub` del destinatario, que el panel no conoce, y un id de sujeto responde
+  // `409 destino_invalido_en_viaje`. Por eso el panel no ofrece transferir, ni siquiera al
+  // responsable, y tampoco consulta a quién transferir ni a quién pertenece el reclamo.
+  it('el Ejecutivo responsable de una conversación del viaje no ve transferir ni pide usuarios', async () => {
+    const peticiones: string[] = [];
+    const registrar = ({ request }: { request: Request }) => {
+      peticiones.push(`${request.method} ${new URL(request.url).pathname}`);
+    };
+    server.events.on('request:start', registrar);
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Marcar atendida');
+
+    // Tiene el reclamo: ve devolver y marcar atendida, pero no transferir.
+    expect(botonDelPanel('Devolver al pool')).toBeInTheDocument();
+    expect(within(panel()).queryByRole('button', { name: /transferi/i })).not.toBeInTheDocument();
+    await usuario.click(botonDelPanel('Devolver al pool'));
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(document.querySelector('select')).toBeNull();
+    expect(peticiones.some((p) => p.includes('/sujetos') || p.includes('/transferencias'))).toBe(
+      false,
+    );
+    server.events.removeListener('request:start', registrar);
+  });
+  it('no muestra quién es el responsable a partir de reclamo_activo.responsable_id', async () => {
+    renderBandeja(ID.deOtro);
+    await within(panel()).findByText('Lo estamos revisando.');
+    await esperarListaCargada();
+
+    // El reclamo ajeno solo se dice como "Otra persona": el id es un sub, no un nombre.
+    expect(within(panel()).getByText(TEXTO_BANNER.otro)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(new RegExp(OTRA_PERSONA));
+    expect(document.body).not.toHaveTextContent(/responsable_id|responsable:/i);
+  });
   it('la fila no lleva vista previa del último mensaje ni conteo de no leídos', async () => {
     renderBandeja();
     await esperarListaCargada();
@@ -920,6 +997,15 @@ describe('Textos de error claros en español', () => {
     const alerta = await within(panel()).findByRole('alert');
     expect(alerta).toHaveTextContent(TEXTO_ERROR.conversacionNoDisponible);
     expect(alerta.textContent).not.toMatch(CADENA_TECNICA);
+    expect(within(panel()).queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+
+  it('403 al abrir una conversación: texto de lectura y sin reintento (C-2)', async () => {
+    forzarFalloConversaciones('obtener', { tipo: 'http', status: 403, codigo: 'prohibido' });
+    renderBandeja(ID.mia);
+    const alerta = await within(panel()).findByRole('alert');
+    expect(alerta).toHaveTextContent('No tienes acceso a esta conversación.');
+    expect(alerta).not.toHaveTextContent(TEXTO_ERROR.autorizacionInsuficiente);
     expect(within(panel()).queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
   });
 
@@ -1007,6 +1093,44 @@ describe('Versión vigente y client_message_id', () => {
     const [primero, segundo] = solicitudes('enviar');
     expect(segundo?.cuerpo?.client_message_id).toBe(primero?.cuerpo?.client_message_id);
   });
+
+  it('tras un 4xx definitivo el siguiente envío usa otro client_message_id (C-3)', async () => {
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Devolver al pool');
+
+    forzarFalloConversaciones('enviar', {
+      tipo: 'http',
+      status: 409,
+      codigo: 'conflicto_version_reclamo',
+    });
+    await usuario.type(composer(), 'Mensaje con 409');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await within(panel()).findByRole('alert');
+    await esperarBotonDelPanel('Devolver al pool');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await waitFor(() => expect(solicitudes('enviar')).toHaveLength(2));
+
+    const [primero, segundo] = solicitudes('enviar');
+    expect(segundo?.cuerpo?.client_message_id).not.toBe(primero?.cuerpo?.client_message_id);
+  });
+
+  it('si el texto cambia tras un fallo de red, el envío usa otro client_message_id (C-3)', async () => {
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Devolver al pool');
+
+    forzarFalloConversaciones('enviar', { tipo: 'http', status: 502 });
+    await usuario.type(composer(), 'Texto A');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await within(panel()).findByRole('alert');
+    await usuario.type(composer(), ' corregido');
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await waitFor(() => expect(solicitudes('enviar')).toHaveLength(2));
+
+    const [primero, segundo] = solicitudes('enviar');
+    expect(segundo?.cuerpo?.client_message_id).not.toBe(primero?.cuerpo?.client_message_id);
+  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -1055,5 +1179,85 @@ describe('Recibo de lectura', () => {
       await new Promise((resolver) => setTimeout(resolver, 20));
     });
     expect(solicitudes('recibo')).toHaveLength(0);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* M10: roles (spec afinacion-roles-modulo-a-modulo, Requirement 11)           */
+/* -------------------------------------------------------------------------- */
+
+describe('Conversaciones por rol (M10)', () => {
+  it.each(['supervisor', 'coordinador'])(
+    '%s lee la conversación sin reclamar, responder, devolver ni marcar atendida',
+    async (rol) => {
+      iniciarSesionComo('usr-lectura-1', rol);
+      renderBandeja(ID.pool);
+      expect(await within(panel()).findByText(/Solo lectura: tu rol consulta/)).toBeInTheDocument();
+      expect(within(panel()).getByRole('log')).toBeInTheDocument();
+      for (const nombre of ['Reclamar', 'Devolver al pool', 'Marcar atendida']) {
+        expect(sinBotonDelPanel(nombre)).not.toBeInTheDocument();
+      }
+      expect(within(panel()).queryByLabelText('Mensaje')).not.toBeInTheDocument();
+    },
+  );
+
+  it('supervisor tampoco ve los gestos en una conversación reclamada por otra persona', async () => {
+    iniciarSesionComo('usr-lectura-1', 'supervisor');
+    renderBandeja(ID.deOtro);
+    await within(panel()).findByText('Lo estamos revisando.');
+    expect(sinBotonDelPanel('Devolver al pool')).not.toBeInTheDocument();
+    expect(sinBotonDelPanel('Marcar atendida')).not.toBeInTheDocument();
+    expect(solicitudes('recibo')).toHaveLength(0);
+  });
+
+  it('administrador opera como ejecutivo: ve Reclamar y el compositor', async () => {
+    iniciarSesionComo('usr-admin-1', 'administrador');
+    renderBandeja(ID.pool);
+    expect(await esperarBotonDelPanel('Reclamar')).toBeInTheDocument();
+    expect(composer()).toBeInTheDocument();
+    expect(within(panel()).queryByText(/Solo lectura: tu rol consulta/)).not.toBeInTheDocument();
+  });
+
+  it('un 404 de la bandeja a administrador es "bandeja no disponible", sin error', async () => {
+    iniciarSesionComo('usr-admin-1', 'administrador');
+    forzarFalloConversaciones('bandeja', { tipo: 'http', status: 404, codigo: 'no_encontrado' });
+    renderBandeja();
+    expect(await within(lista()).findByText('Bandeja no disponible.')).toBeInTheDocument();
+    expect(filas()).toHaveLength(0);
+    expect(screen.queryByText(/permiso|autoriz/i)).not.toBeInTheDocument();
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Administrador en chats de viaje (bff tracer.48, DEC-152 #11)                */
+/* -------------------------------------------------------------------------- */
+
+describe('Administrador en el chat del viaje', () => {
+  const RECIBO = `POST ${path('/conversaciones/CNV-2/recibos/leido')}`;
+
+  it('el Ejecutivo responsable registra el recibo de lectura y ve Marcar atendida', async () => {
+    renderBandeja(ID.mia);
+    await esperarBotonDelPanel('Marcar atendida');
+    await waitFor(() => expect(urlsSolicitadas).toContain(RECIBO));
+  });
+
+  it('el Administrador responde con su reclamo propio, pero no marca atendida ni registra recibos', async () => {
+    iniciarSesionComo(SUJETO, 'administrador');
+    const usuario = userEvent.setup();
+    renderBandeja(ID.mia);
+
+    // Opera como el Ejecutivo: puede escribir y devolver al pool.
+    await usuario.type(
+      await within(panel()).findByLabelText('Mensaje'),
+      'Respuesta del administrador',
+    );
+    await usuario.click(botonDelPanel('Enviar mensaje'));
+    await within(panel()).findAllByText('Respuesta del administrador');
+    expect(botonDelPanel(/Devolver/)).toBeInTheDocument();
+
+    // Pero no atiende: el contrato le da 403 en atendida y en recibos.
+    expect(sinBotonDelPanel('Marcar atendida')).not.toBeInTheDocument();
+    expect(urlsSolicitadas).not.toContain(RECIBO);
+    expect(solicitudes('atendida')).toHaveLength(0);
   });
 });

@@ -5,11 +5,8 @@
  * siguiente con una pila de cursores visitados. Guardar invalida ['unidades'], que
  * también refresca el selector de "Asignar escolta" del detalle del viaje.
  */
-
 import { useState } from 'react';
-
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
 import { useSession } from '@/context/SessionContext';
 import { crearUnidad, listarPaginaUnidades, modificarUnidad } from '@/lib/api/unidades';
 import type { UnidadEntrada, UnidadModificacion } from '@/lib/contracts/unidades';
@@ -45,19 +42,34 @@ export function useRoster() {
   });
 
   const cursorSiguiente = pagina.data?.cursor_siguiente ?? null;
+  const unidades = pagina.data?.items ?? [];
+  const numeroPagina = cursores.length + 1;
+
+  const siguiente = () => {
+    if (cursorSiguiente !== null) setCursores((actual) => [...actual, cursorSiguiente]);
+  };
 
   return {
-    unidades: pagina.data?.items ?? [],
+    unidades,
     cargando: pagina.isPending,
     error: pagina.error,
     reintentar: () => void pagina.refetch(),
-    numeroPagina: cursores.length + 1,
+    numeroPagina,
     haySiguiente: cursorSiguiente !== null,
     hayAnterior: cursores.length > 0,
-    siguiente: () => {
-      if (cursorSiguiente !== null) setCursores((actual) => [...actual, cursorSiguiente]);
-    },
+    siguiente,
     anterior: () => setCursores((actual) => actual.slice(0, -1)),
+    /** Solo avanza o retrocede una página: el cursor no permite saltar. */
+    irAPagina: (numero: number) => {
+      if (numero < numeroPagina) setCursores((actual) => actual.slice(0, numero - 1));
+      else if (numero === numeroPagina + 1) siguiente();
+    },
+    /**
+     * Páginas que se conocen: las visitadas y, si hay cursor siguiente, una más. El `bff` no
+     * publica total ni tamaño de página (operacion pagina de 50), así que el control cuenta
+     * páginas y no unidades: no se deriva un total de un tamaño supuesto.
+     */
+    paginasConocidas: numeroPagina + (cursorSiguiente !== null ? 1 : 0),
     guardar,
   };
 }

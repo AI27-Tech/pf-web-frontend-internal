@@ -1,0 +1,28 @@
+/* BRECHA-UI: la librería no tiene Button variant="link" (BRECHAS-UI #7). */
+/* Acción con aspecto de hipervínculo ("Cargar más", "Editar"). Solo tokens `--ui-*`. */
+.raiz {
+  padding: 0;
+  color: var(--ui-color-primary);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.raiz:hover {
+  color: var(--ui-color-primary-hover);
+}
+
+.raiz:focus-visible {
+  outline: 2px solid var(--ui-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--ui-radius-sm);
+}
+
+.raiz:disabled {
+  color: var(--ui-color-text-muted);
+  text-decoration: none;
+  cursor: progress;
+}

@@ -1,5 +1,6 @@
-import { Badge } from '@ai27-tech/ui';
+import { Badge, EmptyState, Grid } from '@ai27-tech/ui';
 import type { EmergenciaViaje, EstadoEmergencia } from '@/lib/contracts/emergencias';
+import { formatearFechaHora } from '@/lib/fechas';
 
 const ETIQUETA_ESTADO: Record<EstadoEmergencia, string> = {
   abierta: 'Abierta',
@@ -21,13 +22,10 @@ export function SelectorCaso({
   seleccionado?: string | undefined;
   onSelect: (id: string) => void;
 }) {
-  if (casos.length === 0) return <p>No hay emergencias activas en este viaje.</p>;
+  if (casos.length === 0)
+    return <EmptyState size="sm" title="No hay emergencias activas en este viaje." />;
   return (
-    <div
-      role="radiogroup"
-      aria-label="Emergencias del viaje"
-      style={{ display: 'grid', gap: 'var(--ui-space-2)' }}
-    >
+    <Grid gap={2} role="radiogroup" aria-label="Emergencias del viaje">
       {casos.map((caso) => (
         <button
           key={caso.id}
@@ -42,9 +40,9 @@ export function SelectorCaso({
           }}
         >
           <Badge variant="neutral">{ETIQUETA_ESTADO[caso.estado]}</Badge>{' '}
-          <small>Activada {new Date(caso.activada_en).toLocaleString()}</small>
+          <small>Activada {formatearFechaHora(caso.activada_en)}</small>
         </button>
       ))}
-    </div>
+    </Grid>
   );
 }

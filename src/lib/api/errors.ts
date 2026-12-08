@@ -21,6 +21,11 @@ export type ApiErrorKind =
   | 'degradado'
   /** Conflicto de versión (409). Se resuelve recargando, no reintentando. */
   | 'conflicto'
+  /**
+   * El servidor rechazó la petición por sus datos (400, 422 u otro 4xx sin clase
+   * propia). No es un fallo de conexión: reintentar igual no cambia el resultado.
+   */
+  | 'invalido'
   /** Fallo de red o respuesta no interpretable. */
   | 'red';
 
@@ -52,6 +57,7 @@ export function kindFromStatus(status: number): ApiErrorKind {
   if (status === 404) return 'noEncontrado';
   if (status === 409) return 'conflicto';
   if (status >= 500) return 'degradado';
+  if (status >= 400) return 'invalido';
   return 'red';
 }
 
@@ -66,4 +72,9 @@ export function esSesionInvalida(error: unknown): boolean {
 /** Falta permiso para esta operación (403): la pantalla lo dice y la sesión sigue. */
 export function esProhibido(error: unknown): boolean {
   return error instanceof ApiError && error.kind === 'prohibido';
+}
+
+/** El recurso no existe o queda fuera del alcance (404): la pantalla lo dice sin sugerir un permiso. */
+export function esNoEncontrado(error: unknown): boolean {
+  return error instanceof ApiError && error.kind === 'noEncontrado';
 }

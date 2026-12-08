@@ -3,62 +3,81 @@
  *
  * Entran el Jefe Operativo y el Administrador, los dos con edición completa. Lista
  * el roster por página, da de alta unidades y las edita (vehículo, custodios,
- * activar o desactivar). La asignación de "mis unidades" a cada Monitorista llega
- * con la ola de contrato de E8-T19 (tracer.40); aquí solo queda su lugar marcado.
+ * activar o desactivar, con el cliente al que sirve) y asigna "mis clientes" a cada
+ * Monitorista (DEC-149 #18, tracer.46).
  */
 
 import { useState } from 'react';
 
-import { Badge, Button, Card, CardBody, CardHeader, Modal, Table } from '@ai27-tech/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Inline,
+  Modal,
+  Pagination,
+  PageHeader,
+  SkeletonText,
+  Stack,
+  Table,
+  Toast,
+  ToastContainer,
+} from '@ai27-tech/ui';
 import type { Column } from '@ai27-tech/ui';
 
+import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { esProhibido } from '@/lib/api/errors';
 import type { Unidad } from '@/lib/contracts/unidades';
+import { puede } from '@/lib/permisos';
 
 import { puedeArmarRoster } from '../catalogos/afordancias';
 import { useCustodios, useVehiculos } from '../catalogos/useCatalogos';
 import { custodiosLegibles, vehiculoLegible } from '../viajes/unidadLegible';
+import { ClientesMonitoristas } from './ClientesMonitoristas';
 import { mensajeErrorRoster } from './mensajes';
 import { UnidadForm } from './UnidadForm';
+import { useClientesActivos } from './useClientesMonitoristas';
 import { useRoster } from './useRoster';
+import { etiquetaTipoUnidad } from '@/features/viajes/etiquetas';
 
-const TEXTO = 'var(--ui-color-text)';
 const TEXTO_TENUE = 'var(--ui-color-text-muted)';
 
 export function Roster() {
   const { usuario } = useSession();
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ui-space-4)' }}>
-      <h1 className="ui-text-headline-lg" style={{ margin: 0, color: TEXTO }}>
-        Roster de unidades
-      </h1>
-      {puedeArmarRoster(usuario?.rol) ? (
-        <RosterAutorizado />
-      ) : (
-        <Card variant="outlined">
-          <CardBody>
-            <p role="alert" className="ui-text-body-sm" style={{ margin: 0, color: TEXTO }}>
-              No tienes acceso al roster. Esta sección es del Jefe Operativo y del Administrador.
-            </p>
-          </CardBody>
-        </Card>
-      )}
-    </div>
-  );
+  if (!puedeArmarRoster(usuario?.rol)) {
+    return (
+      <Stack gap={4}>
+        <PageHeader title="Roster de unidades" />
+        <Alert variant="danger">
+          No tienes acceso al roster. Esta sección es del Jefe Operativo y del Administrador.
+        </Alert>
+      </Stack>
+    );
+  }
+  return <RosterAutorizado />;
 }
 
 type Edicion =
   { readonly modo: 'alta' } | { readonly modo: 'editar'; readonly unidad: Unidad } | null;
 
 function RosterAutorizado() {
+  const { usuario } = useSession();
+  // Afordancia por rol de la política; la autoridad es el 403 del `bff`.
+  const editaUnidades = puede(usuario?.rol, 'roster.unidad.editar');
   const r = useRoster();
   const [edicion, setEdicion] = useState<Edicion>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  // Los selectores del formulario solo se piden al abrirlo.
+  // Los clientes se piden al cargar: la tabla muestra el nombre del cliente de cada unidad.
+  const clientes = useClientesActivos(true);
+  // Vehículos y custodios solo se piden al abrir el formulario.
   const vehiculos = useVehiculos(edicion !== null);
   const custodios = useCustodios(edicion !== null);
+  const clientesPorId = new Map((clientes.data ?? []).map((c) => [c.id, c]));
 
   const abrir = (siguiente: Edicion) => {
     r.guardar.reset();
@@ -69,7 +88,24 @@ function RosterAutorizado() {
   const columnas: Column<Unidad>[] = [
     { key: 'vehiculo', header: 'Vehículo', cell: (u) => vehiculoLegible(u) },
     { key: 'custodios', header: 'Custodios', cell: (u) => custodiosLegibles(u) },
-    { key: 'tipo', header: 'Tipo', cell: (u) => (u.tipo === 'moto' ? 'Moto' : 'Patrulla') },
+    {
+      key: 'cliente',
+      header: 'Cliente',
+      cell: (u) => {
+        if (!u.cliente_id) return 'Sin cliente';
+        if (clientes.isPending) return '—';
+        const cliente = clientesPorId.get(u.cliente_id);
+        if (cliente) return cliente.nombre;
+        // Un cliente que ya no está activo se muestra por su id, marcado, sin inventar nombre.
+        return (
+          <Inline gap={1} align="center" wrap={false}>
+            <span>{u.cliente_id}</span>
+            <Badge variant="neutral">Desactivado</Badge>
+          </Inline>
+        );
+      },
+    },
+    { key: 'tipo', header: 'Tipo', cell: (u) => etiquetaTipoUnidad(u.tipo) },
     {
       key: 'activa',
       header: 'Estado',
@@ -77,160 +113,132 @@ function RosterAutorizado() {
         <Badge variant={u.activa ? 'secure' : 'neutral'}>{u.activa ? 'Activa' : 'Inactiva'}</Badge>
       ),
     },
-    {
+  ];
+  if (editaUnidades) {
+    columnas.push({
       key: 'acciones',
       header: 'Acciones',
       cell: (u) => (
-        <Button
-          variant="secondary"
-          size="sm"
+        <a
+          href={`#unidad-${u.id}`}
           aria-label={`Editar unidad ${vehiculoLegible(u)}`}
-          onClick={() => abrir({ modo: 'editar', unidad: u })}
+          style={{ color: 'var(--ui-color-primary)', textDecoration: 'underline' }}
+          onClick={(evento) => {
+            // Con modificador o clic central, el navegador abre la liga en otra pestaña.
+            if (evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey) return;
+            evento.preventDefault();
+            abrir({ modo: 'editar', unidad: u });
+          }}
         >
           Editar
-        </Button>
+        </a>
       ),
-    },
-  ];
+    });
+  }
 
   return (
-    <>
-      <Card variant="outlined">
-        <CardHeader>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="ui-text-body-md" style={{ margin: 0, color: TEXTO }}>
-              Unidades
-            </h2>
+    <Stack gap={4}>
+      <PageHeader
+        title="Roster de unidades"
+        description="Unidades de la flota, sus custodios y el cliente al que sirven."
+        actions={
+          editaUnidades ? (
             <Button variant="primary" onClick={() => abrir({ modo: 'alta' })}>
               Nueva unidad
             </Button>
-          </div>
-        </CardHeader>
+          ) : undefined
+        }
+      />
+
+      <Card variant="outlined">
+        <CardHeader title="Unidades" />
         <CardBody>
-          {aviso && (
-            <p
-              role="status"
-              className="ui-text-body-sm"
-              style={{ margin: '0 0 var(--ui-space-2)', color: 'var(--ui-color-success)' }}
-            >
-              {aviso}
-            </p>
-          )}
-          {esProhibido(r.error) ? (
-            <p role="alert" className="ui-text-body-sm" style={{ margin: 0, color: TEXTO }}>
-              No tienes permiso para consultar el roster.
-            </p>
-          ) : r.error ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ui-space-2)' }}>
-              <p
-                role="alert"
-                className="ui-text-body-sm"
-                style={{ margin: 0, color: 'var(--ui-color-error)' }}
-              >
-                No se pudo cargar el roster.
-              </p>
-              <Button variant="secondary" onClick={r.reintentar}>
-                Reintentar
-              </Button>
-            </div>
-          ) : r.cargando ? (
-            <p className="ui-text-body-sm" style={{ margin: 0, color: TEXTO_TENUE }}>
-              Cargando el roster...
-            </p>
-          ) : (
-            <>
-              <Table<Unidad>
-                columns={columnas}
-                data={r.unidades}
-                rowKey={(u) => u.id}
-                aria-label="Roster de unidades"
-                emptyState="El roster no tiene unidades."
-                density="compact"
-              />
-              {(r.hayAnterior || r.haySiguiente) && (
-                <nav
-                  aria-label="Páginas del roster"
-                  style={{
-                    display: 'flex',
-                    gap: 'var(--ui-space-2)',
-                    alignItems: 'center',
-                    marginTop: 'var(--ui-space-2)',
-                  }}
-                >
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={!r.hayAnterior}
-                    onClick={r.anterior}
-                  >
-                    Página anterior
-                  </Button>
-                  <span className="ui-text-body-sm">Página {r.numeroPagina}</span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={!r.haySiguiente}
-                    onClick={r.siguiente}
-                  >
-                    Página siguiente
-                  </Button>
-                </nav>
-              )}
-            </>
-          )}
+          <Stack gap={3}>
+            {esProhibido(r.error) ? (
+              <Alert variant="danger">No tienes permiso para consultar el roster.</Alert>
+            ) : r.error ? (
+              <BloqueError mensaje="No se pudo cargar el roster." onReintentar={r.reintentar} />
+            ) : (
+              <>
+                <Table<Unidad>
+                  columns={columnas}
+                  data={r.unidades}
+                  rowKey={(u) => u.id}
+                  loading={r.cargando}
+                  aria-label="Roster de unidades"
+                  emptyState="El roster no tiene unidades."
+                  density="compact"
+                />
+                {(r.hayAnterior || r.haySiguiente) && (
+                  // El control cuenta páginas de cursor, no unidades: `pageSize` 1 y `total` igual
+                  // a las páginas conocidas, sin suponer el tamaño de página del `bff`.
+                  <Pagination
+                    page={r.numeroPagina}
+                    pageSize={1}
+                    total={r.paginasConocidas}
+                    showInfo={false}
+                    onPageChange={r.irAPagina}
+                  />
+                )}
+              </>
+            )}
+          </Stack>
         </CardBody>
       </Card>
 
-      <Card variant="outlined">
-        <CardHeader>
-          <h2 className="ui-text-body-md" style={{ margin: 0, color: TEXTO }}>
-            Unidades de cada Monitorista
-          </h2>
-        </CardHeader>
-        <CardBody>
-          <p className="ui-text-body-sm" style={{ margin: 0, color: TEXTO_TENUE }}>
-            Pendiente: asignar "mis unidades" a cada Monitorista llega con la ola de contrato de
-            E8-T19.
-          </p>
-        </CardBody>
-      </Card>
+      <ClientesMonitoristas />
 
       <Modal
         open={edicion !== null}
         onClose={() => setEdicion(null)}
         title={edicion?.modo === 'editar' ? 'Editar unidad' : 'Nueva unidad'}
+        size="md"
       >
         {edicion &&
-          (vehiculos.isPending || custodios.isPending ? (
-            <p className="ui-text-body-sm" style={{ margin: 0 }}>
-              Cargando vehículos y custodios...
-            </p>
+          (vehiculos.isPending || custodios.isPending || clientes.isPending ? (
+            <SkeletonText lines={5} />
           ) : vehiculos.error || custodios.error ? (
-            <p role="alert" className="ui-text-body-sm" style={{ margin: 0 }}>
+            <Alert variant="danger">
               {esProhibido(vehiculos.error) || esProhibido(custodios.error)
                 ? 'No tienes permiso para consultar vehículos y custodios.'
                 : 'No se pudieron cargar los vehículos y custodios.'}
-            </p>
+            </Alert>
           ) : (
-            <UnidadForm
-              key={edicion.modo === 'editar' ? edicion.unidad.id : 'alta'}
-              {...(edicion.modo === 'editar' && { unidad: edicion.unidad })}
-              vehiculos={vehiculos.data ?? []}
-              custodios={custodios.data ?? []}
-              enviando={r.guardar.isPending}
-              error={r.guardar.error ? mensajeErrorRoster(r.guardar.error) : null}
-              onCancelar={() => setEdicion(null)}
-              onGuardar={(datos) =>
-                r.guardar.mutate(datos, {
-                  onSuccess: () => {
-                    setEdicion(null);
-                    setAviso('id' in datos ? 'Unidad actualizada.' : 'Unidad creada.');
-                  },
-                })
-              }
-            />
+            <Stack gap={3}>
+              {edicion.modo === 'alta' && (
+                <p className="ui-text-body-sm" style={{ margin: 0, color: TEXTO_TENUE }}>
+                  Un vehículo y uno o dos custodios activos. El tipo se deriva del vehículo.
+                </p>
+              )}
+              <UnidadForm
+                key={edicion.modo === 'editar' ? edicion.unidad.id : 'alta'}
+                {...(edicion.modo === 'editar' && { unidad: edicion.unidad })}
+                vehiculos={vehiculos.data ?? []}
+                custodios={custodios.data ?? []}
+                clientes={clientes.data ?? []}
+                enviando={r.guardar.isPending}
+                error={r.guardar.error ? mensajeErrorRoster(r.guardar.error) : null}
+                onCancelar={() => setEdicion(null)}
+                onGuardar={(datos) =>
+                  r.guardar.mutate(datos, {
+                    onSuccess: () => {
+                      setEdicion(null);
+                      setAviso('id' in datos ? 'Unidad actualizada.' : 'Unidad creada.');
+                    },
+                  })
+                }
+              />
+            </Stack>
           ))}
       </Modal>
-    </>
+
+      <ToastContainer position="bottom-right">
+        {aviso !== null && (
+          <Toast variant="success" duration={6000} onClose={() => setAviso(null)}>
+            {aviso}
+          </Toast>
+        )}
+      </ToastContainer>
+    </Stack>
   );
 }

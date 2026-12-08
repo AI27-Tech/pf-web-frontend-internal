@@ -5,10 +5,12 @@ import { EstadoViaje } from '@/lib/contracts/viajes';
 import {
   construirCrearViajeEntrada,
   ejecutarCreacion,
+  mensajeErrorCrearViaje,
   validarDatosCrearViaje,
   type DatosCrearViaje,
 } from '@/features/viajes/crear/adaptadorCrearViaje';
 import { API_PREFIX } from '@/lib/constants';
+import { ApiError } from '@/lib/api/errors';
 import { server } from './mswServer';
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
@@ -46,6 +48,13 @@ describe('adaptador de crearViaje', () => {
       { nombre: 'Destino 1' },
       { nombre: 'Destino 2' },
     ]);
+  });
+
+  it('envía tipo_servicio solo cuando se eligió uno', () => {
+    expect(construirCrearViajeEntrada(datosBase)).not.toHaveProperty('tipo_servicio');
+    expect(construirCrearViajeEntrada({ ...datosBase, tipoServicio: 'local' })).toMatchObject({
+      tipo_servicio: 'local',
+    });
   });
 
   it('crea sin unidades y representa APROBADO solo con la respuesta del BFF', async () => {
@@ -128,5 +137,40 @@ describe('adaptador de crearViaje', () => {
       tipo: 'asignacion_fallida',
       viaje: { id: 'VJ-3', estado: EstadoViaje.Aprobado },
     });
+  });
+});
+
+describe('mensajeErrorCrearViaje', () => {
+  const error = (status: number, kind: ConstructorParameters<typeof ApiError>[0]) =>
+    new ApiError(kind, `POST /viajes → ${status}`, status, 'x');
+
+  it('un 400 al crear habla de datos rechazados, no de conexión', () => {
+    const mensaje = mensajeErrorCrearViaje(error(400, 'invalido'));
+    expect(mensaje).toBe('El servicio rechazó los datos del viaje. Revisa los campos y reintenta.');
+    expect(mensaje).not.toMatch(/conectar/i);
+  });
+
+  it('el 409 depende de la etapa: solo al asignar habla de la escolta', () => {
+    expect(mensajeErrorCrearViaje(error(409, 'conflicto'), 'crearViaje')).not.toMatch(/escolta/i);
+    expect(mensajeErrorCrearViaje(error(409, 'conflicto'), 'asignarRecursos')).toBe(
+      'La escolta ya no está disponible. Revisa las unidades seleccionadas.',
+    );
+  });
+
+  it('un 400 al asignar señala la unidad inexistente', () => {
+    expect(mensajeErrorCrearViaje(error(400, 'invalido'), 'asignarRecursos')).toMatch(
+      /ya no existe en el roster/,
+    );
+  });
+
+  it('nunca devuelve el mensaje técnico del ApiError', () => {
+    for (const [status, kind] of [
+      [400, 'invalido'],
+      [409, 'conflicto'],
+      [500, 'degradado'],
+      [404, 'noEncontrado'],
+    ] as const) {
+      expect(mensajeErrorCrearViaje(error(status, kind))).not.toMatch(/→/);
+    }
   });
 });
