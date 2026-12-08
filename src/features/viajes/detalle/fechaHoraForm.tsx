@@ -7,18 +7,20 @@
  * vacío.
  *
  * Solo componentes de @ai27-tech/ui; no crea componentes nuevos. Usa
- * `Input type="datetime-local"`, igual que la captura de ETA (etaForm.tsx),
- * porque la librería no publica un selector de fecha dedicado.
+ * `DateTimeInput`, igual que la captura de ETA (etaForm.tsx).
  */
 
 import { useState } from 'react';
 
-import { Button, Form, FormField, Input } from '@ai27-tech/ui';
+import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
+
+import { aHoraDeParedPanel, desdeHoraDeParedPanel } from '@/lib/fechas';
+import { mensajeLegible } from './mensajeError';
 
 export interface FechaHoraFormProps {
   /** Fecha/hora actual (ISO 8601), si existe, para precargar el campo. */
   readonly fechaHoraActual?: string | undefined;
-  /** Callback al confirmar: recibe la fecha/hora en ISO 8601. Retorna una Promise. */
+  /** Callback al confirmar: recibe la hora de pared del panel `YYYY-MM-DDTHH:mm`. Retorna una Promise. */
   readonly onConfirm: (fecha_hora_servicio: string) => Promise<void>;
   /** Callback al cancelar; cierra el modal sin completar. */
   readonly onCancel: () => void;
@@ -29,11 +31,13 @@ export interface FechaHoraFormProps {
  *
  * Comportamiento:
  * - La fecha/hora es obligatoria: confirmar se deshabilita si el campo está vacío.
+ * - Debe ser posterior al momento de guardar; el servidor responde 400 si no (DEC-152 #14).
  * - Deshabilita los botones durante el envío.
  * - Propaga el error de la mutación al campo.
  */
 export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHoraFormProps) {
-  const [valor, setValor] = useState(fechaHoraActual ?? '');
+  // El control trabaja con hora de pared del panel (DEC-156 #6); el contrato entrega el instante en UTC.
+  const [valor, setValor] = useState(() => aHoraDeParedPanel(fechaHoraActual));
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -44,40 +48,41 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
       setError('Por favor, ingresa una fecha y hora válida.');
       return;
     }
+    // El contrato rechaza con 400 una fecha pasada o igual al momento de guardar (DEC-152 #14).
+    // Se compara el instante real: la hora de pared se interpreta en la zona del panel.
+    if (new Date(desdeHoraDeParedPanel(valor)).getTime() <= Date.now()) {
+      setError('La fecha y hora del servicio deben ser posteriores a este momento.');
+      return;
+    }
 
     try {
       setError(null);
       setCargando(true);
       await onConfirm(valor);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo guardar la fecha y hora. Por favor, reintenta.',
-      );
+      setError(mensajeLegible(err, 'No se pudo guardar la fecha y hora. Por favor, reintenta.'));
     } finally {
       setCargando(false);
     }
   };
 
   return (
-    <Form
+    <Stack
+      as={Form}
+      gap={3}
       onSubmit={(e) => {
         e.preventDefault();
         void handleConfirm();
       }}
-      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ui-space-3)' }}
     >
       <div>
         <FormField label="Fecha y hora del servicio" required>
-          <Input
-            type="datetime-local"
+          <DateTimeInput
             value={valor}
-            onChange={(e) => {
-              setValor(e.target.value);
+            onChange={(nuevo) => {
+              setValor(nuevo);
               setError(null);
             }}
-            placeholder="DD/MM/YYYY HH:MM"
             disabled={cargando}
           />
         </FormField>
@@ -91,7 +96,7 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 'var(--ui-space-2)', justifyContent: 'flex-end' }}>
+      <Inline gap={2} align="stretch" justify="end" wrap={false}>
         <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">
           Cancelar
         </Button>
@@ -103,7 +108,7 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
         >
           {cargando ? 'Guardando...' : 'Confirmar'}
         </Button>
-      </div>
-    </Form>
+      </Inline>
+    </Stack>
   );
 }

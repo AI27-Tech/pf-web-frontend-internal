@@ -1,0 +1,412 @@
+/* BRECHA-UI: layout maestro-detalle, lista seleccionable, cabecera de panel, chat, compositor y skeletons propios (BRECHAS-UI #1 a #6). Migrar a la librería: .kiro/specs/estilos-propios-conversaciones-catalogos/BRECHAS-UI.md */
+/*
+ * Conversaciones: pantalla dedicada. El listado ocupa la parte media y la conversación abierta
+ * va en una columna fija a la derecha, como tarjeta. El chat (lista, burbujas y compositor) es
+ * propio y no usa los componentes de mensajería de @ai27-tech/ui. Solo consume tokens `--ui-*`,
+ * así que sigue el tema claro/oscuro.
+ */
+
+/* Ocupa el alto visible del área de contenido: topbar y padding del AppShell fuera. */
+.paneles {
+  --conversaciones-descuento: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  gap: var(--ui-space-4);
+  height: calc(
+    100dvh - var(--spacing-topbar-height, 3.25rem) - 2 * var(--ui-space-6) -
+      var(--conversaciones-descuento)
+  );
+  min-height: 24rem;
+}
+
+/* La página de solicitudes pone encima su propio encabezado y pestañas. */
+.bajoEncabezado {
+  --conversaciones-descuento: 8rem;
+}
+
+.lista,
+.detalle {
+  /* La página hereda un texto oscuro: sin esto, los títulos se pierden sobre el fondo. */
+  color: var(--ui-color-text);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--ui-color-surface);
+  border: 1px solid var(--ui-color-border);
+}
+
+/*
+ * Pantalla completa (/conversaciones): los paneles cancelan el padding del área de contenido y
+ * llegan a sus bordes. El único espacio está entre la lista y la conversación.
+ */
+.paneles.sangrado {
+  gap: var(--ui-space-4);
+  height: calc(100dvh - var(--spacing-topbar-height, 3.25rem));
+  margin: calc(-1 * var(--ui-space-6));
+}
+
+/* Paneles rectos y sin borde: solo los separa el espacio central. */
+.sangrado .lista,
+.sangrado .detalle {
+  border: 0;
+}
+
+/* ---------- Lista (parte media) ---------- */
+
+.listaCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border-bottom: 1px solid var(--ui-color-border);
+}
+
+.listaTitulo {
+  margin: 0;
+  font-size: var(--ui-text-headline-lg-size);
+  font-weight: var(--ui-text-headline-lg-weight);
+}
+
+.listaScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.listaAviso {
+  padding: var(--ui-space-3);
+}
+
+.filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Con la lista ancha, la fila va en una sola línea: cliente, estado y hora al extremo. */
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  width: 100%;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  text-align: left;
+  color: var(--ui-color-text);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ui-color-border);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.fila:hover {
+  background: var(--ui-color-surface-muted);
+}
+
+.fila:focus-visible {
+  outline: 2px solid var(--ui-color-primary);
+  outline-offset: -2px;
+}
+
+/* Una fila sin respuesta se marca con el color de aviso aunque no esté elegida. */
+.fila[data-sin-respuesta='true'] {
+  border-left-color: var(--ui-color-warning);
+}
+
+.fila[aria-current='true'] {
+  background: var(--ui-color-surface-raised);
+  border-left-color: var(--ui-color-primary);
+}
+
+.filaNombre {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.filaFecha {
+  margin-left: auto;
+  color: var(--ui-color-text-muted);
+}
+
+.listaPie {
+  padding: var(--ui-space-3) var(--ui-space-4);
+  text-align: center;
+}
+
+/* ---------- Skeletons: misma medida que la fila, el mensaje y el compositor ---------- */
+
+.skeletonFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border-bottom: 1px solid var(--ui-color-border);
+  border-left: 3px solid transparent;
+  min-height: 2.75rem;
+}
+
+.skeletonMensaje {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  max-width: 85%;
+}
+
+.skeletonBurbuja {
+  border-radius: var(--ui-radius-xl);
+}
+
+.skeletonCompositor {
+  min-height: 3.5rem;
+  padding: var(--ui-space-3) var(--ui-space-4);
+}
+
+/* ---------- Detalle (columna derecha) ---------- */
+
+.detalleVacio {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ui-space-4);
+}
+
+/* Solo en pantallas angostas: regresa a la lista. */
+.volverBarra {
+  display: none;
+  padding: var(--ui-space-2) var(--ui-space-3);
+}
+
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-4) var(--ui-space-4) var(--ui-space-2);
+}
+
+.cabeceraFila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+
+.cabeceraInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+
+.cabeceraNombre {
+  font-size: var(--ui-text-headline-lg-size);
+  font-weight: var(--ui-text-headline-lg-weight);
+  overflow-wrap: anywhere;
+}
+
+.cabeceraSubtitulo {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.cabeceraEstado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-font-size-sm);
+}
+
+.estadoPunto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  color: var(--ui-color-text-muted);
+}
+
+.estadoPunto::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-text-muted);
+}
+
+.estadoPunto[data-estado='abierta']::before {
+  background: var(--ui-color-success);
+}
+
+.cabeceraAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+/* Franja delgada: estado de actualización y errores, justo encima de los mensajes. */
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-1) var(--ui-space-4);
+}
+
+.mensajes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  min-height: 0;
+  padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-4);
+  overflow-y: auto;
+}
+
+.anteriores {
+  align-self: center;
+}
+
+.dia {
+  align-self: center;
+  margin-top: var(--ui-space-2);
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-sm);
+  font-weight: 600;
+}
+
+.mensaje {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  max-width: 85%;
+}
+
+.mensajeEquipo {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.mensajeCliente {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.mensajeMeta {
+  color: var(--ui-color-text-muted);
+  font-size: var(--ui-font-size-sm);
+}
+
+.burbuja {
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border-radius: var(--ui-radius-xl);
+  overflow-wrap: anywhere;
+}
+
+/* Cliente: gris, a la izquierda. */
+.burbujaCliente {
+  color: var(--ui-color-text);
+  background: var(--ui-color-surface-raised);
+}
+
+/* Equipo AI27 (yo y mis compañeros): azul primario, a la derecha. */
+.burbujaEquipo {
+  color: var(--ui-color-on-primary);
+  background: var(--ui-color-primary);
+}
+
+.burbujaTexto {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* Reemplaza al compositor cuando el rol solo consulta. */
+.notaSoloLectura {
+  margin: 0;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  color: var(--ui-color-text-muted);
+}
+
+/* Caja redondeada con el texto y, abajo a la derecha, el botón de enviar. */
+.compositor {
+  position: relative;
+  margin: var(--ui-space-2) var(--ui-space-4) var(--ui-space-4);
+  background: var(--ui-color-surface-muted);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-xl);
+}
+
+.compositor:focus-within {
+  border-color: var(--ui-color-primary);
+}
+
+.compositorTexto {
+  display: block;
+  width: 100%;
+  padding: var(--ui-space-3) var(--ui-space-4) 0;
+  color: var(--ui-color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ui-radius-xl);
+  font: inherit;
+  resize: none;
+}
+
+.compositorTexto:focus {
+  outline: none;
+}
+
+.compositorTexto:disabled {
+  color: var(--ui-color-text-muted);
+  cursor: not-allowed;
+}
+
+.compositorEnviar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--ui-space-2) var(--ui-space-2);
+}
+
+/* ---------- Pantallas angostas: un panel a la vez ---------- */
+
+@media (max-width: 48rem) {
+  .paneles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paneles[data-abierta='true'] .lista,
+  .paneles[data-abierta='false'] .detalle {
+    display: none;
+  }
+
+  .volverBarra {
+    display: block;
+  }
+
+  .mensaje {
+    max-width: 92%;
+  }
+}

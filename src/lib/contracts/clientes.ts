@@ -4,7 +4,10 @@ import type { components } from '@ai27-tech/contracts/openapi/bff';
 
 type Schemas = components['schemas'];
 
-/** Cliente que el BFF devuelve dentro del alcance del jefe_operativo. */
+/**
+ * Cliente activo del catálogo. Cualquier rol interno lista todos los activos, sin filtro
+ * por alcance (DEC-152 #15, tracer.48).
+ */
 export type Cliente = Schemas['Cliente'];
 
 /** Página cursorada de clientes seleccionables. */

@@ -68,7 +68,7 @@ Si es así, dilo aquí y deja el TODO en su sitio en lugar de resolverlo en sile
 - [ ] `pnpm run format:check`
 - [ ] `pnpm run test`
 - [ ] `pnpm run test:e2e`
-- [ ] Verificado a mano en `pnpm run dev:mock` (cliente@demo.ai27 / demo1234)
+- [ ] Verificado a mano en `pnpm run dev:mock` (operador@demo.ai27 / demo1234 / código 123456)
 
 Notas de la verificación:
 

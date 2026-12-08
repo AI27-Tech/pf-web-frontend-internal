@@ -11,12 +11,15 @@
 
 import { useState } from 'react';
 
-import { Button, Form, FormField, Input } from '@ai27-tech/ui';
+import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
+
+import { aHoraDeParedPanel } from '@/lib/fechas';
+import { mensajeLegible } from './mensajeError';
 
 export interface EtaFormProps {
   /** ETA actual (ISO 8601), si existe, para precargar el campo. */
   readonly etaActual?: string | undefined;
-  /** Callback al confirmar: recibe el ETA en ISO 8601. Retorna una Promise. */
+  /** Callback al confirmar: recibe la hora de pared del panel `YYYY-MM-DDTHH:mm`. Retorna una Promise. */
   readonly onConfirm: (eta_estimado: string) => Promise<void>;
   /** Callback al cancelar; cierra el modal. */
   readonly onCancel: () => void;
@@ -36,7 +39,8 @@ export interface EtaFormProps {
  * - Propaga error si la mutación falla (capturado por el padre)
  */
 export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
-  const [eta, setEta] = useState(etaActual ?? '');
+  // El control trabaja con hora de pared del panel (DEC-156 #6); el contrato entrega el instante en UTC.
+  const [eta, setEta] = useState(() => aHoraDeParedPanel(etaActual));
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -53,32 +57,29 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
       await onConfirm(eta);
     } catch (err) {
       // El error se captura y se muestra en el campo
-      setError(
-        err instanceof Error ? err.message : 'No se pudo guardar el ETA. Por favor, reintenta.',
-      );
+      setError(mensajeLegible(err, 'No se pudo guardar el ETA. Por favor, reintenta.'));
     } finally {
       setCargando(false);
     }
   };
 
   return (
-    <Form
+    <Stack
+      as={Form}
+      gap={3}
       onSubmit={(e) => {
         e.preventDefault();
         void handleConfirm();
       }}
-      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ui-space-3)' }}
     >
       <div>
         <FormField label="ETA estimado" required>
-          <Input
-            type="datetime-local"
+          <DateTimeInput
             value={eta}
-            onChange={(e) => {
-              setEta(e.target.value);
+            onChange={(valor) => {
+              setEta(valor);
               setError(null);
             }}
-            placeholder="DD/MM/YYYY HH:MM"
             disabled={cargando}
           />
         </FormField>
@@ -101,14 +102,14 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
       </p>
 
       {/* Botones: Confirmar / Cancelar */}
-      <div style={{ display: 'flex', gap: 'var(--ui-space-2)', justifyContent: 'flex-end' }}>
+      <Inline gap={2} align="stretch" justify="end" wrap={false}>
         <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">
           Cancelar
         </Button>
         <Button variant="primary" onClick={handleConfirm} disabled={cargando} type="submit">
           {cargando ? 'Guardando...' : 'Confirmar'}
         </Button>
-      </div>
-    </Form>
+      </Inline>
+    </Stack>
   );
 }

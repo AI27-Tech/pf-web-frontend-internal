@@ -3,7 +3,11 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import { API_PREFIX } from '@/lib/constants';
-import { asignarEscolta, ErrorAsignacion } from '@/lib/api/viajeDetalle';
+import {
+  asignarEscolta,
+  ErrorAsignacion,
+  MENSAJE_CONFLICTO_ASIGNACION,
+} from '@/lib/api/viajeDetalle';
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
 const server = setupServer();
@@ -49,6 +53,33 @@ describe('asignarEscolta', () => {
     await expect(
       asignarEscolta('VJ-1', { unidades_ids: ['UN-1'] }, 'token'),
     ).rejects.toBeInstanceOf(ErrorAsignacion);
+  });
+
+  it('el 409 `conflicto` que emite operacion también es ErrorAsignacion, con su código real', async () => {
+    server.use(
+      http.post(path('/viajes/:id/asignacion'), () =>
+        HttpResponse.json({ codigo: 'conflicto', mensaje: 'unidad reservada' }, { status: 409 }),
+      ),
+    );
+
+    const error = await asignarEscolta('VJ-1', { unidades_ids: ['UN-1'] }, 'token').catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ErrorAsignacion);
+    expect(error).toMatchObject({ codigo: 'conflicto', message: MENSAJE_CONFLICTO_ASIGNACION });
+    expect((error as Error).message).not.toMatch(/otro operador/i);
+  });
+
+  it('propaga un 400 como ApiError `invalido`, sin convertirlo en conflicto', async () => {
+    server.use(
+      http.post(path('/viajes/:id/asignacion'), () =>
+        HttpResponse.json({ codigo: 'validacion', mensaje: 'sin fecha' }, { status: 400 }),
+      ),
+    );
+
+    await expect(asignarEscolta('VJ-1', { unidades_ids: ['UN-1'] }, 'token')).rejects.toMatchObject(
+      { kind: 'invalido', status: 400, codigo: 'validacion' },
+    );
   });
 
   it('propaga un 404 como ApiError', async () => {

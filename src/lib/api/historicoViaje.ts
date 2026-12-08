@@ -42,6 +42,28 @@ export class ErrorEstadiaYaCerrada extends ApiError {
   }
 }
 
+/**
+ * Error cuando el cierre de una estadía responde 404: la estadía ya estaba cerrada o no
+ * existe en el viaje. Conserva la clase `noEncontrado` y el `codigo` recibido.
+ */
+export class ErrorEstadiaNoDisponible extends ApiError {
+  constructor(codigo?: string) {
+    super('noEncontrado', 'La estadía ya estaba cerrada o no existe.', 404, codigo);
+    this.name = 'ErrorEstadiaNoDisponible';
+  }
+}
+
+/**
+ * Error cuando la resolución de una incidencia responde 404: la incidencia ya estaba
+ * resuelta o no existe en el viaje. Conserva la clase `noEncontrado` y el `codigo` recibido.
+ */
+export class ErrorIncidenciaNoDisponible extends ApiError {
+  constructor(codigo?: string) {
+    super('noEncontrado', 'La incidencia ya fue resuelta o no existe.', 404, codigo);
+    this.name = 'ErrorIncidenciaNoDisponible';
+  }
+}
+
 /** Error cuando el rol autenticado no puede ejecutar la corrección solicitada. */
 export class ErrorAutorizacionInsuficiente extends ApiError {
   constructor() {
@@ -50,16 +72,11 @@ export class ErrorAutorizacionInsuficiente extends ApiError {
   }
 }
 
-function clasificarErrorHistorico(error: unknown): never {
-  if (!(error instanceof ApiError)) throw error;
-
-  if (error.status === 403) throw new ErrorAutorizacionInsuficiente();
-  if (error.status !== 409) throw error;
-
-  if (error.codigo === 'condicion_ya_abierta') throw new ErrorCondicionYaAbierta();
-  if (error.codigo === 'estadia_ya_cerrada') throw new ErrorEstadiaYaCerrada();
-
-  throw error;
+/** Traduce el 403 común a todas las escrituras del histórico; el resto sigue igual. */
+function clasificarProhibido(error: unknown): void {
+  if (error instanceof ApiError && error.status === 403) {
+    throw new ErrorAutorizacionInsuficiente();
+  }
 }
 
 /** Lista una página de entradas append-only de la bitácora. */
@@ -85,9 +102,7 @@ export async function registrarEntradaBitacora(
       accessToken,
     });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 403) {
-      throw new ErrorAutorizacionInsuficiente();
-    }
+    clasificarProhibido(error);
     throw error;
   }
 }
@@ -115,7 +130,13 @@ export async function abrirIncidencia(
       accessToken,
     });
   } catch (error) {
-    clasificarErrorHistorico(error);
+    clasificarProhibido(error);
+    // BRECHA-CONTRATO: el contrato (bff.yaml, abrirIncidencia 409) documenta `codigo`
+    // `condicion_ya_abierta`, pero operacion (rama pf-op-m, internal/viajes/incidencia.go,
+    // AbrirIncidencia) responde el `conflicto` genérico de la plataforma. El único 409
+    // documentado de esta operación es la condición ya abierta, así que todo 409 se lee así.
+    if (error instanceof ApiError && error.status === 409) throw new ErrorCondicionYaAbierta();
+    throw error;
   }
 }
 
@@ -133,8 +154,13 @@ export async function resolverIncidencia(
       accessToken,
     });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 403) {
-      throw new ErrorAutorizacionInsuficiente();
+    clasificarProhibido(error);
+    // BRECHA-CONTRATO: operacion (rama pf-op-m, internal/viajes/incidencia.go,
+    // ResolverIncidencia) responde 404 cuando la incidencia ya estaba resuelta (el UPDATE
+    // solo toca condiciones abiertas). El contrato solo da a entender el 404 de recurso
+    // inexistente; aquí ambos casos se presentan como "ya resuelta o no existe".
+    if (error instanceof ApiError && error.status === 404) {
+      throw new ErrorIncidenciaNoDisponible(error.codigo);
     }
     throw error;
   }
@@ -163,9 +189,7 @@ export async function abrirEstadia(
       accessToken,
     });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 403) {
-      throw new ErrorAutorizacionInsuficiente();
-    }
+    clasificarProhibido(error);
     throw error;
   }
 }
@@ -183,6 +207,21 @@ export async function cerrarEstadia(
       accessToken,
     });
   } catch (error) {
-    clasificarErrorHistorico(error);
+    clasificarProhibido(error);
+    if (
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.codigo === 'estadia_ya_cerrada'
+    ) {
+      throw new ErrorEstadiaYaCerrada();
+    }
+    // BRECHA-CONTRATO: el contrato (bff.yaml, cerrarEstadia) responde 409
+    // `estadia_ya_cerrada` a una estadía ya cerrada, pero operacion (rama pf-op-m,
+    // internal/viajes/estadia.go, CerrarEstadia) responde 404 (el UPDATE solo toca
+    // estadías abiertas). Se presentan igual "ya cerrada o no existe".
+    if (error instanceof ApiError && error.status === 404) {
+      throw new ErrorEstadiaNoDisponible(error.codigo);
+    }
+    throw error;
   }
 }

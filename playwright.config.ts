@@ -12,6 +12,16 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 2 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
+  // El bundle mock espera 2.5 s en cada petición de la API (LATENCY_MS en src/mocks/browser.ts).
+  // Con los 5 s por defecto, un flujo de login más lista más refresh no alcanza a terminar. Con 15 s
+  // fallaban a veces las pantallas que cargan en cadena (sesión, alcance y detalle) cuando
+  // corrían varias pruebas en paralelo (`fullyParallel`; el proyecto es solo chromium).
+  expect: { timeout: 30_000 },
+  // Los flujos de varias pantallas encadenan decenas de peticiones de 2.5 s cada una; con los 30 s
+  // por defecto un flujo como asignar escolta y marcar apto queda a un par de segundos del corte.
+  // Costo: en CI, con 2 reintentos, una prueba colgada tarda hasta unos 270 s en fallar (90 s x 3), y
+  // esto rige también para los e2e anteriores a este ajuste.
+  timeout: 90_000,
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',

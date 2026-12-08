@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Wrapper de dominio para detalle del viaje.
  *
  * Endpoints del BFF (contrato generado, tracer.15):
@@ -79,28 +79,37 @@ function clasificarConflicto(err: unknown, respaldo: ConflictoCodigoTransicion):
   throw err;
 }
 
-/** Código contractual del 409 por exclusión de una unidad del roster. */
-export type ConflictoCodigoAsignacion = 'recurso_no_disponible';
+/** Texto neutro de un 409 al asignar: no se sabe si cambió la escolta o el viaje. */
+export const MENSAJE_CONFLICTO_ASIGNACION =
+  'La escolta o el viaje cambiaron. Se actualizó el detalle; revisa la selección.';
 
-/** Error de carrera al reservar una unidad ya tomada por otro operador. */
+/**
+ * Rechazo 409 al reservar la escolta. Conserva el `codigo` real del cuerpo.
+ *
+ * BRECHA-CONTRATO: el contrato (bff.yaml `asignarRecursos`, tracer.53) declara un
+ * único 409 `recurso_no_disponible`, pero `operacion` responde `conflicto`
+ * genérico en tres casos distintos: el viaje ya no está en APROBADO, una unidad
+ * está reservada en la ventana o una unidad está desactivada
+ * (`internal/asignacion/servicio.go`). Por eso el texto no culpa a otro operador.
+ *
+ * Es un defecto del backend ya decidido: `operacion` emitirá `recurso_no_disponible` para
+ * la unidad reservada o desactivada. El viaje fuera de APROBADO sigue sin código definido.
+ * Cuando llegue, ramificar por `codigo` aquí y retirar esta marca.
+ */
 export class ErrorAsignacion extends ApiError {
-  override readonly codigo: ConflictoCodigoAsignacion;
-
-  constructor(message = 'Una unidad ya no está disponible para este viaje.') {
-    super('conflicto', message, 409, 'recurso_no_disponible');
+  constructor(codigo?: string) {
+    super('conflicto', MENSAJE_CONFLICTO_ASIGNACION, 409, codigo);
     this.name = 'ErrorAsignacion';
-    this.codigo = 'recurso_no_disponible';
   }
 }
 
 /**
- * Clasifica el conflicto contractual de asignación sin inventar códigos: la
- * operación `asignarRecursos` del `bff` (tracer.18) declara un único código de
- * 409, `recurso_no_disponible`, que incluye la carrera contra otro operador.
+ * Convierte cualquier 409 de la asignación en `ErrorAsignacion`, sin suponer su
+ * causa. Los demás errores (400, 403, 404…) se repropagan sin tocarlos.
  */
 function clasificarConflictoAsignacion(err: unknown): never {
   if (err instanceof ApiError && err.kind === 'conflicto' && err.status === 409) {
-    throw new ErrorAsignacion();
+    throw new ErrorAsignacion(err.codigo);
   }
   throw err;
 }
@@ -149,6 +158,10 @@ export async function transicionar(
   } catch (err) {
     // Clasifica el 409 por el `codigo` REAL del cuerpo. El respaldo solo aplica
     // si el `bff` no serializó código interpretable.
+    // BRECHA-CONTRATO (bff.yaml tracer.53): `operacion` responde `conflicto` genérico ante
+    // una transición inválida (`internal/viajes/transicion.go`), no el
+    // `transicion_no_permitida` que declara el contrato; cae en el respaldo. Es un defecto
+    // del backend ya decidido: al corregirse, ramificar por `codigo` y retirar esta marca.
     clasificarConflicto(err, 'transicion_no_permitida');
   }
 }
@@ -244,7 +257,8 @@ export async function asignarEscolta(
       accessToken,
     });
   } catch (err) {
-    // El 409 contractual representa la carrera de exclusión del roster.
+    // Un 400 (viaje sin `fecha_hora_servicio` o unidad inexistente) sigue como
+    // `ApiError` 'invalido'; la pantalla elige el texto.
     clasificarConflictoAsignacion(err);
   }
 }

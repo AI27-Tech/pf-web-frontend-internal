@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Modal, Textarea } from '@ai27-tech/ui';
+import { Alert, Button, Form, FormActions, FormField, Modal, Textarea } from '@ai27-tech/ui';
 import { esNotaValida, LONGITUD_MAXIMA_NOTA, normalizarNota } from './nota';
 
 interface DialogoResolucionProps {
@@ -26,35 +26,37 @@ export function DialogoResolucion({
 
   return (
     <Modal open onClose={onCancelar} title="Resolver emergencia">
-      <form
+      <Form
         onSubmit={(evento) => {
           evento.preventDefault();
           if (valida && !enviando) void onConfirmar(normalizarNota(texto));
         }}
-        style={{ display: 'grid', gap: 'var(--ui-space-3)' }}
       >
-        <label htmlFor="nota-resolucion">Nota de resolución (obligatoria)</label>
-        <Textarea
-          id="nota-resolucion"
-          rows={5}
-          value={texto}
-          maxLength={LONGITUD_MAXIMA_NOTA}
-          onChange={(evento) => setTexto(evento.target.value)}
-          invalid={texto.length > 0 && !valida}
-        />
-        <small>
-          {texto.length} / {LONGITUD_MAXIMA_NOTA}
-        </small>
-        {error && <p role="alert">{error}</p>}
-        <div style={{ display: 'flex', gap: 'var(--ui-space-2)', justifyContent: 'flex-end' }}>
+        <FormField
+          label="Nota de resolución"
+          htmlFor="nota-resolucion"
+          required
+          helpText={`${texto.length} / ${LONGITUD_MAXIMA_NOTA}`}
+        >
+          <Textarea
+            id="nota-resolucion"
+            rows={5}
+            value={texto}
+            maxLength={LONGITUD_MAXIMA_NOTA}
+            onChange={(evento) => setTexto(evento.target.value)}
+            invalid={texto.length > 0 && !valida}
+          />
+        </FormField>
+        {error && <Alert variant="danger">{error}</Alert>}
+        <FormActions align="end">
           <Button variant="outline" onClick={onCancelar} disabled={enviando}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={!valida || enviando}>
+          <Button type="submit" variant="success" disabled={!valida || enviando}>
             {enviando ? 'Resolviendo...' : 'Resolver'}
           </Button>
-        </div>
-      </form>
+        </FormActions>
+      </Form>
     </Modal>
   );
 }

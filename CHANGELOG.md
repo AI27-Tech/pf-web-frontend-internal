@@ -1,4 +1,975 @@
-﻿# CHANGELOG
+# CHANGELOG
+
+## 2026:12:08 19:00
+
+**Resumen:** Ajustes a la revisión del PR #52 (seis comentarios en línea). La matriz y los e2e vuelven a coincidir: la fila de «Pasar a» estaba mal para el administrador y la de histórico prometía más de lo que se probaba. El e2e pasa de 64 a 66 pruebas.
+
+**Cambios:**
+
+- **`e2e/acciones-por-rol.spec.ts`:** en VJ-1004 se agregan el operador (sin «Pasar a» ni «Avanzar a») y el administrador (con «Pasar a: En recorrido», «Pasar a: En descarga» y «Cerrar servicio»). En el histórico de VJ-1010, supervisor, coordinador y administrador verifican también «Marcar incidencia» y «Abrir estadía».
+- **`docs/pruebas/matriz-flujos-por-rol.md`:** el administrador sí ve «Pasar a: En recorrido»; la celda del monitorista es `n/d` porque VJ-1004 está fuera de su alcance.
+- **`e2e/conversaciones.spec.ts`:** el campo de mensaje se busca por su nombre accesible («Mensaje») y no con `getByRole('textbox').last()`.
+- **`e2e/support/formularios.ts`:** el `TODO` de `teclearFecha` enlaza la tarjeta de la librería (https://trello.com/c/z7EPPkwd).
+- **`playwright.config.ts`:** se anota que en CI una prueba colgada tarda hasta unos 270 s en fallar (90 s por 3 intentos) y se corrige el comentario: lo que corre en paralelo son pruebas, no navegadores.
+- **`e2e/solicitudes-y-catalogos.spec.ts`:** línea en blanco entre dos `test`.
+
+**Decisiones:** quedan fuera de este PR, por pedido de la revisión, un `tsconfig.e2e.json` para que `typecheck` cubra `e2e/` y registrar tarjeta y dueño de las dos decisiones abiertas en la descripción del PR.
+
+**Verificación:** `eslint` y `prettier --check` sin errores en `e2e/`, `docs/pruebas/` y `playwright.config.ts`. `playwright test`: 66 de 66, y 132 de 132 con `--repeat-each=2`. No se corrió `vitest`: no hay cambios en `src/` ni en `tests/`.
+
+**Archivos modificados:**
+
+- `e2e/acciones-por-rol.spec.ts`, `e2e/conversaciones.spec.ts`, `e2e/solicitudes-y-catalogos.spec.ts`, `e2e/support/formularios.ts`
+- `playwright.config.ts`, `docs/pruebas/matriz-flujos-por-rol.md`, `CHANGELOG.md`
+
+## 2026:12:08 18:30
+
+**Resumen:** Dos hallazgos de la validación e2e por rol, resueltos (tarjetas de Trello «Panel del Jefe Operativo: quitar el texto interno» y «Bandeja de conversaciones: el título debe ser un encabezado de nivel 1»). Se descarta un tercero, el expediente en blanco del Jefe Operativo, que era un falso positivo de la captura.
+
+**Cambios:**
+
+- **`routes/_private/jefe-operativo/panel.tsx`:** se quitan el texto «E8-T20 — Contenido pendiente» y la tarjeta «Aquí irán: roster de unidades, asignación de viajes, cierre de viajes». El panel muestra solo «Solicitudes por aprobar».
+- **`ConversacionesLayout.tsx`:** el título de la lista es `h1` cuando la bandeja es la página y `h2` cuando va debajo del encabezado de otra pantalla (solicitudes). Antes era siempre `h2`.
+- **`tests/conversaciones/ConversacionesLayout.test.tsx` (nuevo):** el nivel del título en los dos casos.
+- **`e2e/inicio-y-menu-por-rol.spec.ts`:** vuelve a exigir `level: 1` y comprueba que ninguna pantalla de inicio diga «Contenido pendiente».
+- **`e2e/acciones-por-rol.spec.ts`:** el Jefe Operativo en el expediente espera el mensaje «Tu rol no tiene acceso a esta pantalla.».
+- **`docs/pruebas/matriz-flujos-por-rol.md`:** sección de hallazgos actualizada (dos resueltos, un falso positivo, dos abiertos).
+
+**Decisiones:** no se hizo la tarjeta del expediente en blanco: `RequiereCapacidad` ya muestra «Sin permiso» al Jefe Operativo; la captura inicial se tomó antes de que cargara la pantalla. Quedan abiertos el cliente como identificador en el detalle (no es brecha del contrato: el detalle no pide `/clientes` a propósito, y mostrar el nombre es decisión de diseño) y el `DateInput` de la librería.
+
+**Verificación:** `tsc --build`, `eslint` y `prettier` sin errores. `vitest run`: 2016 de 2018 en una corrida con la máquina cargada; las dos que fallaron (`BandejaConversaciones` y `CrearViajeRoles`) pasan solas, 64 de 64. `playwright test`: 64 de 64.
+
+**Archivos modificados:**
+
+- `src/routes/_private/jefe-operativo/panel.tsx`, `src/features/conversaciones/ConversacionesLayout.tsx`
+- `tests/conversaciones/ConversacionesLayout.test.tsx`, `e2e/inicio-y-menu-por-rol.spec.ts`, `e2e/acciones-por-rol.spec.ts`
+- `docs/pruebas/matriz-flujos-por-rol.md`, `CHANGELOG.md`
+
+## 2026:12:08 17:00
+
+**Resumen:** Validar los flujos del panel interno por rol (tarjeta de Trello del mismo nombre). El e2e pasa de 8 a 64 pruebas contra el bundle mock: pantalla de inicio y menú de las ocho cuentas demo, una matriz rol por acción sobre las pantallas del viaje y los flujos principales de cada rol. Sin cambios en `src/`.
+
+**Cambios:**
+
+- **`e2e/inicio-y-menu-por-rol.spec.ts` (nuevo):** una prueba por cuenta: a qué pantalla aterriza y qué secciones del menú ve y cuáles no.
+- **`e2e/acciones-por-rol.spec.ts` (nuevo):** 28 casos de rol por acción en detalle, ficha, histórico y expediente del viaje, más el `404` por alcance del monitorista.
+- **`e2e/viajes-jefe-operativo.spec.ts`, `viajes-monitorista.spec.ts` (nuevos):** crear viaje, asignar escolta y marcar apto, cierre normal y por incidencia; avance de estado, ETA, ficha técnica, nota e incidencia.
+- **`e2e/emergencias.spec.ts`, `conversaciones.spec.ts` (nuevos):** activar, reclamar, resolver y cerrar una emergencia, el Supervisor sin poder reclamar; el Ejecutivo reclama y responde, el Supervisor lee en solo lectura.
+- **`e2e/solicitudes-y-catalogos.spec.ts`, `dashboard-y-expediente.spec.ts` (nuevos):** aprobar una solicitud pagada, alta de vehículo del Coordinador y catálogos de solo lectura para el Jefe Operativo; indicadores del dashboard, subida de evidencia y descarga del expediente.
+- **`e2e/support/sesion.ts`, `formularios.ts` (nuevos):** inicio de sesión por cuenta demo, entrada del menú lateral, y helpers para `DateInput`, `TimePicker` y el checkbox de la librería.
+- **`playwright.config.ts`:** `timeout` por prueba de 90 s y `expect.timeout` de 15 a 30 s. Con la latencia de 2.5 s por petición del mock, los flujos largos quedaban a segundos del corte y las pantallas que cargan en cadena fallaban a veces con varios navegadores.
+- **`docs/pruebas/matriz-flujos-por-rol.md` (nuevo):** matriz rol por acción con su fuente, cobertura de cada flujo, lo que aún no cubre ningún e2e y cinco hallazgos para tarjetas nuevas.
+- **`README.md`:** lista los archivos e2e nuevos y enlaza la matriz.
+
+**Decisiones:** los resultados esperados están escritos a mano en las pruebas y no se importan de `src/lib/permisos`, para que un cambio en la matriz haga fallar la prueba. No se tocaron las pruebas e2e existentes ni se unificó su `entrar` con el helper nuevo.
+
+**Verificación:** `playwright test` completo: 64 de 64, y 128 de 128 con `--repeat-each=2`. `eslint` y `prettier --check` sin errores en `e2e/` y `playwright.config.ts`; `tsc --strict` sobre los archivos nuevos sin errores (el `tsconfig` del portal no incluye `e2e/`). No se corrió `vitest`: no hay cambios en `src/` ni en `tests/`.
+
+**Archivos modificados:**
+
+- `e2e/*.spec.ts` (7 nuevos), `e2e/support/sesion.ts`, `e2e/support/formularios.ts`
+- `playwright.config.ts`, `README.md`, `docs/pruebas/matriz-flujos-por-rol.md`, `CHANGELOG.md`
+
+## 2026:12:08 16:00
+
+**Resumen:** Estructura del shell (tarjeta #18 de Trello), lo que seguía vigente: `<main>` con ancho máximo, enlace «Saltar al contenido», menú que recuerda su colapso, «Sin sesión activa» con salida al login, fin del doble scroll en `_private/index.tsx` y ruta activa sin falsos positivos por prefijo.
+**Cambios:**
+
+- **`AppShell.tsx`:** el contenido va en `<main id="contenido-principal">` con ancho máximo de 90 rem centrado. Enlace «Saltar al contenido» visible solo con foco de teclado. «Sin sesión activa» gana el botón «Ir a iniciar sesión».
+- **`src/lib/menuColapsado.ts` (nuevo):** guarda en `localStorage` si el menú estaba colapsado; `AppShell` lo lee al montar.
+- **`NavigationSidebar.tsx`:** la entrada activa coincide con la ruta o una subruta (`/viajes/12`), no con cualquier prefijo.
+- **`routes/_private/index.tsx`:** deja de usar `min-h-screen` dentro del shell.
+- **`tests/layout/shell-estructura.test.tsx` (nuevo).**
+  **Decisiones:** no se hizo en esta tarjeta: cajón móvil (la librería no tiene el componente; falta tarjeta [Librería]), foco al `h1` al cambiar de ruta (lo cubre «Título de la pestaña y foco al cambiar de pantalla») ni el grupo «Recursos» (el menú ya está agrupado en Inicio, Operación, Gestión y Cuenta; pendiente de decisión de Producto).
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (131 archivos, 2014 pruebas) sin errores.
+  **Archivos modificados:**
+- `src/components/layout/AppShell.tsx`, `NavigationSidebar.tsx`, `src/lib/menuColapsado.ts`, `src/routes/_private/index.tsx`
+- `tests/layout/shell-estructura.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 14:00
+
+**Resumen:** Etiquetas legibles (tarjeta #16 de Trello): los huecos que quedaban con tokens del sistema como texto. Estado del viaje, condición y tipo de unidad se muestran con nombre en español y color en la creación de viajes, el encabezado del viaje, el dashboard, la ficha, el roster y la emergencia.
+**Cambios:**
+
+- **`src/features/viajes/etiquetas.ts` (nuevo):** `ETIQUETA_CONDICION`, `VARIANTE_CONDICION` (movida desde `filaViaje.tsx`; ahora `Incidencia` es `alert` y `Sin señal` `warning` también en el encabezado) y `ETIQUETA_TIPO_UNIDAD`, con helpers que dejan un token desconocido tal cual.
+- **`src/features/viajes/EstadoViajeBadge.tsx` (nuevo):** estado del viaje como `Badge` con nombre de negocio y el color de `ESTADO_BADGE`. Lo usan la bandeja, el dashboard, el encabezado del viaje y la creación.
+- **`CrearViaje.tsx`:** el resultado ya no pinta `APROBADO` ni el estado de la asignación como token con color fijo.
+- **`ViajeShell.tsx`:** estado y condiciones con etiqueta y variante propias (antes `warning` para todas).
+- **`DashboardMonitoreo.tsx`:** el filtro de estado muestra el nombre de negocio. `TarjetaViajes.tsx`, `filaViaje.tsx`: usan el componente.
+- **`Roster.tsx`, `ResumenEmergencia.tsx`, `FichaTecnicaViaje.tsx`:** tipo de unidad como «Patrulla» o «Moto».
+- **`seguimiento.ts`:** `PATRULLA_EN_CAMINO` tiene nombre («Patrulla en camino»), antes caía al token.
+- **`tests/viajes/etiquetas.test.ts` (nuevo):** cada valor de `EstadoViaje`, `CondicionViaje` y tipo de unidad tiene etiqueta y variante. Ajustadas las pruebas que esperaban el token crudo.
+  **Decisiones:** textos y colores son propuesta de trabajo, pendiente de Producto. «Patrulla en camino» es traducción directa del token. No se creó un módulo único de etiquetas: los mapas por feature (solicitudes, emergencias, estadías) ya cumplían y moverlos no aportaba.
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (130 archivos, 2011 pruebas) sin errores. En una corrida completa fallaron por timeout 3 pruebas de `CrearViaje` que pasan solas y en la corrida siguiente.
+  **Archivos modificados:**
+- `src/features/viajes/etiquetas.ts`, `EstadoViajeBadge.tsx`, `filaViaje.tsx`, `ViajeShell.tsx`, `crear/CrearViaje.tsx`, `detalle/seguimiento.ts`, `ficha/FichaTecnicaViaje.tsx`
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `TarjetaViajes.tsx`
+- `src/features/roster/Roster.tsx`, `src/features/emergencias/ResumenEmergencia.tsx`
+- `tests/viajes/etiquetas.test.ts`, `Asignacion.test.tsx`, `CrearViajeRoles.test.tsx`, `DashboardMonitoreo.test.tsx`, `FichaTecnicaViaje.test.tsx`, `filaViaje.property.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:08 12:00
+
+**Resumen:** Barra superior (tarjeta #17 de Trello): muestra el rol en un `Badge` y el alcance efectivo en lugar del UUID, hay un solo mapa de nombres de rol, y el login avisa si bff no confirmó el cierre de sesión.
+**Cambios:**
+
+- **`src/components/layout/SessionTopbar.tsx`:** deja de pintar `usuario.id` (el `sub` del token, un UUID). Muestra el rol en un `Badge` y, para los roles con `alcance.leerPropio` (monitorista, supervisor, coordinador), cuántos clientes tiene (`useMiAlcance`, sin la lista). Otro rol no pide el alcance.
+- **`src/lib/etiquetasRol.ts` (nuevo):** único mapa `ETIQUETAS_ROL`. Sustituye a `rolLabels` (`navigationConfig.ts`) y al `ETIQUETAS_ROL` de `features/administracion/mensajes.ts`. Unifica el texto de `jefe_operativo` en «Jefe Operativo».
+- **`ConfiguracionModal`, `BandejaEmergencias` y los cuatro componentes de administración:** usan el mapa único.
+- **`src/context/SessionContext.tsx`:** `logout` devuelve `false` si bff no confirmó el cierre. La sesión local se limpia igual.
+- **`src/components/layout/AppShell.tsx`, `src/lib/api/sessionCut.ts`, `src/routes/(auth)/login.tsx`:** si el cierre no se confirmó, el login se abre con el motivo `cierre_no_confirmado` y un aviso.
+- **`tests/layout/session-topbar.test.tsx` y `tests/layout/cierre-sesion.test.tsx` (nuevos).**
+  **Decisiones:** BRECHA-CONTRATO: el usuario de la sesión no trae nombre ni correo; la barra muestra el rol. «Jefe Operativo» con mayúsculas (como el resto de la app) queda pendiente de confirmar con Producto. Un menú de usuario en la barra con «Cerrar sesión» queda pendiente de decisión de diseño; el cierre sigue en el modal de Configuración.
+  **Verificación:** `tsc`, `eslint` y `vitest` completo (129 archivos, 1994 pruebas) sin errores.
+  **Archivos modificados:**
+- `src/components/layout/SessionTopbar.tsx`, `AppShell.tsx`, `ConfiguracionModal.tsx`, `navigationConfig.ts`
+- `src/lib/etiquetasRol.ts`, `src/lib/api/sessionCut.ts`, `src/context/SessionContext.tsx`, `src/routes/(auth)/login.tsx`
+- `src/features/administracion/*` (mensajes y cuatro componentes), `src/features/emergencias/BandejaEmergencias.tsx`
+- `tests/layout/session-topbar.test.tsx`, `tests/layout/cierre-sesion.test.tsx`, `tests/administracion/alta-usuario.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:07 13:42
+
+**Resumen:** Inicio por rol (tarjeta #40 de Trello): `/monitoreo` y `/jefe-operativo` redirigen a su pantalla real, «Reportes» se muestra como no disponible mientras E6 sea un stub, y las pruebas de inicio por rol cubren los nueve roles.
+
+**Cambios:**
+
+- **`src/routes/_private/monitoreo/index.tsx` y `src/routes/_private/jefe-operativo/index.tsx` (nuevos):** `/monitoreo` redirige a `/monitoreo/dashboard` y `/jefe-operativo` a `/jefe-operativo/panel` con `beforeLoad`, para que ya no queden en blanco. Se probó en navegador contra el bundle mock que no aparece el 404 visual que motivó el `useEffect` de `_private/index.tsx`.
+- **`src/components/layout/navigationConfig.ts`:** `NavItem` gana `noDisponible` (texto para el usuario). La entrada «Reportes» lo usa con «Reportes en proceso de construcción» (`TEXTO_REPORTES_NO_DISPONIBLE`). Los roles que la veían la siguen viendo.
+- **`src/components/layout/NavigationSidebar.tsx`:** la entrada con `noDisponible` se pinta atenuada, sin enlace y con `aria-disabled`. El texto no se pinta como una línea aparte: es el título de la entrada (al pasar el cursor) y su descripción accesible, expandida o contraída.
+- **`src/routes/_private/reportes.tsx`:** la pantalla ya no muestra el código de historia «E6». Muestra el mismo texto. Solo se alcanza escribiendo la URL.
+- **`tests/layout/initial-route.test.ts`:** cubre `cliente` y `cotizacion` y comprueba, para cada rol, que la ruta devuelta existe en el árbol de rutas.
+- **`tests/layout/reportes-visibilidad.test.ts`:** además de la visibilidad por rol, comprueba que Reportes lleva `noDisponible`, que el texto no lleva códigos de historia y que ninguna otra entrada está marcada.
+- **`tests/layout/raices-redirigen.test.ts` (nuevo):** carga el árbol de rutas real y comprueba las redirecciones de las dos raíces.
+- **`tests/layout/reportes-en-construccion.test.tsx` (nuevo):** la barra lateral muestra Reportes sin enlace, deshabilitado y con el texto como título y descripción accesible, expandida y contraída, sin línea de texto aparte.
+- **`e2e/inicio-por-rol.spec.ts` (nuevo):** en navegador contra el bundle mock, las dos redirecciones y que Reportes no navega.
+
+**Decisiones:** la entrada «Reportes» se muestra como no disponible, con el texto «Reportes en proceso de construcción» (decidido por el lead del equipo; corregida la errata «constucción»). Dónde se pinta el texto (título y descripción accesible, no una línea visible) fue criterio de implementación.
+
+**Verificación:** `pnpm run typecheck` y `pnpm run lint` sin errores. `vitest` completo: 127 archivos y 1988 pruebas, todas pasan. `playwright`: las 3 pruebas nuevas pasan; la suite completa (8 pruebas) pasó antes del último ajuste del menú y no se repitió completa.
+
+**Archivos modificados:**
+
+- `src/routes/_private/monitoreo/index.tsx`, `src/routes/_private/jefe-operativo/index.tsx`, `src/routes/_private/reportes.tsx`
+- `src/components/layout/navigationConfig.ts`, `src/components/layout/NavigationSidebar.tsx`
+- `tests/layout/initial-route.test.ts`, `tests/layout/reportes-visibilidad.test.ts`, `tests/layout/raices-redirigen.test.ts`, `tests/layout/reportes-en-construccion.test.tsx`
+- `e2e/inicio-por-rol.spec.ts`
+- `CHANGELOG.md`
+
+## 2026:12:07 13:12
+
+**Resumen:** Limpieza del panel interno (tarjeta #47 de Trello): el README solo cita archivos y comportamientos que existen, la tarea 14 de E8-T18 queda marcada como descartada y `MOTIVOS_CIERRE` lleva la marca de brecha contractual.
+
+**Cambios:**
+
+- **`README.md`:** se quitan las referencias a archivos inexistentes (`tests/tracking/parseTrackingPayload.test.ts`, `tests/contracts/sequences.test.ts`, `tests/degradation/mode.test.ts`, `tests/bandejas/claim.test.ts`, `tests/ui/FreshnessMark.test.tsx`, `e2e/journey.spec.ts`, `src/app/queryClient.ts`, `src/lib/api/generated/`). La sección de pruebas y el árbol de `src/` describen lo que hay. «Dónde vive el fetch» dice que los hooks usan `useQuery` y que la conversación y las emergencias usan `crearPolling` con `useState` y `useEffect`. Las piezas de tracking, SSE y degradación quedan como «Pendiente: aún no existe», con una nota de estado en esa sección y en «Reglas del cliente». Se corrige la fila de componentes UI (`@ai27-tech/ui`), se quita el script `gen:contracts` (no existe en `package.json`) y se avisa en «Decisiones abiertas» que la tabla no está reconciliada.
+- **`.kiro/specs/e8-t18-emergencia-reaccion/tasks.md`:** la tarea 14 pasa de `[ ]` a `[-]` (descartada de V1, DEC-134, DT-15), con la convención de los otros specs.
+- **`src/lib/contracts/cierreViaje.ts`:** comentario `BRECHA-CONTRATO` en `MOTIVOS_CIERRE`. `@ai27-tech/contracts` solo exporta el tipo `MotivoCierre`, no la lista como valor, ni en `tracer.48` (instalado) ni en `tracer.53` (último). El valor no cambia.
+
+**Verificación:** `pnpm run typecheck` y `pnpm run lint` sin errores. `vitest` sobre `tests/viajes/cierreViaje.unit.test.ts` y `cierreViaje.property.test.ts`: 14 pruebas, todas pasan. No se corrió la suite completa ni `test:e2e`. `pnpm run format:check` falla en 512 archivos por fin de línea de esta máquina, no por estos cambios.
+
+**Archivos modificados:**
+
+- `README.md`, `CHANGELOG.md`
+- `.kiro/specs/e8-t18-emergencia-reaccion/tasks.md`
+- `src/lib/contracts/cierreViaje.ts`
+
+## 2026:12:07 12:07
+
+**Resumen:** Se ajusta el mock del 409 de asignar y se actualizan las marcas `BRECHA-CONTRATO` de esa brecha, tras la respuesta del equipo de `operacion`: es un defecto del backend ya decidido (`operacion` emitirá `recurso_no_disponible` y `transicion_no_permitida`), el contrato no cambia y no hace falta subir el pin. La decisión está pendiente de registro como DEC en el repo de contexto. No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **`src/mocks/handlers.ts`:** el 409 de asignar un viaje que no está `APROBADO` vuelve a `conflicto`, como el backend, porque esa rama no tiene código definido ni en el contrato ni en `operacion`. Unidad reservada, unidad desactivada y transición no permitida siguen con los códigos del contrato. Comentarios actualizados a `tracer.53`.
+- **Marcas `BRECHA-CONTRATO`:** `lib/api/viajeDetalle.ts` pasa de `tracer.48` a `tracer.53`, y `viajeDetalle.ts`, `useDetalleViaje.ts` y el mock aclaran que es un defecto del backend ya decidido. Cuando `operacion` lo corrija: ramificar por `codigo` y retirar las marcas (también en `DetalleViaje.tsx` y `adaptadorCrearViaje.ts`).
+- **`tests/mocks/erroresBff.test.ts`:** el caso de viaje fuera de `APROBADO` espera `conflicto`; casos nuevos para unidad desactivada y unidad reservada (`recurso_no_disponible`).
+  **Verificación:** `tsc --build --force` y `eslint` sobre los archivos tocados sin errores; `prettier --check` sobre los mismos archivos pasa. `vitest` completo: 125 archivos y 1961 pruebas, todas pasan. **No se probó** contra el BFF real.
+  **Archivos modificados:**
+- `src/mocks/handlers.ts`, `src/lib/api/viajeDetalle.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`
+- `tests/mocks/erroresBff.test.ts`
+- `CHANGELOG.md`
+
+## 2026:12:07 11:32
+
+**Resumen:** El mock del BFF rechaza lo que rechazaría el BFF real, con la misma forma de error y los mismos códigos del contrato. Es la tarjeta de Trello «Modo mock: aplicar las reglas del BFF (estados, guardas y rol)». No cambia contrato, operaciones ni facultades por rol del portal: solo el modo mock. Las reglas se leyeron de `bff.yaml` en `pf-pkg-contracts` `v0.1.0-tracer.53`; el portal sigue instalando `tracer.48`.
+**Cambios:**
+
+- **Forma de error única:** las 13 respuestas de `src/mocks/handlers.ts` que usaban `{ mensaje }` o `{ error: { codigo } }` ahora salen del helper `respuestaError` con `{ codigo, mensaje }` (`_comunes.yaml`, `Error`). El cliente HTTP ya leía ambas formas. Códigos: `no_encontrado` (404), `prohibido` (403), `validacion` (400) y `no_autorizado` (401). Se corrige de paso el texto «Sesión finalizada», que tenía caracteres dañados.
+- **Códigos del 409:** asignar responde `recurso_no_disponible` (único 409 que declara `asignarRecursos`) en sus tres rechazos: viaje fuera de `APROBADO`, unidad desactivada y unidad ya reservada. Una transición inválida responde `transicion_no_permitida`. La interfaz ya trataba ambos códigos como conflicto.
+- **Reportes:** `GET /reportes/viajes` y `/reportes/estados` dejan de aceptar peticiones sin token. Sin token responden 401 y con un rol que no es de monitoreo, 403 (`reportes.ver`; DEC-152 #5).
+- **Permisos por token:** se quitan `x-mock-rol-sin-facultad`, `x-mock-rol-sin-correccion`, `x-mock-reportes`, `x-mock-adjuntos` y la rama `prohibido` de `x-mock-expediente`. Esos handlers ya validaban el rol con `denegarAccesoViaje` y `autorizarMock`, y sus capacidades coinciden con el contrato. Se conservan las cabeceras que no son de permisos (`x-mock-frescura`, `x-mock-session-cut`, `x-mock-409-generico`, `x-mock-asignacion-conflicto`, `x-mock-expediente: inexistente` y las de cierre y adjunto).
+- **Brecha contractual, sin cambio en el portal:** `operacion` responde el 409 genérico `conflicto` (`NewConflicto` en `internal/asignacion/servicio.go` y `internal/viajes/transicion.go`, ramas `pf-op-m` y `pf-op-d`), no `recurso_no_disponible` ni `transicion_no_permitida`. El mock sigue el contrato y la diferencia queda marcada `BRECHA-CONTRATO` en `handlers.ts`. Pendiente de reportar al equipo de `operacion`.
+- **Fuera de alcance:** quedan 17 llamadas con `permitirSinToken` en conversaciones (8), emergencias (7), clientes (1) y `denegarAccesoViaje` en `alcance.ts` (1). Esta última es la guarda de 23 handlers de `/viajes/{id}/...`, así que esos handlers siguen aceptando peticiones sin token (el 403 por rol sí sale del token). Quitarlas todas rompe 52 pruebas de `BandejaConversaciones.test.tsx`, que usa un token de prueba que no se puede decodificar. Va en otra tarjeta.
+  **Verificación:** `tsc --build --force`, `eslint` y `prettier --check` sin errores. `vitest` completo: 125 archivos y 1959 pruebas, todas pasan. La prueba nueva `tests/mocks/erroresBff.test.ts` tiene 15 casos y 8 fallan contra el `handlers.ts` anterior. En corridas intermedias fallaron por tiempo de espera `CrearViaje`, `CrearViajeRoles` y `Roster`; pasan solas y en la corrida final. **No se probó** contra el BFF real.
+  **Archivos modificados:**
+- `src/mocks/handlers.ts`
+- `tests/mocks/erroresBff.test.ts`
+- `CHANGELOG.md`
+
+## 2026:12:07 10:15
+
+**Resumen:** El login queda correcto para teclado y lector de pantalla, último criterio de la tarjeta de Trello «[Interno] Login: textos correctos, errores claros y sin controles vacíos». No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Foco:** el botón de envío se deshabilita mientras el login está en vuelo (`Button loading`) y el navegador suelta el foco. Si faltan datos, el foco va al primer campo con error, en el orden visual. Si el servidor rechaza el login, vuelve al campo contraseña. El aviso `role="alert"` lo anuncia el lector.
+- **Campos obligatorios:** los tres campos llevan `aria-required="true"`. El asterisco de `FormField` es `aria-hidden`, así que el lector no los anunciaba como obligatorios.
+- **Texto de ayuda:** el código de segundo factor lleva `helpText` («Código de 6 dígitos de tu app de autenticación»). El placeholder no basta como descripción. Se muestra cuando no hay error y el campo queda enlazado por `aria-describedby`.
+- **Mostrar/ocultar contraseña:** pasa del `<button>` hecho a mano al `passwordToggle` de `Input` de la librería (con `aria-pressed` y foco visible propios). Se borra el estado `showPassword` y los iconos.
+- **Sin cambio:** «¿Olvidaste tu contraseña?» sigue como `href="#"`; la tarjeta lo conserva hasta su historia.
+  **Verificación:** `tsc --build --force` y `eslint` sin errores; `vitest` sobre `LoginForm.test.tsx`: 12 de 12, con pruebas nuevas de `aria-required`, texto de ayuda, foco al campo inválido, foco tras rechazo y mostrar/ocultar. **No se probó** con un lector de pantalla real.
+  **Archivos modificados:**
+- `src/features/sesion/LoginForm.tsx`, `tests/sesion/LoginForm.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:07 09:46
+
+**Resumen:** El login muestra el error del servidor en un aviso con `role="alert"` y con los textos que fijó Producto. Es la tarjeta de Trello «[Interno] Login: textos correctos, errores claros y sin controles vacíos». No cambia contrato, operaciones ni facultades por rol. `/two-factor` queda fuera, como dice la tarjeta: el segundo factor sigue en la misma pantalla y con un solo envío (decisión de Angel Arredondo, 2026-12-04, pendiente de registro como DEC).
+**Cambios:**
+
+- **`LoginForm.tsx`:** el error del servidor ya no se pinta como error del campo contraseña. Sale en un `Alert` de la librería (`variant="danger"`, `role="alert"`) sobre los campos. Las validaciones de campo vacío no cambian.
+- **`useLogin.ts`:** credenciales o código inválidos: «Usuario, contraseña o código incorrectos». IdP no disponible (`red` o `degradado`): «No pudimos verificar tu identidad. Intenta en unos minutos». Los demás mensajes no cambian.
+- **`lib/api/sesion.ts`:** el mensaje interno del `ApiError('invalidCredentials')` queda con el mismo texto.
+- **Brecha contractual, sin cambio de código:** «El código expiró; usa el nuevo de tu app» no se puede mostrar. `bff.yaml` (`tracer.52`, `iniciarSesion`) responde el mismo 401 para una credencial inválida y para un segundo factor ausente, incorrecto o vencido. Pendiente de reportar al equipo del contrato.
+  **Verificación:** `pnpm exec tsc --build --force` y `eslint .` sin errores. `vitest` sobre `tests/sesion`: pasa, con pruebas nuevas del aviso en `LoginForm.test.tsx` y los textos nuevos en `useLogin.test.tsx`.
+  **Archivos modificados:**
+- `src/features/sesion/LoginForm.tsx`, `src/features/sesion/useLogin.ts`, `src/lib/api/sesion.ts`
+- `tests/sesion/LoginForm.test.tsx`, `tests/sesion/useLogin.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:07 09:45
+
+**Resumen:** La sesión reintenta la renovación del token cuando falla por red o por un 5xx, y los nombres de cliente se descargan una vez por sujeto. Es la tarjeta de Trello «Sesión: reintentar la renovación cuando falla la red». No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **`SessionContext.tsx`:** si la renovación falla por red o 5xx, se reintenta con espera creciente (2, 4, 8 y 15 s de tope, sin pasar de la expiración del `accessToken`). Mientras tanto expone `renovacionFallida`. Un 401 sigue cerrando la sesión. Si el token expira sin renovarse, se ejecuta `cortarSesion()` (vuelve al login con el aviso de sesión finalizada y conserva el `redirect`). Antes el `catch` no hacía nada y la sesión caducaba sin aviso hasta el siguiente 401.
+- **`AppShell.tsx`:** con `renovacionFallida` muestra un `Alert` de advertencia («No pudimos renovar tu sesión…») para que se guarde lo capturado antes del corte.
+- **`lib/backoff.ts` y `lib/constants.ts`:** `backoffDelay` y las constantes `SESSION_RETRY_BASE_MS` (2 s) y `SESSION_RETRY_MAX_MS` (15 s).
+- **`useNombresCliente.ts`:** depende del sujeto de la sesión y no del objeto `sesion`, así que renovar el token ya no vuelve a descargar la lista de clientes. Cancela la petición al desmontar o al cambiar de sujeto, y un fallo que no sea de sesión se registra con `console.error` en vez de descartarse (los consumidores siguen cayendo al id). `listarClientes` y `listarTodosClientes` aceptan un `signal` opcional.
+  **Verificación:** `pnpm exec tsc --build --force` y `eslint .` sin errores. Pruebas nuevas en `SessionContext.test.tsx` (reintentos con espera creciente, renovación lograda, corte por expiración, 401 durante los reintentos, cancelación al cerrar sesión), `tests/lib/backoff.test.ts` y `tests/conversaciones/useNombresCliente.test.tsx`. La prueba «conserva la sesión ante un fallo de refresco» cambia: antes fijaba que no se reintentaba. Los mocks de sesión de `DashboardMonitoreo.test.tsx` y `DashboardRoles.test.tsx` ganan `usuario`, que la sesión real siempre trae. **Sin prueba automática:** el `Alert` de `AppShell` (la lógica que lo activa sí está probada).
+  **Archivos modificados:**
+- `src/context/SessionContext.tsx`, `src/components/layout/AppShell.tsx`, `src/features/conversaciones/useNombresCliente.ts`, `src/lib/api/clientes.ts`, `src/lib/constants.ts`, `src/lib/backoff.ts`
+- `tests/sesion/SessionContext.test.tsx`, `tests/lib/backoff.test.ts`, `tests/conversaciones/useNombresCliente.test.tsx`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/DashboardRoles.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:04 14:25
+
+**Resumen:** `pnpm audit --prod` deja de reportar avisos: `seroval` sube de 1.6.7 a 1.8.5 y `seroval-plugins` de 1.6.7 a 1.8.1 en el lockfile. Es el segundo bloque de la tarjeta de Trello «Build de producción: CSP, sin worker de mocks y dependencias parchadas». Los avisos eran altos (GHSA-97r2-qh9m-474h, GHSA-wp97-x4hv-qvhp y otros), con parche en `seroval >= 1.6.8`. No cambia código, contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **`pnpm-lock.yaml`:** `pnpm update seroval seroval-plugins`. `seroval` llega por `@tanstack/react-router` > `@tanstack/router-core`, que lo declara como `^1.6.7`; la versión nueva queda dentro de ese rango, así que no hace falta un `overrides` ni subir el router. `package.json` no cambia. `seroval 1.8.5` tiene un día de publicada y pasa la política de `minimumReleaseAge` sin excepción.
+- **Efecto en el panel:** `seroval` es código de SSR del router; en una SPA el impacto probable era bajo, y sigue sin usarse en el panel de forma directa.
+  **Verificación:** `pnpm audit --prod`: sin vulnerabilidades. `pnpm typecheck` y `pnpm lint` sin errores. `pnpm test`: 1923 de 1923. `pnpm test:e2e`: 5 de 5. `vite build` sin modo: sin `mockServiceWorker.js`. **Fuera de alcance:** `pnpm audit` completo (con dependencias de desarrollo) reporta 25 avisos (1 crítico, 10 altos, 13 moderados, 1 bajo), en `undici`, `vite`, `brace-expansion`, `cross-spawn`, `minimatch`, `@vitest/mocker`, `source-map-js` y `zod`. No llegan al build de producción y la tarjeta pide `--prod`; no se tocaron.
+  **Archivos modificados:**
+- `pnpm-lock.yaml`
+- `CHANGELOG.md`
+
+## 2026:12:04 14:12
+
+**Resumen:** El build de producción deja de publicar `mockServiceWorker.js`. El worker de MSW pasa de `public/` a `public-mock/`, y Vite usa esa carpeta como `publicDir` solo con `--mode mock`. Es el primer bloque de la tarjeta de Trello «Build de producción: CSP, sin worker de mocks y dependencias parchadas»; quedan fuera la CSP, el parche de `seroval`, el alcance del PAT y el job de build de producción. No cambia contrato, operaciones ni facultades por rol, ni el comportamiento del modo mock.
+**Cambios:**
+
+- **`vite.config.ts`:** `defineConfig` pasa a la forma con función y fija `publicDir: mode === 'mock' ? 'public-mock' : 'public'`. `public/` ya no existe (solo tenía el worker); queda libre para estáticos reales.
+- **`public-mock/mockServiceWorker.js`:** movido con `git mv`, sin cambios de contenido. `package.json` (`msw.workerDirectory`) apunta a `public-mock`, así que el `postinstall` de msw lo actualiza ahí y no lo vuelve a poner en `public/`.
+- **Rutas del worker:** `eslint.config.js`, `.prettierignore`, comentario de `pnpm-workspace.yaml` y la sección «El backend simulado» del README.
+- **Sin cambios en** `dev:mock`, `build:mock`, `playwright.config.ts` ni `ci.yml`: todos usan `--mode mock`.
+  **Verificación:** `vite build` sin modo: el artefacto no contiene `mockServiceWorker.js` ni `demo1234` en `assets/`. `vite build --mode mock`: el artefacto sí contiene el worker. `pnpm typecheck` y `pnpm lint` sin errores. `pnpm test:e2e`: 5 de 5. No se corrió `vitest run` (no se tocó código de `src/`). No hay en el repo una verificación automática que falle si el worker reaparece en producción; eso depende del job de build de producción de la tarjeta.
+  **Archivos modificados:**
+- `vite.config.ts`, `package.json`, `eslint.config.js`, `.prettierignore`, `pnpm-workspace.yaml`, `README.md`
+- `public/mockServiceWorker.js` → `public-mock/mockServiceWorker.js`
+- `CHANGELOG.md`
+
+## 2026:12:04 12:49
+
+**Resumen:** La sesión del panel deja de guardarse en el navegador: el `accessToken`, el `usuario` y el `refreshToken` viven solo en memoria, y recargar la página pide iniciar sesión de nuevo. Es la opción C del brief de la tarjeta «Sesión: no confiar en el rol ni en el token guardados en el navegador» (propuesta de Kiro, aceptada por Angel Arredondo el 2026-12-04 y registrada como DEC-162 en el repo de contexto). Reemplaza la rehidratación validada del commit `1549666` (entrada anterior de este archivo), que ya no tiene nada que rehidratar. Extiende a todo el contenido de la sesión lo que DEC-102 fijó para el `refreshToken`. No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **`tokenStore`:** `cargar`, `guardar` y `limpiar` operan solo sobre variables del módulo. Se elimina la lectura y escritura de `localStorage`. El `usuario` no se guarda aparte: sale de los claims del `accessToken` al iniciar o refrescar (`parseSesion`).
+- **Sesiones guardadas por versiones anteriores:** al cargar el módulo y en `limpiar` se borra la clave `ai27.panel.sesion`, para no dejar un token vivo en navegadores que ya la tenían. Nunca se lee.
+- **Efecto para el usuario:** recargar la página, o abrir el panel en otra pestaña, lleva al login. Antes la sesión guardada solo servía hasta el siguiente 401, porque el `refreshToken` ya vivía en memoria.
+- **Pruebas:** `tokenStore.test.ts` se reescribe (sesión en memoria, nada en `localStorage` ni `sessionStorage`, una recarga la pierde, borra la clave anterior y no rehidrata un rol editado). `tests/sesion/audienciaCliente.test.ts` pasa de «descarta una sesión persistida» a «no rehidrata una sesión guardada de audiencia Cliente».
+- **Pendiente (otro repo):** el portal cliente guarda su sesión en `localStorage` con la clave `ai27.sesion` y DEC-102 #5 pide la misma política en los dos portales. Necesita su propia tarjeta. La duración del `accessToken` es de 5 minutos según el realm de Keycloak de `pf-svc-identidad` (`deploy/keycloak/realm-ai27.json`, `accessTokenLifespan: 300`, igual en `pf-id-d` y `pf-id-m`); no aparece en el contexto ni en el contrato, y no se verificó el valor del servidor desplegado. Con 5 minutos, guardar el token en el navegador casi no aportaba. La cookie `HttpOnly` sigue como evolución futura y exige cambiar el contrato.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores en los archivos tocados; `vitest run` 122 archivos y 1923 pruebas en verde. En una corrida previa, `CrearViajeRoles.test.tsx` falló una vez con la suite completa bajo carga (16 s) y pasó sola y en la corrida siguiente. No se probó contra un backend en ejecución ni se corrió `playwright`; los e2e solo usan `page.goto` en `/login`, así que no dependen de que la sesión sobreviva a una recarga.
+  **Archivos modificados:**
+- `src/lib/api/tokenStore.ts`, `src/lib/api/tokenStore.test.ts`, `src/lib/hooks/useInitialRoute.ts` (solo un comentario)
+- `tests/sesion/audienciaCliente.test.ts`
+- `CHANGELOG.md`
+
+## 2026:12:04 12:32
+
+**Resumen:** Al rehidratar la sesión guardada en el navegador, el panel ya no confía en el `usuario` ni en el rol persistidos: los toma de los claims del `accessToken`. Antes, editar `usuario.rol` en `localStorage` mostraba las pantallas de otro rol. Es coherencia de interfaz: la autoridad sigue siendo el BFF en cada petición (DEC-053). No cambia contrato, operaciones ni facultades por rol. Tarjeta de Trello «Sesión: no confiar en el rol ni en el token guardados en el navegador».
+**Cambios:**
+
+- **`tokenStore.cargarPersistida`:** deja de hacer `JSON.parse(raw) as Sesion`. Valida que `sesionId` y `accessToken` sean texto y `expiraEn` un número finito, decodifica el token con `decodificarClaims` y `rolValido`, y arma el `usuario` con el `sub`, el rol y la audiencia del token. El `usuario` guardado se ignora.
+- **Sesión descartada:** si el JSON está roto, faltan campos o tienen otro tipo, el token no es un JWT, el rol no es uno de los ocho de DEC-045/DEC-053 o la audiencia no es Interno (DEC-054), se borra `ai27.panel.sesion` y el usuario inicia sesión de nuevo.
+- **Pruebas:** `src/lib/api/tokenStore.test.ts` (14 casos), entre ellos el rol editado a `administrador` con un token de `jefe_operativo`, que queda como `jefe_operativo`.
+- **Pendiente (no es de este PR):** si el `accessToken` y el `usuario` siguen persistidos en `localStorage` lo deciden Arquitectura y Seguridad, y debe registrarse como DEC. DEC-102 solo cubre el `refreshToken`, que ya vive en memoria. El panel no verifica la firma del token; el servidor la verifica en cada petición, así que un token falso con otro rol solo afectaría a la interfaz hasta la primera respuesta del BFF.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores en los archivos tocados; `vitest run` 122 archivos y 1931 pruebas en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/lib/api/tokenStore.ts`, `src/lib/api/tokenStore.test.ts`
+- `CHANGELOG.md`
+
+## 2026:12:04 11:09
+
+**Resumen:** Valida en el cliente las tres entradas que llegan del exterior: el `redirect` del login, la URL de descarga de evidencia y el archivo a subir. Es defensa en profundidad; la validación definitiva sigue siendo del BFF y del almacén. Los límites de archivo y el esquema de la URL los fijó DEC-161 (Fabricio y Producto). No cambia contrato, operaciones ni facultades por rol. Tarjeta de Trello «Login y evidencia: validar redirección, URL de descarga y archivos a subir».
+**Cambios:**
+
+- **Login, `redirect`:** `lib/redireccion.ts` (`destinoRedirectSeguro`) acepta solo una ruta interna: empieza con `/` y no con `//` ni `/\`. También rechaza la barra invertida y los caracteres de control en cualquier posición, porque el navegador los normaliza (`/<tab>/sitio` termina siendo `//sitio`). La ruta `(auth)/login` descarta el valor inválido en `validateSearch`, y el login navega a `/`.
+- **Descarga de evidencia:** `useEvidenciaViaje` abre la URL del BFF solo si usa `https:` (`urlDescarga.ts`). `http:` se permite únicamente en desarrollo (`import.meta.env.DEV`), nunca en un build de producción (DEC-161 #5). El marcador `https://almacen.local` y el S3 real usan `https` y pasan. Si el esquema no es válido, lanza `ErrorUrlDescargaInsegura` y `EvidenciaViaje` muestra un aviso sin abrir nada.
+- **Subida de evidencia:** `validarArchivo.ts` rechaza, antes de pedir la intención de subida, un archivo vacío (el contrato exige `tamano_bytes >= 1`), uno de más de 10 MB o uno que no sea JPG, PNG, WebP, HEIC o PDF (DEC-161 #2 y #3), con un mensaje en `SubirEvidencia`.
+- **Pendiente por DEC-161 #4:** el límite también se aplicará en el servidor (ola de contratos en `pf-pkg-contracts` y rechazo en `pf-svc-operacion`), pero se difiere hasta que exista el almacén real (S3, DT-14). Mientras tanto la pantalla es más estricta que el backend, y está aceptado.
+- **Pruebas:** `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts` y tres casos nuevos en `tests/viajes/EvidenciaViaje.test.tsx` (descarga no `https`, archivo demasiado grande y tipo no permitido, sin llamar al BFF). El caso del rechazo 400 del servidor usaba un `.bin`, que ahora se rechaza en el cliente; pasa a un `.png` para seguir probando el mensaje del servidor.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores en los archivos tocados; `vitest run` en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/lib/redireccion.ts`, `src/routes/(auth)/login.tsx`
+- `src/features/viajes/evidencia/` (`urlDescarga.ts`, `validarArchivo.ts`, `useEvidenciaViaje.ts`, `EvidenciaViaje.tsx`, `SubirEvidencia.tsx`)
+- `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:03 19:00
+
+**Resumen:** El Lead decidió quitar «Últimos 7 días» del dashboard (DEC-160, enmienda DEC-136 #3, según la revisión del PR 43). Se vuelve al dashboard de una sola vista. Los cambios del commit `bc7463f` en el dashboard quedan sin efecto; la selección de la escolta y las sugerencias pequeñas se conservan.
+**Cambios:**
+
+- **Dashboard de monitoreo:** vuelve el estado de `3149b24`: una sola vista, los viajes en curso, con filtros de estado, cliente y fecha de creación, y la columna «Cliente». Se retiran de nuevo `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`. El informe de auditoría y el CHANGELOG citan DEC-160 en lugar de «pendiente de registro».
+- **Filtro «Creado»:** al haber una sola vista, `filtrarViajes` evalúa solo `creado_en` y se elimina la bandera `incluirCierre` que se agregó en `e53f839`. `FilaFiltrable` ya no tiene `cerrado_en`. El rótulo coincide con lo que se evalúa.
+- **Pendiente para otro PR:** retirar el código muerto que deja la decisión: `VistaDashboard` y `reporteEstados` en `lib/api/reportes.ts`, sus mocks (`reporteEstadosMock` y el handler) y la rama `rango` de `tests/viajes/parametrosDashboard.property.test.ts`. No se hace aquí para no agrandar el PR.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run` en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/parametrosDashboard.property.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
+## 2026:12:03 18:10
+
+**Resumen:** Atiende las sugerencias pequeñas de la revisión del PR 43. No cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Emergencias (Reacción):** `EmergenciaShell` se remonta al cambiar el id de la ruta (`key={id}`), así que ya no se ve el caso anterior bajo la URL nueva.
+- **Solicitudes, confirmar pago:** la fecha del pago no puede ser futura. El tope del campo es el menor entre el último día de la vigencia y hoy en la zona del panel; antes era solo el último día de la vigencia. El servidor sigue decidiendo la vigencia. Prueba nueva en `Solicitudes.test.tsx`.
+- **Dashboard de monitoreo:** el filtro de fecha «Creado» de «En curso» ya no evalúa `cerrado_en`. `filtrarViajes` recibe `incluirCierre` (por omisión `true`) y el dashboard lo activa solo en «Últimos 7 días», cuyo rótulo es «Creado o cerrado». Prueba nueva en `filtrosViajes.test.ts`.
+- **Formato:** `prettier` aplicado a `BandejaSolicitudes.tsx`, `HistoricoViaje.tsx`, `DashboardMonitoreo.tsx` y `Solicitudes.test.tsx`. Solo espacios y saltos de línea.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `prettier` sin diferencias en los archivos del PR (`--end-of-line auto`); `vitest run` 118 archivos y 1860 pruebas en verde. La prueba de la fecha futura falla sin el arreglo. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/routes/_private/emergencias/$id/route.tsx`
+- `src/features/solicitudes/DialogosSolicitud.tsx`, `src/features/solicitudes/BandejaSolicitudes.tsx`, `tests/solicitudes/Solicitudes.test.tsx`
+- `src/features/monitoreo/dashboard/{DashboardMonitoreo.tsx,filtrosViajes.ts,filtrosViajes.test.ts}`
+- `src/features/viajes/historico/HistoricoViaje.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:03 17:30
+
+**Resumen:** Atiende la revisión del PR 43. Restaura la vista «Últimos 7 días» del dashboard, que contradecía DEC-136 #3 (DECIDIDA) sin una DEC que la enmendara, y corrige la selección obsoleta al asignar la escolta.
+**Cambios:**
+
+- **Dashboard de monitoreo:** se revierten `562f4fc` y `e0605d8`. Vuelven las dos vistas de DEC-136 («En curso» y «Últimos 7 días», con `reporteEstados` rotulado como cambios de estado) y se retiran el filtro de cliente y la columna «Cliente» que ese commit agregó. Se conserva el enlace «Ver todos los viajes» de `9bfed94`. El filtro de cliente queda para otro PR, con su decisión de producto.
+- **Asignación de escolta (`AsignacionForm`):** la selección se concilia con las unidades asignables vigentes en cada render. Antes, una unidad que dejaba de ser asignable tras refrescar el roster (409/400) seguía en el `Set` y se reenviaba, y el botón seguía habilitado. Ahora no se envía y el botón se deshabilita si no queda ninguna. Prueba nueva: `asignacionForm.test.tsx`.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run` 118 archivos y 1858 pruebas en verde. La prueba nueva falla sin el arreglo. En una corrida, `BandejaConversaciones.test.tsx` falló una vez con la suite completa bajo carga y pasó sola y en la corrida siguiente. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/viajes/detalle/asignacionForm.tsx`, `src/features/viajes/detalle/asignacionForm.test.tsx` (nuevo)
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; vuelven `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`, `tests/viajes/DashboardMonitoreo.test.tsx`, `tests/viajes/parametrosDashboard.property.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
+## 2026:12:03 16:07
+
+**Resumen:** Registra los dos commits de la rama `feature/auditoria-interno` posteriores a la entrada anterior, que no tenían entrada: el enlace del dashboard y la reestructuración de la vista de Reacción en rutas con pestañas. Es presentación y navegación: no cambia contrato, operaciones ni facultades por rol.
+**Cambios:**
+
+- **Dashboard de monitoreo:** «Ver todos los viajes» se ve como enlace (`text-primary` y `underline`); ya llevaba a `/viajes`, pero el reinicio de estilos de Tailwind lo dejaba como texto normal.
+- **Emergencias (Reacción):** el caso deja de abrirse en un panel lateral de la bandeja y pasa a su propia ruta `/emergencias/$id`, con un cascarón (`EmergenciaShell`) análogo a `ViajeShell`: encabezado con estado y acciones del caso, y pestañas «Detalle» (`/emergencias/$id`) y «Bitácora» (`/emergencias/$id/bitacora`). El caso se carga una vez y las pestañas lo leen de `CasoEmergenciaContexto`. `/emergencias` queda como bandeja (`emergencias/index.tsx`) con métricas de los casos cargados, aviso de los casos propios en atención y el número de casos abiertos en el título de la pestaña del navegador. El detalle agrupa datos del servicio y ruta en tarjetas, el teléfono del custodio es un enlace `tel:` con botón para copiar y el estado del caso tiene su propio badge. Se retira `PanelCaso.tsx`. Las rutas siguen protegidas por `emergencia.bandeja`.
+- **Componente local:** `EstadisticasBandeja.module.css`, marcado `BRECHA-UI` (a `Stat` de `@ai27-tech/ui` 0.3.0-beta.2 le falta una variante de énfasis), solo con tokens `--ui-*`.
+  **Verificación:** `tsc --build --force`, `eslint . --max-warnings=0` y `vite build` sin errores; `vitest run` 117 archivos y 1858 pruebas en verde. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `tests/viajes/DashboardMonitoreo.test.tsx`
+- `src/features/emergencias/{BandejaEmergencias,DialogoResolucion,ListaCasos}.tsx`, `src/features/emergencias/etiquetas.ts`
+- `src/features/emergencias/{BitacoraEmergencia,EmergenciaShell,EsqueletoEmergencia,EstadisticasBandeja,EstadoEmergenciaBadge,NavegacionEmergencia,ResumenEmergencia,TelefonoCustodio}.tsx`, `src/features/emergencias/CasoEmergenciaContexto.ts`, `src/features/emergencias/EstadisticasBandeja.module.css` (nuevos)
+- `src/features/emergencias/PanelCaso.tsx`, `src/routes/_private/emergencias.tsx` (eliminados)
+- `src/routes/_private/emergencias/index.tsx`, `src/routes/_private/emergencias/$id/{route,index,bitacora}.tsx` (nuevos)
+- `tests/emergencias/BandejaEmergencias.test.tsx`, `tests/emergencias/polling.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:02 13:50
+
+**Resumen:** Revisión de la auditoría contra `tracer.48` antes de confirmarla en commits por área. Corrige un defecto de la regla de aprobación, una prueba que dependía de la zona del navegador y deja documentado el trabajo de DEC-156 que la entrada anterior no cubría.
+**Cambios:**
+
+- **Solicitudes:** «Aprobar» se bloquea de nuevo con la fecha del servicio vencida. `bloqueoAprobacion` comparaba un instante con `Z` usando una función que solo lee hora de pared del panel y nunca bloqueaba.
+- **Pruebas:** `CrearViaje.test.tsx` espera el instante en `America/Mexico_City` (DEC-156 #6) y no el de la zona del navegador.
+- **DEC-156 (ya en el árbol, sin entrada previa):** `src/lib/fechas.ts` con la zona y el formato del panel (#6 y #7), inicio del administrador en `/monitoreo/dashboard` (#4) y subtítulo del login (#8). Pendiente de #8: segunda pantalla para el código y mensajes de código vencido e IdP no disponible.
+- **Dashboard:** una sola vista, los viajes en curso, sin pestañas ni selector de vista. Se retira «Últimos 7 días» (`reporteEstados`, cambios de estado) porque sus cifras no correspondían a la tabla; lo decidió el Lead y enmienda DEC-136 #3 (DEC-160). Filtros: estado, cliente (solo con viajes de dos o más clientes) y fecha de creación. La columna «Cerrado» (siempre vacía en «en curso») se cambia por «Cliente». `lib/api/reportes.ts` y los mocks de `reporteEstados` quedan sin uso; su retiro queda para otro PR.
+- **Viajes:** comentario de `causaTransicion.ts` actualizado: la cancelación en nombre del cliente (DEC-156 #1 y #2, `tracer.49`) volverá a exigir motivo cuando el panel la ofrezca.
+- **Informe de auditoría:** nueva sección 11 con lo anterior, la corrección del inicio del administrador y lo que `tracer.49` deja desactualizado de la sección 7.2.
+  **Verificación:** `tsc --build --force` y `eslint . --max-warnings=0` sin errores; `vitest run --maxWorkers=3` 117 archivos y 1853 pruebas en verde. Cada commit de la rama compila por separado. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `FilaKpis.tsx`, `TarjetaViajes.tsx`, `filtrosViajes.ts`, `kpis.ts`, `useDashboardMonitoreo.ts` y sus pruebas; se eliminan `TarjetaCambiosEstado.tsx` y `rangoUltimosSiete.ts`)
+- `src/mocks/data.ts`
+- `tests/viajes/DashboardMonitoreo.test.tsx`
+- `tests/viajes/parametrosDashboard.property.test.ts`
+- `src/features/solicitudes/afordancias.ts`
+- `src/features/viajes/detalle/causaTransicion.ts`
+- `tests/viajes/CrearViaje.test.tsx`
+- `tests/viajes/causaTransicion.test.ts`
+- `docs/auditoria/2026-11-30-alineacion-contrato-tracer48.md`
+- `CHANGELOG.md`
+
+## 2026:11:30 18:00
+
+**Resumen:** Auditoría del panel contra el contrato `tracer.48` y el backend promovido (`-m`: bff v0.1.26, operacion v0.1.23, mensajeria v0.1.12, identidad v0.1.10). La interfaz deja de ofrecer acciones que el backend rechaza y traduce los rechazos reales. Donde el backend y el contrato difieren, manda el backend y el código lleva `BRECHA-CONTRATO`.
+**Cambios:**
+
+- **Errores (`lib/api`):** un 400/422 es `kind: 'invalido'`, ya no `'red'` ("falla de conexión"). Un 2xx sin cuerpo (p. ej. el `201` de la nota de emergencia) es éxito.
+- **Emergencias:** activar solo en `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA` (bff `admiteEmergencia`); en otro estado no terminal el botón sale deshabilitado con la explicación. Se traducen `viaje_no_admite_emergencia`, `transicion_invalida` y el 404 de activación. La nota ya no se reporta como fallo ni se duplica.
+- **Conversaciones:** la escritura respeta `escritura_hasta`; en `tipo=solicitud` el administrador no reclama y sí interviene (envía y transfiere) por herencia (DEC-148 #20, #47); 403 sin reintento; `client_message_id` nuevo tras un 4xx.
+- **Viajes:** alta y asignación con todas las unidades activas (roster completo), columna «Cliente de la unidad» con marca de préstamo, tipo de servicio y cliente en el detalle, mensajes reales para los 400/409 de asignación, fecha y ETA; refresco tras un 409 de transición; bandeja con estado legible y paginación por cursor; sin `PATRULLA_EN_CAMINO` en filtros.
+- **Dashboard:** vista «Últimos 7 días» con `reporteEstados` (DEC-136 #3), indicador de frescura y "Sin clientes asignados" (DEC-149 #24).
+- **Histórico, ficha y evidencia:** cerrar una estadía ya cerrada o resolver una incidencia ya resuelta (404 del backend) avisa y recarga sin sacar del viaje; cualquier 409 al abrir incidencia es "ya hay una abierta" y el botón se deshabilita con una en atención; GPS con todas las páginas; sondeo del escaneo acotado (el backend no escanea, todo queda `pendiente`).
+- **Solicitudes:** no se aprueba con la fecha del servicio vencida, no se confirma un segundo pago tardío, la fecha del pago se acota a la vigencia, textos según el rol y `VENCIDA` con su propio badge.
+- **Sesión y administración:** la caché se vacía al salir, al cortar la sesión y al entrar otro usuario; segundo factor obligatorio (DEC-094; código demo `123456`); una cuenta de cliente no entra al panel; refresco programado coordinado; una organización desactivada no se edita; se retiran códigos que no existen en contrato ni backend.
+- **Permisos:** `solicitud.conversacion.reclamar` (COT) y `solicitud.conversacion.intervenir` (ADM).
+- **Mocks:** códigos, orden de validación y forma de error `{ codigo, mensaje }` como el backend `-m`.
+  **Verificación:** `vitest run` 116 archivos y 1821 pruebas en verde; `tsc --build --force`, `eslint . --max-warnings=0` y `vite build` sin errores. No se probó contra un backend en ejecución ni se corrió `playwright`.
+  **Pendiente (backend, contrato o Producto):** documentar en el contrato `viaje_no_admite_emergencia`, `transicion_invalida`, los 409 `conflicto`/400 de asignación y transición, el 404 de estadía e incidencia, `sujeto_desactivado`/`autoescalamiento` de `fijarClientesSujeto`; guarda de rol de `asignarRecursos` y de `descargarViaje` (JO) en operacion; escáner de adjuntos; lectura de destinos de transferencia para `cotizacion` (Q-D); condiciones en `ViajeResumen`.
+
+## 2026:11:30 14:20
+
+**Resumen:** Rediseño visual de la rama `feature/mejora-ui-roles` con `@ai27-tech/ui`: barra lateral por grupos con modal de configuración (tema claro u oscuro), Solicitudes, Roster, Conversaciones, Catálogos y Administración. Es presentación: no cambia contrato, rutas ni facultades por rol. El pin a `tracer.48` y el alcance por rol de los mocks ya están en las dos entradas siguientes (12:37 y 12:20).
+**Cambios:**
+
+- **Barra lateral y cuenta:** las entradas se agrupan en Inicio, Operación y Gestión (`gruposVisiblesPara`; los grupos sin entradas para el rol no se muestran). La cuenta pasa a un `ConfiguracionModal` con datos del usuario, tema y cierre de sesión. `rolLabels` se mueve a `navigationConfig.ts`. El tema (`lib/tema.ts`) se guarda en `localStorage`, por omisión oscuro, y se aplica en `main.tsx` antes del primer render.
+- **Router:** se quita el skeleton genérico de ruta pendiente (`defaultPendingComponent`); cada pantalla pinta su propio skeleton.
+- **Solicitudes:** la bandeja y las conversaciones comparten `PageHeader` con `Tabs`. `DetalleSolicitud` se reordena en columna principal y columna lateral de acciones e histórico, con skeleton de la misma forma.
+- **Roster:** `Roster`, `UnidadForm` y `ClientesMonitoristas` con componentes de la librería. En `UnidadForm` los custodios se buscan en un selector y se quitan con un clic, y los errores salen en su campo tras intentar guardar. Mismos permisos y mismas llamadas.
+- **Conversaciones:** layout de dos paneles a pantalla completa (`ConversacionesLayout`), `ListaTrabajo`, `CabeceraConversacion`, `ListaMensajes` (burbujas por lado, separador de día, carga de mensajes anteriores sin mover la lectura), `Compositor` (Enter envía, Shift+Enter salto de línea) y skeletons con la forma de la pantalla. Excepción a `ai27-tech-library-first`: no usa la mensajería de la librería por indicación del equipo; pendiente de registrarse como DEC.
+- **Catálogos:** pestañas con contador, `FilterTable` y `Pagination`, formularios con `FormField`, y validaciones de captura como funciones puras (`validaciones.ts`). Sin CSS propio.
+- **Administración:** `SeccionUsuarios` y `SeccionOrganizaciones` con `FilterBar`, `Table` y `Pagination`. El alta de usuario pasa a `GrupoRadios` para el rol. La paginación por cursor admite saltar a una página ya visitada.
+- **Componentes locales:** `EnlaceAccion` (botón con aspecto de enlace) y `GrupoRadios`, marcados como brecha de UI. El inventario completo, con propuestas para la librería y cuatro defectos observados, está en `.kiro/specs/estilos-propios-conversaciones-catalogos/BRECHAS-UI.md`.
+- **Mocks de emergencias:** al reclamar, `responsable_id` es el `sub` del token de quien reclama, para que la interfaz le ofrezca resolver.
+- **Pruebas:** nuevas o ampliadas en `tests/layout` (grupos, tema, configuración de cuenta), `tests/administracion` (alta de usuario, paginación por cursor), `tests/catalogos`, `tests/roster`, `tests/solicitudes` y `tests/conversaciones`. `e2e/roster.spec.ts` se actualiza al formulario nuevo de unidad: vehículo y custodio son selectores con búsqueda (antes botones y casillas) y el paso de página usa el botón "Next page" de `Pagination`, que ya no muestra el número de página.
+  **Verificación:** `vitest run` 114 archivos y 1694 pruebas en verde; `tsc --build --force` y `eslint .` sin errores. `prettier --check` pasa sobre los archivos de la rama; con el checkout de Windows en CRLF, `pnpm run format:check` avisa de todo el repo por los saltos de línea. `playwright test` (`CI=1`, 2 workers): 5 pruebas en verde tras actualizar `e2e/roster.spec.ts`, que antes fallaba en CI. La prueba manual en `dev:mock` no se ejecutó.
+  **Pendiente:**
+- Registrar como DEC la excepción de Conversaciones sin la mensajería de la librería (BRECHAS-UI).
+- Migrar a la librería los componentes locales cuando publique el equivalente (`MasterDetail`, lista seleccionable, `PanelHeader`, `Button variant="link"`, `RadioGroup`).
+  **Archivos modificados:**
+- `src/components/layout/{AppShell,NavigationSidebar,SessionTopbar}.tsx`, `src/components/layout/navigationConfig.ts`, `src/components/layout/ConfiguracionModal.tsx` (nuevo)
+- `src/components/acciones/EnlaceAccion.{tsx,module.css}` (nuevo), `src/components/formularios/GrupoRadios.tsx` (nuevo)
+- `src/lib/tema.ts` (nuevo), `src/main.tsx`, `src/app/router.tsx`, `src/routes/_private/jefe-operativo/panel.tsx`
+- `src/features/solicitudes/{Solicitudes,BandejaSolicitudes,DetalleSolicitud}.tsx`, `src/features/solicitudes/useSolicitudes.ts`
+- `src/features/roster/{Roster,UnidadForm,ClientesMonitoristas,ClientesMonitoristaForm}.tsx`, `src/features/roster/useRoster.ts`
+- `src/features/conversaciones/{ConversacionesLayout,CabeceraConversacion,Compositor,EtiquetasConversacion,ListaMensajes,SkeletonsConversaciones}.tsx` (nuevos), `src/features/conversaciones/{useCargaAlFinal.ts,conversaciones.module.css}` (nuevos), `src/features/conversaciones/{BandejaConversaciones,ListaTrabajo,PanelConversacion}.tsx`
+- `src/features/catalogos/{Catalogos,CustodioForm,VehiculoForm}.tsx`, `src/features/catalogos/{EstadoCatalogo,SeccionCatalogo,SeccionCustodios,SeccionVehiculos}.tsx` (nuevos), `src/features/catalogos/validaciones.ts` (nuevo)
+- `src/features/administracion/{Administracion,AdministracionAutorizada,AltaUsuarioDialog,OrganizacionFormDialog,PanelUsuario,SeccionOrganizaciones,SeccionUsuarios}.tsx`, `src/features/administracion/{mensajes,paginacionCursor}.ts`
+- `src/mocks/emergencias.ts`, `src/mocks/browser.ts`
+- `.kiro/specs/estilos-propios-conversaciones-catalogos/BRECHAS-UI.md` (nuevo)
+- `tests/layout/{configuracion-cuenta.test.tsx,grupos-navegacion.test.ts,tema.test.ts}` (nuevos), `tests/layout/{navigation-visibility.test.ts,requiere-capacidad.test.tsx}`
+- `tests/administracion/{alta-usuario.test.tsx,paginacion-cursor.test.ts}` (nuevos), `tests/administracion/{dod-acceso-administracion,encabezado-administracion,panel-y-secciones}.test.tsx`
+- `tests/catalogos/validaciones.test.ts` (nuevo), `tests/catalogos/Catalogos.test.tsx`
+- `e2e/roster.spec.ts`
+- `tests/roster/Roster.test.tsx`, `tests/solicitudes/{Solicitudes,TransferirSolicitud}.test.tsx`, `tests/conversaciones/BandejaConversaciones.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:11:30 12:37
+
+**Resumen:** El panel y sus mocks pasan a `@ai27-tech/contracts@0.1.0-tracer.48` (roles por operación, DEC-152). El contrato es la fuente de verdad: donde el mock o la matriz de capacidades decían otra cosa, se corrigen. `tracer.48` solo cambia descripciones; no cambia ninguna forma.
+**Cambios:**
+
+- **Pin del contrato:** `package.json`, `pnpm-workspace.yaml` y `pnpm-lock.yaml` de `tracer.47` a `tracer.48`.
+- **Matriz de capacidades (`lib/permisos`):** `clientes.listar` pasa a cualquier rol interno (listado compartido para el selector y los nombres de la bandeja, DEC-152 #15). Nueva `conversacion.atender` (marcar atendida y registrar recibos): `ejecutivo` y `cotizacion`; el administrador queda como excepción declarada, porque en chats de viaje solo lee, reclama, envía y libera su propio reclamo (DEC-152 #11).
+- **Interfaz de conversaciones:** el administrador ya no ve "Marcar atendida" ni envía recibos de lectura en chats de viaje (en solicitudes sigue registrando recibos). Todos los roles internos resuelven el nombre del cliente en la bandeja, incluidos `ejecutivo`, `supervisor`, `coordinador` y `cotizacion`.
+- **Fecha y hora del servicio:** el formulario rechaza una fecha pasada o igual al momento de guardar, como el contrato (`400`, DEC-152 #14).
+- **Mocks:** `GET /clientes` para todo rol interno; vehículos y custodios los leen Jefe Operativo, Coordinador y Administrador y los escriben Coordinador y Administrador; `obtenerAsignacion` da `403` a `ejecutivo`, `reaccion` y `cotizacion`; `completarFechaHora` da `400` con fecha pasada; el administrador no marca atendida ni registra recibos en chats de viaje.
+- **Mocks, corrección de un exceso mío:** se quita el filtro por cliente de la bandeja de conversaciones del Supervisor y el Coordinador. La bandeja es única y no se acota por cliente ni por tenant (DEC-129, DEC-131).
+- **Pruebas:** se ajustan Catálogos (el Coordinador ya lee y escribe), Solicitudes (Cotización pide `/clientes`) y Fecha y hora (fecha futura). Nuevas: `tests/viajes/FechaHoraFormFutura.test.tsx`, el Administrador en `BandejaConversaciones.test.tsx` y los casos de `tracer.48` en `tests/mocks/alcancePorRol.test.ts`.
+  **Pendiente:**
+- `CONTEXT.md` dice que el monitoreo se acota por `unidad`; el contrato y el código lo acotan por cliente (DEC-149 #18). El glosario está desactualizado (repo de contexto; no se tocó).
+- El contrato no lista roles para `descargarViaje` ni para los reportes; que el Jefe Operativo no los vea sigue saliendo de la matriz de la interfaz.
+  **Archivos modificados:**
+- `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `README.md`, `CHANGELOG.md`
+- `src/lib/permisos/{capacidades,excepciones,permisos.test}.ts`
+- `src/features/conversaciones/{BandejaConversaciones,PanelConversacion}.tsx`, `src/features/conversaciones/useConversacion.ts`, `src/features/viajes/detalle/fechaHoraForm.tsx`
+- `src/mocks/{data,handlers,roster}.ts`
+- `tests/mocks/alcancePorRol.test.ts`, `tests/catalogos/Catalogos.test.tsx`, `tests/solicitudes/Solicitudes.test.tsx`, `tests/viajes/FechaHoraYEta.test.tsx`, `tests/viajes/FechaHoraFormFutura.test.tsx` (nuevo), `tests/conversaciones/BandejaConversaciones.test.tsx`
+
+## 2026:11:30 12:20
+
+**Resumen:** Los mocks pasan a una sola fuente de verdad y cada rol ve solo lo que le corresponde. Antes solo `GET /viajes` filtraba por cliente; el detalle, la ficha, el histórico, el expediente, los reportes, las conversaciones y las emergencias devolvían datos de cualquier cliente a cualquier rol, y el alcance del Monitorista era una lista fija por rol que el Roster no podía cambiar.
+**Cambios:**
+
+- **Directorio único (`src/mocks/directorio.ts`):** personas, jerarquía y "mis clientes" viven en un solo lugar. Administración, Roster y los filtros de alcance leen y escriben el mismo estado. Las ocho cuentas demo existen como usuarios, con el `sub` de su token. Si el Jefe Operativo reasigna un cliente a un Monitorista, ese Monitorista lo ve (o deja de verlo) en Viajes, Dashboard y Reportes. Se elimina la copia de sujetos del roster y los tres handlers duplicados de `/sujetos` (`handlersSujetosConsulta` los comparte).
+- **Alcance y capacidad en los handlers (`src/mocks/alcance.ts`):** todo lo que cuelga de un viaje responde `403` sin la capacidad del rol y `404` si el viaje es de un cliente fuera del alcance. Cubre detalle, transiciones (la capacidad depende del destino), ETA, fecha y hora, asignación, ficha, bitácora, incidencias, estadías, expediente, adjuntos, escolta y emergencias del viaje. Reportes y dashboard cuentan solo los viajes del alcance, así que cuadran con la lista. Conversaciones: `403` por capacidad; el Supervisor y el Coordinador solo ven las de sus clientes. Emergencias: la bandeja es de Reacción, Supervisor y Coordinador; reclamar y resolver, solo de Reacción.
+- **Datos coherentes entre pantallas:** las conversaciones demo apuntan al viaje y al cliente que tienen en el almacén (antes el `viaje_id` se calculaba del id y no coincidía). La bitácora, las estadías y los adjuntos pasan al registro del viaje (almacén v4): el reinicio y la persistencia los alcanzan y el expediente sale de la misma fuente. La bitácora la firma quien la registra. El expediente muestra el estado real del viaje. La aptitud de la escolta sale del roster simulado, no de dos unidades fijas. Aprobar una solicitud crea el viaje con el mismo id y cliente.
+- **Semilla:** nuevo Monitorista (Sergio, `CLI-1003`) y jerarquía Coordinador, Supervisor, Monitorista para las cuentas demo. Ids de alta de usuario sin choque con los sembrados.
+- **Pruebas:** `tests/mocks/alcancePorRol.test.ts` (54 casos) cubre alcance por cliente, capacidad por rol, reasignación en el Roster, reportes, conversaciones, emergencias y los flujos entre pantallas. Se ajusta `panel-y-secciones.test.tsx`, que daba por hecho que había un solo Monitorista activo.
+- **README:** sección "Coherencia entre pantallas y alcance por rol".
+  **Verificación:** `vitest run` 113 archivos y 1676 pruebas en verde (antes 112 y 1622); `tsc --build --force` y `eslint` sin errores.
+  **Pendiente:**
+- La bandeja de emergencias del Supervisor y del Coordinador muestra todos los casos, como dice el spec ("ver todos los casos"). Si deben limitarse a sus clientes, es un cambio de una línea en `emergencias.ts`; hay que confirmarlo con Producto.
+- El Ejecutivo ve la bandeja de conversaciones completa: ninguna fuente define alcance por cliente para ese rol.
+- Las organizaciones de Administración ("Transportes Norte") y los clientes del catálogo ("Cliente Norte") no están relacionados en los mocks.
+  **Archivos modificados:**
+- `src/mocks/directorio.ts` (nuevo), `src/mocks/alcance.ts` (nuevo)
+- `src/mocks/administracion.ts`, `src/mocks/roster.ts`, `src/mocks/data.ts`, `src/mocks/handlers.ts`, `src/mocks/almacen-viajes.ts`, `src/mocks/emergencias.ts`, `src/mocks/solicitudes.ts`
+- `tests/mocks/alcancePorRol.test.ts` (nuevo), `tests/administracion/panel-y-secciones.test.tsx`
+- `README.md`, `CHANGELOG.md`
+
+## 2026:11:25 15:52
+
+**Resumen:** Se corrigen las dos pruebas e2e que fallaron en GitHub (`login.spec.ts` y `session-cut.spec.ts`). Ninguna era un defecto de la aplicación: una usaba una cuenta sin permiso para la pantalla que probaba, y la otra no tenía margen para la latencia del bundle mock.
+**Cambios:**
+
+- **`e2e/login.spec.ts`:** la prueba "credenciales válidas conceden sesión y navegan al destino" entraba con `operador@demo.ai27`, que es Jefe Operativo. El dashboard de monitoreo no es de ese rol (DEC-149 #8), así que la app mostraba "sin permiso" y el encabezado "Dashboard de Monitoreo" nunca aparecía. Ahora entra con `monitorista@demo.ai27`.
+- **`playwright.config.ts`:** se sube el tiempo de espera de las aserciones (`expect.timeout`) de 5 s a 15 s. El bundle mock espera 2,5 s en cada petición de la API (`LATENCY_MS` en `src/mocks/browser.ts`), y el flujo de `session-cut.spec.ts` encadena login, lista y refresh, que tardan unos 8 s. El corte de sesión sí funcionaba.
+  **Verificación:** las cinco pruebas e2e pasan en local con `CI=1` y dos workers (`login` 3, `session-cut` 1 y `roster` 1). Antes fallaban dos, de forma reproducible. `eslint e2e playwright.config.ts` y `tsc --build --force` sin errores.
+  **Pendiente:**
+- La latencia de 2,5 s del mock viene del cambio de la barra de progreso (`PageProgress`); si se prefiere no alargar las esperas, se puede bajar la latencia solo para los e2e.
+  **Archivos modificados:**
+- `e2e/login.spec.ts`
+- `playwright.config.ts`
+- `CHANGELOG.md`
+
+## 2026:11:25 15:41
+
+**Resumen:** Afinación de acciones y vistas por rol, módulo a módulo (spec `afinacion-roles-modulo-a-modulo`; DEC-149 y DEC-152). El panel decide qué ve y qué hace cada uno de los nueve roles con una sola política de capacidades (`lib/permisos`), sube `@ai27-tech/contracts` de `tracer.40` a `tracer.47`, cambia "mis unidades" por "mis clientes", separa `403` de `404`, agrega el módulo de solicitudes (cotización, pago, aprobación y su conversación) y se adapta a la ruptura de `tracer.45`. La rama lleva además tres cambios que no son de roles: el formulario de crear viaje, la barra de progreso de la página y un parche de la línea del tiempo del detalle.
+**Cambios:**
+
+- **Política de capacidades:** nuevo `src/lib/permisos` (`capacidades.ts`, `excepciones.ts`, `puede.ts`, `roles.ts`, `transiciones.ts`). Es de lista blanca: un rol que la matriz no nombra niega la capacidad, incluido `cotizacion` (noveno rol). El administrador hereda toda capacidad salvo las excepciones declaradas con su fuente (bandeja de emergencias, reclamar, devolver, transferir y resolver emergencias, y `obtenerMiAlcance`). `puedeArmarRoster`, `puedeUsarMonitoreo`, `puedeCerrar`, `puedeAdministrar`, `puedeCorregirIncidencia` y las afordancias de emergencias pasan a ser adaptadores sobre `puede`.
+- **Navegación y rutas:** `NAV_ITEMS` usa un solo modelo con capacidad y se retira `ocultarPara`. `RequiereCapacidad` y `SinPermiso` muestran "sin permiso" sin cerrar la sesión y sin pedir los datos del recurso. Entradas nuevas: Panel y Solicitudes. `cotizacion` aterriza en la bandeja de solicitudes. Catálogos para Jefe Operativo (lectura), Coordinador y Administrador; Reportes sin cambio de roles.
+- **Viajes:** la bandeja muestra Cliente y Escolta y, con la lista vacía, distingue "sin clientes asignados" de "sin viajes" con `obtenerMiAlcance` (solo monitorista, supervisor y coordinador). Crear viaje se habilita al administrador. El detalle filtra las acciones por estado y rol, y se retiran aprobar, rechazar y la fecha previa a aprobar, que pasan a solicitudes. La ficha queda en solo lectura para el Jefe Operativo y no se pide a ejecutivo, reacción ni cotización. El histórico y el expediente aplican sus capacidades.
+- **Errores:** `403` se muestra como "sin permiso" sin reintentar y `404` como "no encontrado" o "ya no disponible", sin hablar de permisos. Se corrige el texto que decía "rol o alcance".
+- **Emergencias y conversaciones:** la entrada de menú de emergencias es para reacción, supervisor y coordinador. El administrador activa emergencias y opera el chat del viaje; el servidor puede responderle `403` o `404` hasta que `mensajeria` cambie. Supervisor y coordinador leen las conversaciones sin acciones. No se ofrece transferir en viaje ni en emergencias (DT-28).
+- **Roster y administración:** "mis clientes" con `fijarClientesSujeto` reemplaza "mis unidades"; solo se ofrecen clientes activos, y uno asignado que se desactivó se muestra como desactivado y se quita del payload. La unidad lleva el campo opcional "cliente al que sirve". El selector de rol ofrece los nueve valores.
+- **Solicitudes (nuevo):** `src/features/solicitudes` con bandeja y detalle por capacidad. El Jefe Operativo solo ve las solicitudes `PAGADO` y sin datos comerciales (`cotizacion` y `pago` en `null` significan "oculto"). Acciones por rol: aprobar y rechazar (Jefe Operativo y administrador), cotizar, reprogramar y confirmar pago, también el tardío desde `VENCIDA` (cotización y administrador), y revertir pago (solo administrador). Moneda fija `MXN`, monto desde cero y fecha del servicio futura. Conversación de la solicitud y transferirla a otro usuario `cotizacion`, con el destino de `listarSujetos?rol=cotizacion&activo=true`.
+- **Mocks:** `autorizarMock` aplica la política a los handlers; filtro por "mis clientes", `403` por rol, `404` fuera de alcance, `obtenerMiAlcance`, `fijarClientesSujeto` y solicitudes con las guardas del contrato.
+- **Dependencias:** `@ai27-tech/contracts` de `0.1.0-tracer.40` a `0.1.0-tracer.47` y `@ai27-tech/ui` de `0.3.0-beta.1` a `0.3.0-beta.2`; se amplían las versiones permitidas en `pnpm-workspace.yaml`. Se retiran los estados que `tracer.45` quitó del viaje.
+- **Sin relación con roles (entraron en la misma rama):** `CrearViaje.tsx` se reestructura con una vista previa de la solicitud (`SolicitudVistaPrevia.tsx`) y la captura de fecha y hora (`fechaHora.ts`), alineada con el portal del cliente; `PageProgress.tsx` reemplaza a `RouteProgressBar.tsx` con el `ProgressBar` de la librería; `progresoViaje.module.css` es un parche temporal marcado `BRECHA-UI` para la línea del tiempo horizontal.
+- **Pruebas:** nuevas por rol en viajes, ficha, histórico, expediente, dashboard, emergencias, conversaciones, roster, administración, catálogos, solicitudes y la tabla de la política.
+- **Documentación:** spec `afinacion-roles-modulo-a-modulo` (requisitos, diseño, tareas, brechas y diagramas de roles y Happy Paths); el spec `alineacion-ui-roles-capacidades` queda marcado como reemplazado.
+  **Verificación:** `tsc --build --force` sin errores; `eslint .` sin errores; `vitest run`: 106 archivos y 1531 pruebas en verde; `npm run build:mock` compila. `prettier --check .` informa 311 archivos, entre ellos archivos que la rama no toca; los archivos nuevos revisados pasan. No se ejecutó `test:e2e`, no se revisó en navegador y nada se probó contra un backend real.
+  **Pendiente:**
+- Backend y contrato (tareas del Lead): el servidor aún no devuelve `403` al Jefe Operativo en avanzar el viaje, ETA, estadías y bitácora; activar emergencia, el chat del viaje y la escritura de Catálogos del Coordinador siguen respondiendo `403` o `404`; `listarSujetos` no está abierto a `cotizacion` (el selector de transferir da `403` hasta entonces); los roles por operación se documentan en la ola `tracer.48`, en espera.
+- Sin definir: nombre del responsable y transferir en viaje y emergencias (DT-28); botones de override conversacional (PM-008).
+- Cerrar DT-24 en el repo de contexto lo registra el Lead.
+  **Archivos modificados:**
+- `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`
+- `src/lib/permisos/*` (nuevos), `src/components/permisos/*` (nuevos), `src/components/layout/*`
+- `src/routes/_private/*`, `src/routes/__root.tsx`, `src/app/router.tsx`, `src/app/shell/PageProgress.tsx` (nuevo), `src/components/layout/RouteProgressBar.tsx` (eliminado)
+- `src/features/viajes/*` (incluye `useMiAlcance.ts`, `crear/SolicitudVistaPrevia.tsx`, `crear/fechaHora.ts` y `detalle/progresoViaje.module.css`, nuevos, y `detalle/decisionSolicitud.ts`, eliminado)
+- `src/features/solicitudes/*` (nuevo), `src/features/conversaciones/*`, `src/features/emergencias/*`, `src/features/monitoreo/*`
+- `src/features/roster/*` y `src/features/administracion/*` (se eliminan `UnidadesMonitoristas*`, `useUnidadesMonitoristas.ts` y `opcionesUnidades.ts`)
+- `src/features/catalogos/*`
+- `src/lib/api/*` (incluye `solicitudes.ts` y `usuarios.ts`, nuevos), `src/lib/contracts/*`, `src/lib/hooks/*`
+- `src/mocks/*` (incluye `autorizacion.ts` y `solicitudes.ts`, nuevos)
+- `src/styles/globals.css`
+- `tests/*` (viajes, administracion, solicitudes, emergencias, layout, catalogos, roster, sesion, conversaciones)
+- `.kiro/specs/afinacion-roles-modulo-a-modulo/*` y `.kiro/specs/alineacion-ui-roles-capacidades/*`
+
+## 2026:11:18 17:14
+
+**Resumen:** Rediseño de las pestañas del viaje (Detalle, Ficha técnica, Histórico y Expediente) con `@ai27-tech/ui`. La ficha se edita en un modal, el histórico lee todas las páginas de bitácora, estadías e incidencias, y las emergencias activas se muestran como alerta en el detalle.
+**Cambios:**
+
+- **Ficha técnica:** dos columnas: contexto de solo lectura a la izquierda, ficha confirmada y edición a la derecha. La ficha muestra tracto, contenedores en tabla y GPS como badges con su identificador. La edición pasa a un modal y el borrador vive en el padre, así que cerrar sin guardar no pierde lo capturado. Guardar cierra el modal y muestra un toast. Se quita el `Card` envolvente del editor, porque su `overflow: hidden` impedía que la barra «Guardar ficha» quedara fija. El esqueleto de carga tiene la forma de la vista.
+- **Detalle del viaje:** datos del viaje y escolta con `Section`; ruta con `Timeline`; escolta con un bloque por unidad. La alerta de emergencias activas va junto a la de incidencia: roja si hay casos sin atender y ámbar si todos están en atención. Se quita el aviso verde de éxito de la activación.
+- **Histórico del viaje:** la bitácora pasa a bloques con autor, hora y texto, en un contenedor con scroll de 24rem que baja a la última nota. Las estadías van en tabla a ancho completo, con badges de autorización y estado, duración «En curso» para las abiertas y confirmación al cerrar, porque el cierre no se puede deshacer. Las incidencias van en bloques. Los formularios de nota, estadía e incidencia van en modales. Motivo y autorización se muestran con etiquetas en español (`etiquetas.ts`). Cada sección va en una tarjeta con `Section` y separador.
+- **Lectura completa de listas paginadas:** bitácora, estadías e incidencias solo leían la primera página, así que las entradas nuevas no aparecían. `leerTodasLasPaginas` sigue `cursor_siguiente` hasta el final.
+- **Expediente y evidencia:** la descarga va en una `Section` con el botón en el encabezado, que muestra estado de carga con `loading`; el contenido se lista con badges y los errores van en `Alert`. La evidencia avisa que el almacén de V1 aún no está listo, muestra el motivo cuando un adjunto no es descargable, abre el selector de archivo con un botón que muestra el nombre elegido y limpia la selección tras una subida exitosa.
+- **Emergencias:** la lista de casos se carga una sola vez en el detalle, y la comparten la alerta y el carril. `useEmergenciasViaje` acepta `habilitado` para no pedir la lista a roles sin carril. Los errores de activación siguen como alerta roja.
+- **Pruebas:** nuevas `FichaConfirmadaLectura` y `FichaModalEdicion`. Se ajustan `FichaEditor`, `FichaTecnicaViaje`, `HistoricoViaje`, `ExpedienteViaje`, `EvidenciaViaje` y `activacion` a la nueva disposición. Se agregan pruebas de paginación de bitácora y estadías, de la confirmación al cerrar una estadía y de la alerta de emergencias.
+  **Verificación:** `tsc --noEmit` sin errores. `eslint` sin errores en `src/features/viajes`, `src/features/emergencias` y `tests/emergencias`. Pruebas de `tests/viajes` y `tests/emergencias`: 307 de 307 en verde. No se revisó en navegador.
+  **Pendiente:**
+- Revisión visual de las pestañas en navegador: ancho de columnas, scroll de bitácora y altura igual de las tarjetas de la fila superior.
+- Texto de resolución de incidencias: `ResolucionIncidenciaEntrada.resolucion` es obligatorio en el contrato. Mostrarlo o dejar de pedirlo requiere cambios en `pf-pkg-contracts` y `operacion`.
+- Textos de trabajo pendientes de aprobación de Producto: aviso del almacén de evidencia y alerta de emergencias activas.
+- Un caso de emergencia resuelto y no cerrado no genera alerta.
+- La paginación completa de estadías e incidencias se verificó con MSW, no contra el backend real.
+  **Archivos modificados:**
+- `src/features/viajes/ficha/FichaTecnicaViaje.tsx`
+- `src/features/viajes/ficha/FichaEditor.tsx`
+- `src/features/viajes/historico/HistoricoViaje.tsx`
+- `src/features/viajes/historico/useHistoricoViaje.ts`
+- `src/features/viajes/historico/EstadiaForm.tsx`
+- `src/features/viajes/historico/etiquetas.ts` (nuevo)
+- `src/features/viajes/detalle/DetalleViaje.tsx`
+- `src/features/viajes/ViajeShell.tsx`
+- `src/features/viajes/AvisoActivacionEmergencia.tsx` (nuevo)
+- `src/features/viajes/activacionEmergenciaContexto.ts`
+- `src/features/viajes/expediente/ExpedienteViaje.tsx`
+- `src/features/viajes/expediente/BotonDescargarExpediente.tsx`
+- `src/features/viajes/evidencia/EvidenciaViaje.tsx`
+- `src/features/viajes/evidencia/ListaAdjuntos.tsx`
+- `src/features/viajes/evidencia/SubirEvidencia.tsx`
+- `src/features/emergencias/activacion/AccionEmergencia.tsx`
+- `src/features/emergencias/activacion/AlertaEmergenciasActivas.tsx` (nuevo)
+- `src/features/emergencias/activacion/SeccionEmergenciasViaje.tsx`
+- `src/features/emergencias/activacion/useEmergenciasViaje.ts`
+- `tests/viajes/FichaConfirmadaLectura.test.tsx` (nuevo)
+- `tests/viajes/FichaModalEdicion.test.tsx` (nuevo)
+- `tests/viajes/FichaEditor.test.tsx`
+- `tests/viajes/FichaTecnicaViaje.test.tsx`
+- `tests/viajes/HistoricoViaje.test.tsx`
+- `tests/viajes/ExpedienteViaje.test.tsx`
+- `tests/viajes/EvidenciaViaje.test.tsx`
+- `tests/emergencias/activacion.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:11:17 15:35
+
+**Resumen:** Dashboard de monitoreo (E8-T17, Bloque B) rediseñado con `@ai27-tech/ui`: KPI de viajes en tránsito y aprobados, tabla de viajes con filtros de estado y fecha, y el spec `dashboard-monitoreo-ui` con sus brechas. La entrada cubre toda la rama: los tres commits de spec y los cambios sin commitear del dashboard.
+**Cambios:**
+
+- Spec `dashboard-monitoreo-ui`: requisitos, diseño, tareas con su estado actual, `BRECHAS-UI.md` (brechas 1 a 9) y `.config.kiro`. Se quitan del alcance el CSS propio, las animaciones y el indicador de frescura.
+- Funciones puras: mapa estado→Badge (EN_TRANSITO en `secure`, con punto y pulso; sin `solid` ni `pill`), conteos por estado, paginación, y filtro por estado y fecha con periodos predefinidos (hoy, esta semana, este mes).
+- Componentes: `TarjetaKpi` (Card, Stat y Badge), `FilaKpis` (en curso: viajes en tránsito y aprobados; últimos 7 días: viajes del periodo y cerrados) y `TarjetaViajes` (tabla con paginación y enlace a la bandeja).
+- `DashboardMonitoreo`: barra de filtros (Estado y Fecha), `PageHeader`, y estados de error, vacío y sin acceso. Se quitan el selector de vista, la distribución por estado, el botón «Actualizar» y el indicador de proyección.
+- Hook `useDashboardMonitoreo`: se conserva `reintentar`. Se quitan `recargando`, `actualizar` y `actualizadoEn`. Las claves de consulta y el sondeo no cambian.
+- Pruebas: `funcionesPuras.test.ts` y `filtrosViajes.test.ts` (unitarias), y `tests/viajes/DashboardMonitoreo.test.tsx` reescrito para el comportamiento actual (KPI, filtro de estado, vacío, error con reintento y 403).
+  **Verificación:** `tsc --build` sin errores. `eslint .` sin avisos. `vitest run`: 659 de 659 en verde (89 archivos). `format:check` falla en 400 archivos, incluidos archivos sin cambios en esta rama; es un problema previo del repo. No se ejecutó `test:e2e` ni la verificación manual en `dev:mock`.
+  **Pendiente:** revisar la fuente de datos de «Todos los viajes» (el contrato exige `desde` y `hasta` sin `en_curso`); enviar las brechas a la librería; revisión visual en claro y oscuro (tarea 8.2); pruebas de componente adicionales (tarea 7.1).
+  **Archivos modificados:**
+- `.kiro/specs/dashboard-monitoreo-ui/.config.kiro`
+- `.kiro/specs/dashboard-monitoreo-ui/BRECHAS-UI.md`
+- `.kiro/specs/dashboard-monitoreo-ui/design.md`
+- `.kiro/specs/dashboard-monitoreo-ui/requirements.md`
+- `.kiro/specs/dashboard-monitoreo-ui/tasks.md`
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`
+- `src/features/monitoreo/dashboard/useDashboardMonitoreo.ts`
+- `src/features/monitoreo/dashboard/FilaKpis.tsx` (nuevo)
+- `src/features/monitoreo/dashboard/TarjetaKpi.tsx` (nuevo)
+- `src/features/monitoreo/dashboard/TarjetaViajes.tsx` (nuevo)
+- `src/features/monitoreo/dashboard/distribucion.ts` (nuevo)
+- `src/features/monitoreo/dashboard/estadoBadge.ts` (nuevo)
+- `src/features/monitoreo/dashboard/filtrosViajes.ts` (nuevo)
+- `src/features/monitoreo/dashboard/filtrosViajes.test.ts` (nuevo)
+- `src/features/monitoreo/dashboard/funcionesPuras.test.ts` (nuevo)
+- `src/features/monitoreo/dashboard/kpis.ts` (nuevo)
+- `src/features/monitoreo/dashboard/paginar.ts` (nuevo)
+- `tests/viajes/DashboardMonitoreo.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:11:17 09:27
+
+**Resumen:** Bloque 9 del spec `adopcion-ui-0-3-0` (R8, R9, R10): las cargas de bloque usan `Skeleton*` dentro de un `role="status"` con nombre accesible; los «No hay …» de bloque usan `EmptyState`; el selector de clientes es searchable; los conteos del dashboard pasan a `Stat` en `Grid`.
+**Cambios:**
+
+- **Cargas:** `ClienteSelector`, roster de `CrearViaje`, `ListaTrabajo`, `SeccionEmergenciasViaje`, `BandejaConversaciones`, `FichaTecnicaViaje`, `DashboardMonitoreo` y las listas de `HistoricoViaje`.
+- **Vacíos:** `EmptyState` en `ClienteSelector`, `CrearViaje`, `ListaCasos`, `SelectorCaso`, `PanelConversacion`, `UnidadForm`, `UnidadesMonitoristaForm`, `FichaEditor`, `FichaTecnicaViaje`, `DetalleViaje`, `DashboardMonitoreo`, los `emptyState` de `Timeline` (histórico y `PanelCaso`).
+- **Selector de clientes:** `Select variant="searchable"` con `noResultsText`.
+- **Dashboard:** las tablas de conteo pasan a `Stat` en `Grid`. `IndicadorFrescura` y el texto DEC-136 se conservan.
+- **Pruebas:** ajustes de selectores en `DashboardMonitoreo`, `ClienteSelector`, `CrearViaje` y `BandejaConversaciones`. La prueba de texto libre del selector se reescribió para la búsqueda.
+- **Especificación:** `tasks.md` con bloque 9 marcado y `BRECHAS.md` con la sección 9.
+  **Verificación:** `tsc --build` sin errores. `vitest run`: 631 de 631 en verde. `eslint .` sin avisos. `vite build --mode mock` sin errores. `test:e2e`: 5 de 5 en verde.
+  **Pendiente:** `Stat` sin `loading` (decisión en BRECHAS.md, sección 9). Revisión visual en claro y oscuro (tarea 12.2).
+
+## 2026:11:13 16:50
+
+**Resumen:** Bloque 8 del spec `adopcion-ui-0-3-0` (R6): la bitácora, las estadías y las incidencias del histórico de viaje, y las notas de `PanelCaso`, pasan a `Timeline` de `@ai27-tech/ui`. Las acciones por registro se conservan en `content`.
+**Cambios:**
+
+- **Histórico del viaje** (`HistoricoViaje.tsx`): tres listas sobre `Timeline`. Estadía y acción «Cerrar estadía»; incidencia en atención (`warning`) o resuelta (`completed`), con «Resolver incidencia» solo si `puedeCorregir`. Las cargas usan un contenedor `role="status"` con `aria-label`.
+- **Notas de emergencia** (`PanelCaso.tsx`): las notas pasan a `Timeline`. «Nota de resolución» va en `content`. «Cargar más notas» queda fuera.
+- **Especificación:** `tasks.md` con bloque 8 marcado y `BRECHAS.md` con la sección 8.
+  **Verificación:** `tsc --build` sin errores. `vitest run`: 631 de 631 en verde, sin cambios en las pruebas. `eslint .` sin avisos. `vite build --mode mock` sin errores.
+  **Pendiente:** revisión visual de la línea de tiempo en claro y oscuro (tarea 12.2). Los puntos de bitácora y notas usan `status: completed` por decisión propia, no por D-D.
+
+## 2026:11:13 18:15
+
+**Resumen:** Bloque 7 del spec `adopcion-ui-0-3-0` (R7): los `input type="datetime-local"` de crear viaje, ETA y fecha-hora pasan a `DateTimeInput` de `@ai27-tech/ui`. Se añadió un helper de pruebas para escribir en ese control, porque tiene dos partes (fecha y hora) que no responden a `fireEvent`.
+
+**Cambios:**
+
+- **Crear viaje y detalle:** `CrearViaje.tsx`, `etaForm.tsx` y `fechaHoraForm.tsx` usan `DateTimeInput`. Se quitó el comentario que decía que la librería no tenía selector de fecha. El placeholder «DD/MM/YYYY HH:MM» se quitó (ahora se ve «DD/MM/AAAA»).
+- **Pruebas:** nuevo `tests/helpers/fechaHora.ts` con `escribirFechaHora`, y su prueba de humo. `CrearViaje.test.tsx` y `DecisionSolicitud.test.tsx` usan el helper. Una prueba nueva verifica el error de fecha vacía.
+- **Comentario:** `adaptadorCrearViaje.ts` ya no dice «datetime-local». `fechaHoraAISO` no cambió.
+- **Especificación:** `tasks.md` con bloque 7 marcado y `BRECHAS.md` con la sección 7.
+
+**Verificación:** `tsc --build` sin errores. `vitest run`: 631 de 631 en verde. `eslint src tests e2e` sin avisos. `playwright test`: 5 de 5 en verde.
+
+**Pendiente:** confirmar el texto del placeholder nuevo, revisar en navegador si Enter en el campo de fecha envía el formulario, y decidir cómo mostrar la precarga de ETA y fecha-hora que llega con zona horaria (BRECHAS.md, sección 7.6).
+
+## 2026:11:13 17:30
+
+**Resumen:** Bloque 6 del spec `adopcion-ui-0-3-0` (R5): los pares etiqueta-valor de la ficha técnica y del panel de usuario pasan a `DescriptionList`. Se eliminó la función local `Dato`. `DetalleViaje` queda sin cambios por una decisión pendiente, y `ExpedienteViaje` no tenía pares manuales.
+
+**Cambios:**
+
+- **Ficha técnica** (`FichaTecnicaViaje.tsx`): `DatosViaje` y `FichaConfirmada` usan `DescriptionList` de 2 columnas. Destinos ocupa el ancho completo. Se quitó `Dato`.
+- **Panel de usuario** (`PanelUsuario.tsx`): la tabla de dato y valor pasa a `DescriptionList`. Se quitaron `datoCampo` y `datoValor` de `mensajes.ts`.
+- **Especificación:** `tasks.md` con bloque 6 marcado y `BRECHAS.md` con la sección 6.
+
+**Verificación:** `tsc --build` sin errores. `vitest run`: 629 de 629 en verde. `eslint` sin avisos en `src/features/viajes/ficha`, `src/features/administracion` y `tests`.
+
+**Pendiente:** decidir la cabecera de `DetalleViaje` (BRECHAS.md, 6.3) y si los encabezados de las tarjetas de ficha pasan a `Section` (6.4). Revisión visual en claro y oscuro (tarea 12.2).
+
+## 2026:11:13 17:00
+
+**Resumen:** Bloque 5 del spec `adopcion-ui-0-3-0` (R4): los `div` con `display: flex` o `grid` en línea pasan a `Stack`, `Inline` y `Grid` de `@ai27-tech/ui`, en `src/features` y en los componentes compartidos de `components/layout` y de la ruta de panel. Quedan 11 apariciones de 97: 3 en `AppShell` (fuera de alcance por D3) y 8 en `Form` o `CardFooter`, que son componentes de la librería sin props de disposición.
+
+**Cambios:**
+
+- **Viajes:** historico (`HistoricoViaje` y formularios), detalle (`DetalleViaje` y formularios), evidencia, expediente, crear, ficha y bandeja.
+- **Emergencias:** `PanelCaso`, bandeja, lista, diálogo, banner y activación.
+- **Roster y catálogos:** unidades, formularios, vehículos y custodios.
+- **Conversaciones y monitoreo:** lista, banner, bandeja, dashboard, indicador de frescura.
+- **Layout y ruta:** `SessionTopbar`, `StubPage` y `routes/_private/jefe-operativo/panel.tsx`.
+- **Especificación:** `tasks.md` con bloque 5 marcado y `BRECHAS.md` con la sección 5.
+
+**Verificación:** `tsc --build` sin errores. `vitest run`: 629 de 629 en verde. `eslint` sin avisos en `src`, `tests` y `e2e`. `playwright test`: 5 de 5 en verde.
+
+**Pendiente:** unificar el enfoque de los formularios (`Stack as={Form}` frente a `Stack` dentro de `Form`), y la revisión visual en claro y oscuro (tarea 12.2).
+
+## 2026:11:13 16:00
+
+**Resumen:** Bloque 4 del spec `adopcion-ui-0-3-0`: los encabezados de página pasan a `PageHeader`, las rutas de detalle usan `Breadcrumb` con navegación TanStack, y los bloques con `h2` pasan a `Section`. Se corrigió el selector del vehículo en la prueba e2e de roster. `Section` no pinta encabezado fuera del modo plegable, así que sus títulos llevan `role="heading" aria-level={2}`; esto se propone a la librería en `BRECHAS.md`, sección 4.
+
+**Cambios:**
+
+- **Encabezados (4.1 y 4.2):** `PageHeader` en Catálogos, Roster, BandejaViajes, BandejaEmergencias, BandejaConversaciones, DashboardMonitoreo, StubPage y Administración. En Administración, el foco y `aria-labelledby` se conservan con un `span` dentro del título.
+- **Breadcrumb (4.3):** DetalleViaje, FichaTecnicaViaje, HistoricoViaje y ExpedienteViaje. Nuevo `src/components/layout/EnlaceRuta.tsx`, que pasa `href` como `to` a `Link`.
+- **Section (4.4):** Catálogos, Roster, UnidadesMonitoristas, PanelCaso, SeccionEmergenciasViaje, SeccionUsuarios y PanelUsuario. Se quitaron los `aria-label` que la librería ignoraba.
+- **Pruebas:** 9 archivos en `tests/viajes/` con stub de `Link`; prueba nueva de encabezados de Administración (3 casos) y de enlaces del breadcrumb (1 caso). `e2e/roster.spec.ts`: selector del vehículo corregido.
+- **Especificación:** `tasks.md` con bloque 4 marcado y `BRECHAS.md` con la sección 4.
+
+**Verificación:** `tsc --build`, `eslint src tests e2e` y `vite build --mode mock` sin errores. `vitest run`: 629 de 629 en verde. `playwright test`: 5 de 5 en verde.
+
+**Pendiente:** revisión visual en claro y oscuro (tarea 12.2). Decidir si los nombres de las secciones pasan a «Datos del viaje» y «Emergencias del viaje» (BRECHAS.md, sección 4.3).
+
+## 2026:11:13 13:40
+
+**Resumen:** Bloque 3 del spec `adopcion-ui-0-3-0`: los mensajes `role="alert|status"` escritos a mano pasan al componente `Alert` de `@ai27-tech/ui`, por área. Se migraron 80 de 99 usos. Los 19 que quedan son textos de carga (bloque 9), una región `aria-live`, un error de campo y cuatro bloques de resultado en `CrearViaje`; todos están documentados en `BRECHAS.md`, sección 3.
+
+**Cambios:**
+
+- **Roster** (`roster/`): `Alert` en `Roster`, `UnidadForm`, `UnidadesMonitoristas` y `UnidadesMonitoristaForm`. Errores con reintento usan `BloqueError`.
+- **Catálogos** (`catalogos/`): `Alert` en `Catalogos`, `CustodioForm` y `VehiculoForm`.
+- **Administración** (`administracion/`): 12 archivos. Diálogos, `PanelUsuario`, `AlcanceEditor` y secciones.
+- **Emergencias** (`emergencias/`): `Alert` en bandeja, panel, lista, diálogo y activación. Región `aria-live` sin cambios.
+- **Conversaciones** (`conversaciones/`): `Alert` y `BloqueError` en bandeja, lista y panel. El panel vuelve a tocarse en el bloque 10.
+- **Viajes y monitoreo** (`viajes/`, `monitoreo/dashboard/`): `Alert` y `BloqueError` en crear, detalle, evidencia, expediente, ficha, histórico, bandeja y dashboard.
+- **Especificación:** `tasks.md` con bloque 3 marcado y `BRECHAS.md` con la sección 3.
+
+**Verificación:** `tsc --build`, `eslint .` y `vite build --mode mock` sin errores. `vitest run`: 625 de 625 en verde. No se cambiaron pruebas en este bloque.
+
+**Archivos modificados:** 40 archivos bajo `src/features/` (listados en el commit de cada área), `.kiro/specs/adopcion-ui-0-3-0/tasks.md`, `.kiro/specs/adopcion-ui-0-3-0/BRECHAS.md` y `CHANGELOG.md`.
+
+## 2026:11:13 12:45
+
+**Resumen:** Se corrigieron las 21 pruebas en rojo. La causa era la librería `0.3.0-beta.1`: el `Select` dentro de `FormField` toma como nombre accesible la etiqueta del campo y ya no el placeholder. Las pruebas ahora buscan el selector por su etiqueta. También se eliminaron los wrappers locales `components/ui/Button.tsx` y `Input.tsx`, porque el portal debe usar solo `@ai27-tech/ui`.
+
+**Cambios:**
+
+- **Pruebas corregidas** (solo cambian los selectores; las aserciones de valor se conservan con `toHaveTextContent`):
+  - `tests/viajes/ClienteSelector.test.tsx` y `tests/viajes/CrearViaje.test.tsx`: `Cliente` en lugar de `Selecciona un cliente`.
+  - `tests/roster/Roster.test.tsx`: `Vehículo` en lugar de `Elige un vehículo`.
+  - `tests/viajes/CierreViaje.test.tsx`: `Motivo de cierre`.
+  - `tests/viajes/HistoricoViaje.test.tsx`: `Motivo de la estadía` y `Eje de autorización`.
+- **Eliminado:** `src/components/ui/Button.tsx`, `src/components/ui/Input.tsx` y `tests/Button.test.tsx` (3 pruebas).
+- **Documentado:** `.kiro/specs/adopcion-ui-0-3-0/BRECHAS.md` (causa, corrección y decisión de 1.2) y `tasks.md`.
+
+**Verificación:** `tsc --build`, `eslint .` y `vite build --mode mock` sin errores. `vitest run`: 625 de 625 en verde.
+
+**Archivos modificados:**
+
+- `tests/viajes/ClienteSelector.test.tsx`
+- `tests/viajes/CrearViaje.test.tsx`
+- `tests/viajes/CierreViaje.test.tsx`
+- `tests/viajes/HistoricoViaje.test.tsx`
+- `tests/roster/Roster.test.tsx`
+- `src/components/ui/Button.tsx` (eliminado)
+- `src/components/ui/Input.tsx` (eliminado)
+- `tests/Button.test.tsx` (eliminado)
+- `.kiro/specs/adopcion-ui-0-3-0/BRECHAS.md`
+- `CHANGELOG.md`
+
+## 2026:11:13 12:30
+
+**Resumen:** Se eliminó el wrapper local `components/ui/Button.tsx` y su prueba, porque el portal debe usar solo `@ai27-tech/ui`. Se documentó la causa de las 21 pruebas en rojo: el `Select` de la librería `0.3.0-beta.1` cambió el nombre accesible de su botón al asociar la etiqueta de `FormField`.
+
+**Cambios:**
+
+- **Eliminado:** `src/components/ui/Button.tsx` y `tests/Button.test.tsx` (3 pruebas).
+- **Actualizado:** `.kiro/specs/adopcion-ui-0-3-0/BRECHAS.md` y `tasks.md`.
+
+**Verificación:** `tsc --build` y `eslint .` sin errores. `vitest run`: 604 en verde y 21 en rojo.
+
+## 2026:11:13 12:05
+
+**Resumen:** Bloques 1 y 2 del spec `adopcion-ui-0-3-0`: base, línea base medida y componente `BloqueError`. Se eliminó el wrapper local `components/ui/Input.tsx` (sin importadores). Se conservó `components/ui/Button.tsx` porque lo importa `tests/Button.test.tsx`; la decisión queda pendiente en `BRECHAS.md`.
+
+**Cambios:**
+
+- **Steering de la librería:** `.kiro/steering/ai27-ui-library.md`, copia de `ai27-tech-library-first.md` con `inclusion: always`.
+- **Eliminado:** `src/components/ui/Input.tsx` (sin importadores, R13).
+- **Nuevo:** `src/components/feedback/BloqueError.tsx`, composición de `Alert variant="danger"` con botón "Reintentar" dentro del cuerpo (D1, D-B).
+- **Pruebas:** `tests/feedback/BloqueError.test.tsx` (3 pruebas: rol `alert`, botón dentro del aviso, callback de reintento).
+- **Especificación:** `.kiro/specs/adopcion-ui-0-3-0/BRECHAS.md` (línea base y revisión del CHANGELOG de la librería) y `tasks.md` con bloques 1 y 2 marcados.
+
+**Verificación:** `tsc --build` y `eslint .` sin errores. `vitest run`: 607 pruebas en verde y 21 en rojo, las mismas 21 que había antes de los cambios (ver `BRECHAS.md`, sección 1). **Brecha:** esta línea base no coincide con "625 pruebas en verde" de la entrada del 2026:11:11.
+
+**Archivos modificados:**
+
+- `.kiro/steering/ai27-ui-library.md` (nuevo)
+- `.kiro/specs/adopcion-ui-0-3-0/BRECHAS.md` (nuevo)
+- `.kiro/specs/adopcion-ui-0-3-0/tasks.md`
+- `src/components/ui/Input.tsx` (eliminado)
+- `src/components/feedback/BloqueError.tsx` (nuevo)
+- `tests/feedback/BloqueError.test.tsx` (nuevo)
+- `CHANGELOG.md`
+
+## 2026:11:13 12:00
+
+**Resumen:** Spec `adopcion-ui-0-3-0` para llevar el portal interno al catálogo de `@ai27-tech/ui@0.3.0-beta.1`. Solo documentación: no se modificó código. Recoge la línea base (115 `display:flex|grid` en línea, unos 70 avisos `role="alert|status"` manuales, 12 `<h1>` manuales, 3 `datetime-local`, historiales a mano) y propone 12 bloques de tareas. Las 6 decisiones (D1 a D6) quedaron resueltas el mismo día: sí a `Alert` con "Reintentar" y a `Breadcrumb`; `AppShell` y `Tabs` fuera de este spec; mensajería al final y condicionada al contrato; cargas con contenedor `role="status"`.
+
+**Cambios:**
+
+- Nuevo spec con requisitos, diseño y tareas.
+
+**Archivos modificados:**
+
+- `.kiro/specs/adopcion-ui-0-3-0/requirements.md` (nuevo)
+- `.kiro/specs/adopcion-ui-0-3-0/design.md` (nuevo)
+- `.kiro/specs/adopcion-ui-0-3-0/tasks.md` (nuevo)
+- `CHANGELOG.md`
+
+## 2026:11:11 11:24
+
+**Resumen:** Modo mock con datos coherentes (spec `modo-mock-coherencia-datos`, tareas 1 a 10). Un solo almacén de viajes alimenta listado, detalle, ficha, expediente, incidencias, escolta, emergencias y reportes. Así una transición, una reserva o una emergencia se ve igual en todas las pantallas del mock. Los datos se guardan en `localStorage` solo en modo mock.
+
+**Cambios:**
+
+- **Almacén único** (`src/mocks/almacen-viajes.ts`, nuevo): estado de viajes, semilla con un viaje por cada valor de `EstadoViaje`, lista de estados terminales, persistencia en `localStorage` con clave versionada (`ai27.mock.almacen-viajes.v2`) y `reiniciarAlmacenMock()`. Solo guarda cuando `VITE_ENABLE_MOCKS === 'true'`.
+- **Fachadas** (`src/mocks/data.ts`): se quitan `VIAJES_DEMO`, `DETALLES_VIAJES`, `FICHAS_DEMO`, `INCIDENCIAS_DEMO` y `FILAS_REPORTE_DEMO`. Las funciones exportadas conservan su firma. Cada mutación escribe una vez en el almacén y lo guarda.
+- **Incidencias:** abrir una incidencia agrega la condición `INCIDENCIA`; resolver la última la quita. Un rechazo no cambia el almacén.
+- **Escolta** (`src/mocks/roster.ts`): la reserva vive en el viaje. Una unidad reservada en otro viaje no terminal responde `409 recurso_no_disponible`. Al entrar en estado terminal se libera. Con datos de roster nuevos (`UN-1003` a `UN-1010`) cada viaje en `ASIGNADO` o posterior tiene escolta. Una transición a un estado que la exige sin escolta se rechaza.
+- **Emergencias** (`src/mocks/emergencias.ts`): casos y emergencias por viaje salen del almacén. Se quitan `VIAJE_DEMO` y los ids `viaje-001` y `viaje-terminal`. El detalle de Reacción toma los datos del viaje (`ViajeEmergencia`), incluido el nombre del cliente. Activar en viaje terminal responde `409 viaje_en_estado_terminal` según el estado real.
+- **Ficha** (`src/mocks/handlers.ts`): un viaje sin ficha responde `200` con la forma vacía del contrato. El `404` queda para viaje inexistente. Se quitó el handler duplicado.
+- **Reportes:** `reporteViajesMock` deriva filas del almacén. `reporteEstadosMock` cuenta cambios de estado, según la respuesta de Producto a la Pregunta 9 de E8-T17. Se quita el estado `COMPLETADO` y los ids `VJ-R1` a `VJ-R4`.
+- **Pruebas** (`tests/roster/Roster.test.tsx`): la prueba de alta busca la unidad nueva en la página donde aparece, porque el roster ahora tiene más unidades.
+- **Especificación:** `.kiro/specs/modo-mock-coherencia-datos/` con `tasks.md` (tareas 1 a 10 cerradas) y `BRECHAS.md` (cada brecha con su fuente).
+
+**Decisiones de mock que no fijaba la especificación:** el listado muestra el origen largo del viaje; `em-001` y `em-002` quedan ligadas a `VJ-1010` y `VJ-1006`; el id de una emergencia activada es `em-<activacion_id>`; cada viaje de la semilla cuenta un cambio de estado en su alta.
+
+**Verificación:** `pnpm typecheck` y `eslint` sin errores. `pnpm vitest run`: 85 archivos y 625 pruebas en verde. `pnpm build:mock` y `pnpm build` correctos. El build normal no contiene la clave del almacén. **Pendiente:** la validación manual de los escenarios 1 a 7 y de la recarga en `pnpm dev:mock` (tarea 11 del spec).
+
+**Archivos modificados:**
+
+- `src/mocks/almacen-viajes.ts` (nuevo)
+- `src/mocks/data.ts`
+- `src/mocks/roster.ts`
+- `src/mocks/emergencias.ts`
+- `src/mocks/handlers.ts`
+- `tests/roster/Roster.test.tsx`
+- `.kiro/specs/modo-mock-coherencia-datos/tasks.md` (tareas 1 a 10 marcadas)
+- `.kiro/specs/modo-mock-coherencia-datos/BRECHAS.md` (nuevo)
+
+## 2026:11:10 17:00
+
+**Resumen:** E8-T19 cierra todo lo que se puede verificar sin servidor: el aviso de un rechazo `403` o `409` ya sobrevive a una recarga fallida del detalle, la lista de organizaciones se vuelve a leer tras crear o editar, y el alcance de un Monitorista muestra vehículo y custodios legibles. Se fusionó `pf-wfi-d` y se documenta el Bloque B de usuarios, organizaciones, alcance y revocación (sin entrada previa en este archivo).
+
+**Cambios:**
+
+- **Bloque B de `/administracion`** (`src/features/administracion/`): `SeccionUsuarios`, `PanelUsuario`, `AltaUsuarioDialog`, `AlcanceEditor`, `SeccionOrganizaciones`, `DesactivarOrganizacionDialog` y los diálogos de rol, desactivar, organización y revocación, con el adaptador real inyectado en la ruta y los handlers MSW de `src/mocks/administracion.ts`.
+- **Rechazos del servidor** (`PanelUsuario`, `CambioRolDialog`, `DesactivarUsuarioDialog`): un `403` o `409` muestra su aviso en el panel y vuelve a leer el detalle; si esa lectura falla, el aviso se conserva (R7.3, R7.4).
+- **Organizaciones** (`SeccionOrganizaciones`): crear o editar ya recarga la lista.
+- **Alcance** (`AlcanceEditor`, `opcionesUnidades.ts`): las unidades se muestran con económico, placas y custodios (B-16, `tracer.38`); la tabla titula sus columnas según lo que se elige.
+- **Fusión con `pf-wfi-d`**: se retiró la credencial propia `DEMO_ADMINISTRADOR`; el administrador demo sale de las cuentas por rol.
+- Pruebas: `tests/administracion/panel-y-secciones.test.tsx` (8, incluye la tarea 17.6) y `propiedades.test.ts` (17, fast-check).
+
+**Verificación:** `tsc --build`, `eslint .`, `vite build --mode mock` y `vitest run` (625) en verde. Sin prueba contra el servidor real: `identidad`, `bff` y core responden 404 (DEC-144). Quedan sin escribir las pruebas opcionales 4.7, 5.2, 6.3, 13.2, 17.1 a 17.5 y 17.7.
+
+## 2026:11:10 16:48
+
+**Resumen:** La administración de E8-T19 usa `@ai27-tech/ui` como fuente de verdad. Se eliminan los componentes propios que reimplementaban la librería: los diálogos usan `Modal` directo y las listas usan `Table` con sus estados de carga y vacío. Se corrige una doble codificación de acentos en las pruebas del Bloque B.
+**Cambios:**
+
+- **Componentes eliminados** (`src/features/administracion/`): `EstadoBadge` (pasa a `Badge`), `RegionConsulta` (pasa a `Card`, y `Table` lleva `loading` y `emptyState`), `DialogoAdministracion` (pasa a `Modal`), `SelectorRol` y `SelectorOrganizacion` (pasan a `FormSection` y `Radio` dentro de cada diálogo) y `AvisoBloqueo` (pasa a `Card`).
+- **Diálogos** (`AltaUsuarioDialog`, `CambioRolDialog`, `DesactivarUsuarioDialog`, `DesactivarOrganizacionDialog`, `OrganizacionFormDialog`, `RevocarSesionesDialog`): usan `Modal` con `closeOnEsc`, `closeOnOverlayClick` y `showCloseButton` según haya una solicitud pendiente. Se quita la prop `idEncabezadoSeccion`, que `Modal` ya no necesita.
+- **Pruebas** (`tests/administracion/dialogos-bloque-b.test.tsx` y `flujos-bloque-b.test.tsx`): se corrigen acentos dañados por una doble codificación (UTF-8 leído como Windows-1252 y guardado otra vez en UTF-8). No cambia ninguna prueba.
+  **Pendiente:** al cerrar un diálogo no hay respaldo de foco al encabezado de la sección; `Modal` solo devuelve el foco al elemento que abrió el diálogo. La paginación por cursor usa botones Anterior y Siguiente, porque `Pagination` de la librería es numérica. La librería no trae componentes de texto, encabezado ni layout, así que se usan `p`, `h2`, `h3` y clases utilitarias.
+  **Verificación:** `tsc --build` y `eslint .` sin errores. `vitest run`: 85 archivos y 625 pruebas en verde. Sin prueba contra el servidor real (DEC-144).
+
+## 2026:11:10 15:30
+
+**Resumen:** "Mis unidades" de cada Monitorista en `/roster` (E8-T21, DEC-140 #1, DEC-142 #2, DEC-145). La tarjeta "Unidades de cada Monitorista" deja de ser un aviso de pendiente: lista los Monitoristas activos con sus unidades legibles y permite reemplazar el conjunto con "Editar unidades". Sube el pin de `@ai27-tech/contracts` a `0.1.0-tracer.40`. Para funcionar de punta a punta necesita core con la ola tracer.40 (pf-svc-core #78).
+
+**Cambios:**
+
+- `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`: `@ai27-tech/contracts` pasa de `0.1.0-tracer.39` a `0.1.0-tracer.40`; la versión nueva entra en `minimumReleaseAgeExclude`. No rompió typecheck.
+- `src/lib/api/alcance.ts` y `src/lib/contracts/alcance.ts` (nuevos): `listarMonitoristasActivos` (`GET /sujetos?rol=monitorista&activo=true`), `obtenerAlcanceSujeto` y `fijarUnidadesSujeto` (`PUT`, 204), con los tipos generados del `bff`. Quedan aparte del módulo de administración de E8-T19.
+- `src/lib/api/client.ts`: el cliente acepta `PUT`.
+- `src/features/roster/useUnidadesMonitoristas.ts` (nuevo): lee todas las páginas de Monitoristas activos con su alcance y el roster completo. Fijar invalida `['alcance']` y espera la recarga.
+- `src/features/roster/UnidadesMonitoristas.tsx` y `UnidadesMonitoristaForm.tsx` (nuevos): tabla con el nombre del Monitorista (o su identificador, o "Monitorista sin nombre") y cada unidad como en el roster (`P-101 · ABC-1234`); una unidad inactiva asignada sale marcada "Inactiva". El diálogo ofrece las unidades activas y las ya asignadas aunque estén inactivas, para poder quitarlas. Envío único (también con doble clic) y sin cambios no se guarda. Estados de carga, vacío ("No hay Monitoristas activos."), error con reintento y 403 sin cerrar la sesión.
+- `src/features/roster/mensajes.ts`: `mensajeErrorAlcance` para `409 rol_sin_alcance`, `409 sujeto_desactivado`, `403 autoescalamiento`, `400` (unidad inexistente) y `403`.
+- `src/features/roster/Roster.tsx`: usa la tarjeta nueva en lugar del aviso.
+- `src/mocks/roster.ts`: handlers MSW de las tres operaciones con las reglas del `bff` (el `jefe_operativo` solo con `rol=monitorista`; 400, 409 y 404).
+- `tests/roster/Roster.test.tsx`: 10 pruebas nuevas (lista legible, filtro y paginación, vacío, 403 al listar y al guardar, conjunto completo con un solo PUT, unidad inactiva marcada y quitada, 409 `rol_sin_alcance` y `sujeto_desactivado`, administrador). La prueba de paginación del roster descuenta la lectura completa que hace la tarjeta nueva.
+
+**Verificación:** `pnpm lint` y `pnpm typecheck` sin errores. `pnpm test`: 77 archivos y 533 pruebas en verde. `pnpm build` correcto. `pnpm test:e2e`: 5 de 5. En navegador contra el demo (core tracer.40): `demo-jefe_operativo` y `demo-administrador` asignan y quitan la unidad sembrada a `demo-monitorista`; `identidad.alcance_unidad` lo refleja. `./demo.sh recorrido`: 46 pasos, 0 fallas.
+
+**Archivos modificados:**
+
+- `package.json`
+- `pnpm-lock.yaml`
+- `pnpm-workspace.yaml`
+- `src/lib/api/alcance.ts`
+- `src/lib/api/client.ts`
+- `src/lib/contracts/alcance.ts`
+- `src/features/roster/Roster.tsx`
+- `src/features/roster/UnidadesMonitoristas.tsx`
+- `src/features/roster/UnidadesMonitoristaForm.tsx`
+- `src/features/roster/mensajes.ts`
+- `src/features/roster/useUnidadesMonitoristas.ts`
+- `src/mocks/roster.ts`
+- `tests/roster/Roster.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:11:10 13:54
+
+**Resumen:** E8-T19 sube el pin a `@ai27-tech/contracts@0.1.0-tracer.40` y escribe el adaptador HTTP real de `AdministracionPort` sobre los tipos generados (tareas 19.1 y 19.2). El servidor (`identidad`, `bff`, core) aún no sirve las rutas: responden 404 y no pasan a `-m` antes del demo del 11 (DEC-144). Por eso el adaptador no se inyecta por omisión; se cablea en la tarea 16.1.
+
+**Cambios:**
+
+- **Pin:** `package.json`, `pnpm-lock.yaml` y `minimumReleaseAgeExclude` de `pnpm-workspace.yaml` pasan de `tracer.39` a `tracer.40`.
+- **Adaptador real** (`src/lib/api/administracion.ts`): `crearAdministracionHttp()` con las 15 operaciones del tag `administracion` del `bff`. Traduce wire a modelo de vista sin inventar `nombre` ni `identificador_usuario`. `fijarAlcance` hace el `PUT` (204) y vuelve a leer el alcance. `revocarSesiones` limita la espera con `AbortSignal.timeout`.
+- **Cliente HTTP** (`src/lib/api/client.ts`): admite `PUT` y `AbortSignal` (B-18).
+- **Modelos** (`src/lib/contracts/administracion.ts`): `esPropio` reemplaza a `idpSubject` (B-14); `nombre` e `identificadorUsuario` son opcionales (B-15); `Organizacion` pierde `tenant` (el id es el tenant, DEC-112) y gana `usuariosActivos`; el alcance y el cambio de alcance siguen la forma del wire; `ResultadoRevocacion` trae `sesionesRevocadas`.
+- **`relacionConSesion`** toma `es_propio` del servidor; ya no compara identificadores.
+- **`clasificarError`**: `sujeto_desactivado`, `rol_cruza_audiencia`, `autoescalamiento` (403), los tres códigos de alcance y `organizacion_desactivada`.
+- **Diálogos:** texto de respaldo para usuarios sin nombre (`etiquetas.ts`); el alta de organización genera un `id` con `crypto.randomUUID()` al abrir y lo reutiliza al reintentar (DEC-144 #2).
+- Pruebas: `tests/administracion/adaptadorHttp.test.ts` (17) y ajustes en `dialogos-bloque-b` y `dod-autoescalada`.
+- Spec de E8-T19 (`BRECHAS.md`, `requirements.md`, `design.md`, `tasks.md`) actualizado con `tracer.40` y las decisiones DEC-139 a DEC-145.
+
+**Verificación:** con los tipos de `tracer.40`: `tsc --build`, `eslint .`, `vite build --mode mock` y `vitest run` (559) en verde. No hay prueba de punta a punta: el servidor no sirve las rutas todavía.
+
+## 2026:11:10 12:15
+
+**Resumen:** Modo mock con inicio de sesión para los siete roles internos (spec `modo-mock-roles-internos`). Cada rol entra con su cuenta `<cuenta>@demo.ai27` y la contraseña `demo1234`. Cada cuenta tiene su propio `sub` y su `sesion_id`. La renovación conserva rol, `sub` y `sesion_id`, y las conversaciones mock siguen a la cuenta que inició sesión.
+
+**Cambios:**
+
+- `src/mocks/data.ts`: catálogo `CUENTAS_DEMO` con las siete cuentas. Sustituye `DEMO_CREDENTIALS` y `DEMO_CLAIMS`. Nuevas funciones `sujetoDeCuenta`, `sesionDeCuenta`, `cuentaPorCredenciales`, `cuentaPorRol` y `cuentaPorRefreshToken`. `createSessionWire(cuenta)` emite el `refresh_token` como `mock.refresh.<cuenta>.<uuid>`. `SUJETO_CONVERSACIONES_DEMO` pasa de `usr-demo-1` a `usr-demo-operador`.
+- `src/mocks/handlers.ts`: `POST /sesion` valida contra el catálogo y responde 401 sin `access_token` si las credenciales son inválidas, vacías, ausentes o si el cuerpo no es JSON. Al iniciar sesión reinicia el estado de conversaciones con el sujeto de la cuenta. `POST /sesion/refresh` toma la cuenta del `refresh_token` y responde 401 si el token no corresponde a ninguna cuenta. Se reparó el texto con codificación doble en las líneas de sesión.
+- Pruebas nuevas: `tests/sesion/cuentasDemo.test.ts` (login, refresh, unicidad de `sub` y `sesion_id`, y 401) y `tests/conversaciones/sujetoSesion.test.ts`. Se ajustaron `tests/contracts/sesion.test.ts` y `tests/sesion/SessionContext.test.tsx` a la nueva firma de `createSessionWire`.
+- `README.md` y `.env.example`: documentan las siete cuentas y la contraseña común.
+- Spec `.kiro/specs/modo-mock-roles-internos/`: requisitos, diseño, tareas, línea base de verificación y metadatos.
+
+**Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `pnpm test`: 77 archivos y 523 pruebas en verde. `pnpm test:e2e` (login, roster y session-cut): 5 de 5. `pnpm build` produce un `dist/` sin `demo1234` ni `@demo.ai27`.
+
+**Archivos modificados:**
+
+- `.env.example`
+- `README.md`
+- `src/mocks/data.ts`
+- `src/mocks/handlers.ts`
+- `tests/contracts/sesion.test.ts`
+- `tests/sesion/SessionContext.test.tsx`
+- `tests/sesion/cuentasDemo.test.ts`
+- `tests/conversaciones/sujetoSesion.test.ts`
+- `.kiro/specs/modo-mock-roles-internos/.config.kiro`
+- `.kiro/specs/modo-mock-roles-internos/design.md`
+- `.kiro/specs/modo-mock-roles-internos/linea-base.md`
+- `.kiro/specs/modo-mock-roles-internos/requirements.md`
+- `.kiro/specs/modo-mock-roles-internos/tasks.md`
+- `.kiro/specs/modo-mock-roles-internos/tasks.meta.json`
 
 ## 2026:11:09 13:11
 
