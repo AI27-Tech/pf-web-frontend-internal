@@ -9,7 +9,9 @@ Son dos piezas, ambas dentro de `/catalogos` (pestaña «Vehículos»):
 1. **Sección «Vehículo en Motive»** de cada vehículo: muestra el enlace vigente (número de Motive y desde cuándo), permite **enlazar**, **cambiar** y **quitar**, y muestra la historia de enlaces anteriores, de solo lectura.
 2. **Lista «Vehículos de Motive sin enlazar»**: cada fila trae las sugerencias del backend por número económico. Confirmar una sugerencia enlaza. Sin sugerencia, la persona elige a mano el vehículo del catálogo.
 
-**Estado de la superficie contractual (verificado contra `v0.1.0-tracer.55`).** El `bff` publica las seis operaciones: `obtenerEnlaceMotiveVehiculo`, `crearEnlaceMotive`, `cambiarEnlaceMotive`, `quitarEnlaceMotive`, `listarEnlacesMotive` y `listarVehiculosMotiveSinEnlazar`. Son idénticas en `tracer.53` y `tracer.55`. El panel hoy fija `tracer.48`, que **no** las trae: el pin se sube como parte de este spec (ver `BRECHAS.md`, B-4). Lo que el contrato **no** ofrece (códigos de máquina para cada causa de `409`, un componente de confirmación y paginación por cursor en la librería) está en `BRECHAS.md`; el comportamiento afectado queda marcado **[CONDICIONADO a B-n]** y no se rellena con una alternativa.
+**Estado de la superficie contractual (verificado contra `v0.1.0-tracer.55`).** El `bff` publica las seis operaciones: `obtenerEnlaceMotiveVehiculo`, `crearEnlaceMotive`, `cambiarEnlaceMotive`, `quitarEnlaceMotive`, `listarEnlacesMotive` y `listarVehiculosMotiveSinEnlazar`. Son idénticas en `tracer.53` y `tracer.55`. El panel hoy fija `tracer.48`, que **no** las trae: el pin se sube a `tracer.55` como parte de este spec, con aprobación del Lead (ver `BRECHAS.md`, B-4). Lo que el contrato o la librería **no** ofrecen (códigos de máquina para cada causa de `409`, un componente de confirmación, paginación por cursor y la marca de las reservas B2710 y B2711) está en `BRECHAS.md`. El comportamiento que sigue dependiendo de algo ausente queda marcado **[CONDICIONADO a B-n]** y no se rellena con una alternativa.
+
+**Decisiones del Lead del 2026-12-08.** El Lead aprobó el pin `tracer.55`, el orden por `number` con vacíos al final, un contador neutro de «sin enlazar» para los tres roles, el mensaje genérico en el `409` con prevención en la interfaz y el enlace solo para `administrador`, `coordinador` y `jefe_operativo`. Las citó como **DEC-169**, que **aún no existe** en el repo de contexto (último publicado: DEC-168). Hasta que se registre, se tratan como «decidida, pendiente de registro como DEC».
 
 **Marca de origen.** Lo que sale del contexto, del contrato o de un DEC se cita. Todo lo que describe **disposición visual, textos nuevos y dónde vive cada pieza** es una **propuesta de diseño pendiente de validar con Producto y Diseño** y lleva la etiqueta **[PROPUESTA]**. No viene del contexto ni del contrato.
 
@@ -115,7 +117,7 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 #### Acceptance Criteria
 
 1. WHEN la persona abre la pestaña «Vehículos», THE EnlaceMotive_UI SHALL solicitar `listarVehiculosMotiveSinEnlazar` y mostrar, por cada elemento, el `number` (o «Sin número» si es `null`), el `vehicle_id`, el `vin` (o «—» si es `null`), `primera_muestra_en`, `ultima_muestra_en` (con `lib/fechas`) y las sugerencias. [PROPUESTA: la lista va como tarjeta encima de la tabla de vehículos.]
-2. THE EnlaceMotive_UI SHALL recorrer el cursor (`cursor_siguiente`) hasta que sea `null` y SHALL NOT reordenar ni filtrar en el cliente el conjunto que devuelve el `bff`. El orden es el del servidor (`vehicle_id` ascendente según `bff.yaml`). [CONDICIONADO a B-5: el brief y la tarjeta dicen «por número de Motive».]
+2. THE EnlaceMotive_UI SHALL recorrer el cursor (`cursor_siguiente`) hasta que sea `null` y SHALL NOT filtrar en el cliente el conjunto que devuelve el `bff`. THE EnlaceMotive_UI SHALL ordenar la lista en pantalla de forma ascendente por `number` y SHALL colocar al final los elementos sin `number` (`null` o vacío), conservando entre ellos el orden en que llegaron del `bff` (`vehicle_id` ascendente según `bff.yaml`). El orden por `number` lo decidió el Lead el 2026-12-08 (citado como DEC-169, pendiente de registro); el contrato no lo garantiza, por eso se ordena en el panel. [PROPUESTA: la comparación de `number` es alfanumérica natural, de modo que `B2` va antes que `B10`; el Lead no precisó el criterio.]
 3. WHERE un elemento trae **una** sugerencia, THE EnlaceMotive_UI SHALL mostrar el par `number` ↔ `economico` y una acción «Confirmar enlace» que, al activarse, envía `crearEnlaceMotive` sobre el `vehiculo_id` sugerido con el `vehicle_id` de la fila.
 4. WHERE un elemento trae **varias** sugerencias (económicos repetidos), THE EnlaceMotive_UI SHALL mostrarlas todas con su `economico` y los datos del vehículo del catálogo que permitan distinguirlas (placas), SHALL exigir que la persona elija una y SHALL NOT preseleccionar ninguna.
 5. WHERE un elemento trae `sugerencias` vacío, THE EnlaceMotive_UI SHALL ofrecer «Elegir vehículo» con un selector de vehículos del catálogo `activa` y sin enlace vigente, y SHALL NOT mostrarlo como error ni con alerta roja (DEC-163 #9).
@@ -123,7 +125,8 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 7. WHEN el `bff` responde `201` a un enlace desde la lista, THE EnlaceMotive_UI SHALL quitar la fila de la lista tras refrescarla, SHALL mostrar un aviso de éxito y SHALL actualizar la sección «Vehículo en Motive» del vehículo si está abierta.
 8. WHEN la lista viene vacía, THE EnlaceMotive_UI SHALL mostrar un estado vacío que indique que no hay vehículos de Motive pendientes de enlazar, visualmente distinto del estado de carga y del de error.
 9. WHILE la solicitud está en curso, THE EnlaceMotive_UI SHALL mostrar un estado de carga con la forma de la tabla y SHALL NOT mostrar el estado vacío ni el de error. IF la solicitud falla distinto de `403`, THEN THE EnlaceMotive_UI SHALL mostrar un estado de error con reintento y SHALL NOT mostrar como vigente una lista cargada antes.
-10. WHERE un vehículo de Motive no existe en el catálogo de Argos (hoy B2710 y B2711), THE EnlaceMotive_UI SHALL mostrarlo en la lista sin sugerencias y sin alerta, y SHALL NOT ofrecer crearlo (el catálogo no se da de alta desde esta pantalla).
+10. WHERE un vehículo de Motive no existe en el catálogo de Argos, THE EnlaceMotive_UI SHALL mostrarlo en la lista sin sugerencias y sin alerta, y SHALL NOT ofrecer crearlo (el catálogo no se da de alta desde esta pantalla).
+11. THE EnlaceMotive_UI SHALL NOT separar ni marcar de forma distinta los vehículos B2710 y B2711 en la lista: según el Lead son reservas de AI27 y deben verse «en reserva», pero cómo se marcan no está definido. Hasta que se defina, aparecen como cualquier otro elemento sin sugerencias. [CONDICIONADO a B-6]
 
 ### Requirement 8: Errores de las operaciones de enlace
 
@@ -133,8 +136,8 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 
 1. IF `crearEnlaceMotive` o `cambiarEnlaceMotive` responde `400`, THEN THE EnlaceMotive_UI SHALL mostrar un aviso general del diálogo («El identificador de Motive no es válido»), SHALL conservar la selección y SHALL NOT reintentar con el mismo valor.
 2. IF responde `404` porque el vehículo no existe, THEN THE EnlaceMotive_UI SHALL indicar que el vehículo ya no existe y ofrecer recargar la lista de vehículos.
-3. IF responde `409`, THEN THE EnlaceMotive_UI SHALL mostrar un mensaje que explique la causa **cuando el `codigo` de máquina la distinga** (vehículo dado de baja, el vehículo ya tiene enlace vigente, o el vehículo de Motive ya está enlazado a otro vehículo), SHALL conservar lo seleccionado y SHALL ofrecer recargar el estado. [CONDICIONADO a B-1]
-4. IF responde `409` y el `codigo` está ausente o no es reconocido, THEN THE EnlaceMotive_UI SHALL mostrar el mensaje genérico «El enlace cambió en otra operación o el vehículo de Motive ya está enlazado. Recarga e intenta de nuevo.» y SHALL ramificar solo por `status` y `codigo`, nunca por el `mensaje` del `bff`.
+3. IF responde `409`, THEN THE EnlaceMotive_UI SHALL mostrar un mensaje genérico, sin distinguir la causa: «El enlace cambió en otra operación o el vehículo de Motive ya está enlazado. Recarga e intenta de nuevo.», SHALL conservar lo seleccionado y SHALL ofrecer recargar el estado. La decisión del Lead (2026-12-08, citada como DEC-169, pendiente de registro) es mensaje genérico con prevención en la interfaz.
+4. THE EnlaceMotive_UI SHALL prevenir los `409` conocidos antes de enviar: SHALL NOT ofrecer enlazar ni cambiar un vehículo `inactiva`, SHALL usar `PUT` y no `POST` cuando ya hay enlace vigente, y SHALL ofrecer en la elección manual solo vehículos `activa` sin enlace vigente. THE EnlaceMotive_UI SHALL ramificar solo por `status`, nunca por el `mensaje` ni por un `codigo` del `bff`.
 5. IF la solicitud falla por red o por un `5xx`, THEN THE EnlaceMotive_UI SHALL mostrar un aviso de fallo, SHALL NOT presentar la acción como realizada, SHALL conservar lo seleccionado y SHALL permitir reintentar.
 6. THE EnlaceMotive_UI SHALL NOT mostrar datos de posición, direcciones ni coordenadas en ningún aviso ni en los registros del navegador: la pantalla maneja solo configuración del enlace.
 
@@ -160,6 +163,20 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 4. THE EnlaceMotive_UI SHALL NOT comunicar el estado «Sin enlazar» solo con color.
 5. THE EnlaceMotive_UI SHALL usar `lib/fechas` para toda fecha y hora y SHALL NOT definir colores, tamaños ni iconos propios fuera de los tokens `--ui-*` y de `lucide-react`.
 
+### Requirement 11: Contador neutro de «sin enlazar»
+
+**User Story:** Como rol habilitado, quiero ver cuántos vehículos de Motive están pendientes de enlazar, para saber de un vistazo si hay trabajo en Catálogos.
+
+#### Acceptance Criteria
+
+1. WHILE el rol efectivo es `administrador`, `coordinador` o `jefe_operativo`, THE EnlaceMotive_UI SHALL mostrar en la cabecera de Catálogos un contador «N sin enlazar», donde N es el número de elementos de `listarVehiculosMotiveSinEnlazar`.
+2. THE EnlaceMotive_UI SHALL mostrar el contador en tono neutro, SHALL NOT usar color ni icono de alerta, error o advertencia, y SHALL NOT comunicar el contador solo con color. Un vehículo sin enlace no es una falla (DEC-163 #7).
+3. WHILE la lista de «sin enlazar» está cargando o falló, THE EnlaceMotive_UI SHALL NOT mostrar un número y SHALL NOT mostrar un error en la cabecera: el error solo se muestra en la propia lista (R7.9).
+4. WHEN la lista viene vacía, THE EnlaceMotive_UI SHALL mostrar «0 sin enlazar» en tono neutro. [PROPUESTA: el Lead no precisó el caso de cero.]
+5. WHEN un enlace se crea con éxito, THE EnlaceMotive_UI SHALL actualizar el contador tras refrescar la lista (R9.1).
+6. THE EnlaceMotive_UI SHALL NOT renderizar el contador para ningún otro rol ni solicitar la lista para ellos (R1.2).
+7. THE EnlaceMotive_UI SHALL usar la misma consulta de la lista para el contador y SHALL NOT hacer una segunda petición.
+
 ## Escenarios
 
 **Positivos**
@@ -180,15 +197,17 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 
 **Borde**
 
-11. **Vehículo de Motive que no existe en Argos (HU esc. 3).** B2710 y B2711 aparecen sin sugerencias y sin alerta.
-12. **Motive sin `number`.** El elemento trae `number` en `null`: se muestra «Sin número» y `sugerencias` es `[]`.
+11. **Vehículo de Motive que no existe en Argos (HU esc. 3).** Aparece sin sugerencias y sin alerta. Los vehículos B2710 y B2711 son reservas de AI27 (Lead, 2026-12-08): hoy se muestran como cualquier otro, sin marca «en reserva», hasta que se defina cómo se marcan (B-6).
+12. **Motive sin `number`.** El elemento trae `number` en `null`: se muestra «Sin número», `sugerencias` es `[]` y la fila va al final de la lista.
 13. **Carrera.** Dos personas enlazan el mismo vehículo de Motive; la segunda recibe `409` y se le pide recargar.
 14. **Enlace cerrado por baja.** Un vehículo reactivado no recupera su enlace; aparece «Sin enlazar» y la historia muestra `baja_vehiculo`.
 15. **Lista larga.** El cursor se recorre completo; un cursor repetido se trata como fin.
+16. **Orden por `number`.** El `bff` entrega `B2710`, `B2023`, un elemento sin `number` y `B2474` por `vehicle_id`; el panel muestra `B2023`, `B2474`, `B2710` y al final el elemento sin `number`.
+17. **Contador.** Con tres vehículos sin enlazar, un `jefe_operativo` ve «3 sin enlazar» en tono neutro; al enlazar uno, ve «2 sin enlazar». Un `monitorista` no ve contador.
 
 ## Dependencias
 
-- Contrato `@ai27-tech/contracts` ≥ `tracer.53` (seis operaciones del enlace); el panel fija hoy `tracer.48`. Ver `BRECHAS.md`, B-4.
+- Contrato `@ai27-tech/contracts@0.1.0-tracer.55` (seis operaciones del enlace). El panel fija hoy `tracer.48`; el Lead aprobó subir el pin a `tracer.55` el 2026-12-08. Ver `BRECHAS.md`, B-4.
 - Catálogo de vehículos (E5-HU-021) y su pestaña en `/catalogos` (E8-T16, adelanto de DEC-142 #6).
 - Backend en `-m`: `pf-svc-bff` v0.1.31, `pf-svc-catalogos` v0.1.10, `pf-svc-operacion` v0.1.25 (brief y tarjeta). Hasta que `core` suba los pines, la demo local siembra el enlace por SQL y el flujo completo se prueba con mocks.
 - Roster (E1-HU-031) y seguimiento (E2-HU-012): consumen el enlace; no se tocan aquí.
@@ -207,11 +226,14 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 
 Prerrequisitos de verificación, no reglas de producto. Detalle y propuesta de resolución en `BRECHAS.md`.
 
-- **B-1 (contrato):** los `409` de crear y cambiar no tienen `codigo` enumerado en `bff.yaml` (solo la respuesta genérica `Conflicto`). El brief afirma que lo traen. Condiciona R8.3.
+- **B-1 (contrato):** los `409` de crear y cambiar no tienen `codigo` enumerado en `bff.yaml`. **Cerrada por decisión del Lead (2026-12-08):** mensaje genérico con prevención en la interfaz (R8.3, R8.4).
 - **B-2 (librería):** no hay `ConfirmDialog` (tarjeta de la librería en curso). Se compone con `Modal` y `Button`.
 - **B-3 (librería):** no hay `Pagination` por cursor. No bloquea: la lista recorre el cursor completo (R7.2).
-- **B-4 (versión):** el pin del panel (`tracer.48`) no trae las operaciones del enlace.
-- **B-5 (contexto vs contrato):** orden de la lista «sin enlazar» (`vehicle_id` en el contrato, «por número de Motive» en el brief).
+- **B-4 (versión):** el pin del panel (`tracer.48`) no trae las operaciones del enlace. **Cerrada por decisión del Lead (2026-12-08):** subir a `tracer.55`.
+- **B-5 (contexto vs contrato):** orden de la lista «sin enlazar». **Cerrada por decisión del Lead (2026-12-08):** el panel ordena por `number`, vacíos al final (R7.2). El contrato sigue diciendo `vehicle_id`.
+- **B-6 (contexto):** B2710 y B2711 son reservas de AI27 y deben verse «en reserva», pero no está definido cómo se marcan. **Abierta.** Condiciona R7.11.
+
+**Decisiones del Lead del 2026-12-08.** El Lead las cita como **DEC-169**. A la fecha de este spec **no existe** en el repo de contexto (`ai27-platform-context` en `90ba4f4`; el último publicado es DEC-168) ni en ninguna rama remota ni PR. Se tratan como «decidida, pendiente de registro como DEC» y se cita el número solo como lo dio el Lead.
 
 ## Trazabilidad
 
@@ -227,3 +249,6 @@ Prerrequisitos de verificación, no reglas de producto. Detalle y propuesta de r
 | R8          | `bff.yaml` (precedencia de errores de crear, cambiar y quitar); `ApiError` del panel                             |
 | R9          | Brief E2-T12 (regla 8: refrescar y no prometer «al instante»)                                                    |
 | R10         | `ai27-tech-library-first.md`; tarjeta «Accesibilidad: diálogos con foco y teclado»                               |
+| R11         | Lead (2026-12-08, citado como DEC-169, pendiente de registro); DEC-163 #7; brief E2-T12 (contador)               |
+
+R7.2 (orden por `number`), R7.11 (reservas) y R8.3 y R8.4 (`409` genérico) también salen de esa decisión del Lead.
