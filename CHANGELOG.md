@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 2026:12:08 18:30
+
+**Resumen:** Dos hallazgos de la validación e2e por rol, resueltos (tarjetas de Trello «Panel del Jefe Operativo: quitar el texto interno» y «Bandeja de conversaciones: el título debe ser un encabezado de nivel 1»). Se descarta un tercero, el expediente en blanco del Jefe Operativo, que era un falso positivo de la captura.
+
+**Cambios:**
+
+- **`routes/_private/jefe-operativo/panel.tsx`:** se quitan el texto «E8-T20 — Contenido pendiente» y la tarjeta «Aquí irán: roster de unidades, asignación de viajes, cierre de viajes». El panel muestra solo «Solicitudes por aprobar».
+- **`ConversacionesLayout.tsx`:** el título de la lista es `h1` cuando la bandeja es la página y `h2` cuando va debajo del encabezado de otra pantalla (solicitudes). Antes era siempre `h2`.
+- **`tests/conversaciones/ConversacionesLayout.test.tsx` (nuevo):** el nivel del título en los dos casos.
+- **`e2e/inicio-y-menu-por-rol.spec.ts`:** vuelve a exigir `level: 1` y comprueba que ninguna pantalla de inicio diga «Contenido pendiente».
+- **`e2e/acciones-por-rol.spec.ts`:** el Jefe Operativo en el expediente espera el mensaje «Tu rol no tiene acceso a esta pantalla.».
+- **`docs/pruebas/matriz-flujos-por-rol.md`:** sección de hallazgos actualizada (dos resueltos, un falso positivo, dos abiertos).
+
+**Decisiones:** no se hizo la tarjeta del expediente en blanco: `RequiereCapacidad` ya muestra «Sin permiso» al Jefe Operativo; la captura inicial se tomó antes de que cargara la pantalla. Quedan abiertos el cliente como identificador en el detalle (no es brecha del contrato: el detalle no pide `/clientes` a propósito, y mostrar el nombre es decisión de diseño) y el `DateInput` de la librería.
+
+**Verificación:** `tsc --build`, `eslint` y `prettier` sin errores. `vitest run`: 2016 de 2018 en una corrida con la máquina cargada; las dos que fallaron (`BandejaConversaciones` y `CrearViajeRoles`) pasan solas, 64 de 64. `playwright test`: 64 de 64.
+
+**Archivos modificados:**
+
+- `src/routes/_private/jefe-operativo/panel.tsx`, `src/features/conversaciones/ConversacionesLayout.tsx`
+- `tests/conversaciones/ConversacionesLayout.test.tsx`, `e2e/inicio-y-menu-por-rol.spec.ts`, `e2e/acciones-por-rol.spec.ts`
+- `docs/pruebas/matriz-flujos-por-rol.md`, `CHANGELOG.md`
+
 ## 2026:12:08 17:00
 
 **Resumen:** Validar los flujos del panel interno por rol (tarjeta de Trello del mismo nombre). El e2e pasa de 8 a 64 pruebas contra el bundle mock: pantalla de inicio y menú de las ocho cuentas demo, una matriz rol por acción sobre las pantallas del viaje y los flujos principales de cada rol. Sin cambios en `src/`.

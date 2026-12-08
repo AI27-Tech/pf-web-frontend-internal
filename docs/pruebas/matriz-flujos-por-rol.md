@@ -55,6 +55,8 @@ acción. «Monitoreo» agrupa a `monitorista`, `supervisor` y `coordinador`.
 Alcance: el monitorista no ve VJ-1004 (Cliente Sur, fuera de su alcance) y recibe «Viaje no
 encontrado» (DEC-149 #18).
 
+Expediente: el Jefe Operativo que entra por URL ve «Sin permiso. Tu rol no tiene acceso a esta pantalla.» en lugar de las acciones.
+
 ## 3. Flujos de punta a punta
 
 | Flujo de la tarjeta                      | Rol(es)                         | Prueba                                                                          |
@@ -90,19 +92,29 @@ encontrado» (DEC-149 #18).
 
 ## 5. Hallazgos al escribir las pruebas
 
-Quedan como tarjetas nuevas, no se corrigen en esta rama:
+Resueltos en la misma rama, en un commit aparte:
 
-1. **Panel del Jefe Operativo con texto interno.** `/jefe-operativo/panel` muestra «E8-T20 —
-   Contenido pendiente. Aquí irán: roster de unidades, asignación de viajes, cierre de viajes.» Es
-   un código de historia visible para el usuario.
-2. **Expediente en blanco para el Jefe Operativo.** Si entra por URL a `/viajes/:id/expediente`, la
-   pantalla queda sin contenido ni mensaje de acceso denegado (el menú no se lo ofrece).
-3. **Bandeja de conversaciones sin `h1`.** El título «Bandeja de conversaciones» no es un
-   encabezado de nivel 1, a diferencia del resto de pantallas de inicio. Lo cubre la tarjeta de
-   título y foco al cambiar de pantalla.
-4. **Cliente como identificador en el detalle.** El detalle del viaje muestra `CLI-1002` en
-   «Cliente», mientras la bandeja del mismo viaje muestra «Cliente Centro».
-5. **Fecha tecleada sin confirmar.** En `DateInput`, una fecha escrita no se confirma hasta que el
+1. **Panel del Jefe Operativo con texto interno.** `/jefe-operativo/panel` mostraba «E8-T20 —
+   Contenido pendiente. Aquí irán: roster de unidades, asignación de viajes, cierre de viajes.»,
+   un código de historia visible. Se quitó; `inicio-y-menu-por-rol.spec.ts` comprueba que ninguna
+   pantalla de inicio diga «Contenido pendiente».
+2. **Bandeja de conversaciones sin `h1`.** Su título era un `h2`. Ahora es `h1` cuando la bandeja
+   es la página y sigue siendo `h2` cuando va debajo del encabezado de solicitudes
+   (`ConversacionesLayout`). El e2e vuelve a exigir `level: 1` en todas las cuentas.
+
+Falso positivo: se había anotado que el Jefe Operativo veía en blanco `/viajes/:id/expediente`. Con
+la pantalla ya cargada ve «Sin permiso. Tu rol no tiene acceso a esta pantalla.» La captura inicial
+se tomó antes de que cargara. `acciones-por-rol.spec.ts` ahora espera ese mensaje.
+
+Siguen abiertos:
+
+3. **Cliente como identificador en el detalle.** El detalle del viaje muestra `CLI-1002` en
+   «Cliente» cuando se abre por URL, mientras la bandeja del mismo viaje muestra «Cliente Centro». No es
+   una brecha del contrato (`ViajeInterno` solo trae `cliente_id`): `useDetalleViaje` no pide
+   `/clientes` a propósito y solo usa el nombre si ya está en caché. Para mostrarlo siempre hay que
+   decidir si el detalle puede pedir ese listado (todos los roles internos tienen
+   `clientes.listar`).
+4. **Fecha tecleada sin confirmar.** En `DateInput`, una fecha escrita no se confirma hasta que el
    campo pierde el foco, y abrir el selector de hora no se lo quita. Mientras tanto «Confirmar
    creación» sigue deshabilitado y el campo se marca inválido aunque se vea la fecha. Es de la
    librería; las pruebas dan un `Tab` después de teclearla.

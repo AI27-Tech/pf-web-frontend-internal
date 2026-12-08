@@ -127,6 +127,7 @@ const CASOS: readonly Caso[] = [
     ruta: '/viajes/VJ-1001/expediente',
     visibles: [],
     ausentes: ['Descargar expediente', 'Subir evidencia'],
+    cargado: 'Tu rol no tiene acceso a esta pantalla.',
   },
   ...[...MONITOREO, 'administrador' as const].map((cuenta): Caso => ({
     cuenta,

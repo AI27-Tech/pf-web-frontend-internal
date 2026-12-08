@@ -91,7 +91,9 @@ for (const [cuenta, esperado] of Object.entries(ESPERADO) as [Cuenta, Esperado][
     await iniciarSesion(page, cuenta);
 
     await expect(page).toHaveURL(esperado.inicio);
-    await expect(page.getByRole('heading', { name: esperado.titulo })).toBeVisible();
+    await expect(page.getByRole('heading', { name: esperado.titulo, level: 1 })).toBeVisible();
+    // Ninguna pantalla de inicio anuncia contenido que todavía no existe.
+    await expect(page.getByText(/Contenido pendiente/)).toHaveCount(0);
 
     for (const seccion of SECCIONES) {
       const entrada = entradaMenu(page, seccion);
