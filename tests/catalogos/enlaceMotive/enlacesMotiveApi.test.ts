@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
+  MAX_PAGINAS,
   cambiarEnlace,
   crearEnlace,
   listarEnlacesVigentes,
@@ -123,6 +124,18 @@ describe('wrapper de enlaces de Motive', () => {
     );
     await listarSinEnlazar(token);
     expect(llamadas).toBe(2);
+  });
+
+  it('se detiene en el tope de páginas aunque el cursor nunca termine', async () => {
+    let llamadas = 0;
+    server.use(
+      http.get(ruta('/vehiculos-motive/sin-enlazar'), () => {
+        llamadas += 1;
+        return HttpResponse.json({ items: [], cursor_siguiente: `c${llamadas}` });
+      }),
+    );
+    await listarSinEnlazar(token);
+    expect(llamadas).toBe(MAX_PAGINAS);
   });
 
   it('conserva el codigo de ApiError en un 409', async () => {

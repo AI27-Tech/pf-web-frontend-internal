@@ -9,7 +9,7 @@ Todo ocurre dentro de `/catalogos` (pestaña «Vehículos») y consta de dos pie
 1. **Tabla de vehículos con el estado de enlace.** La tabla muestra, por vehículo, la columna «Motive» (estado: «Enlazado», «Sin enlazar» o «No aplica») y la columna «ID en Motive» (el `vehicle_id` al que está enlazado). En la columna «Acciones», **antes** de «Editar», hay un icono de enlace que abre el modal. Las celdas de Motive son solo informativas.
 2. **Modal «Vehículo en Motive»** de cada vehículo: muestra el enlace vigente (número de Motive y desde cuándo), permite **enlazar**, **cambiar** y **quitar**, marca como «Sugerido» el vehículo de Motive que coincide por número económico y muestra la historia de enlaces anteriores, de solo lectura, en una segunda pestaña.
 
-**Rediseño del 2026-12-08, pendiente de confirmar con el Lead.** La primera versión de este spec seguía DEC-169 #4 y #7: una tarjeta «Vehículos de Motive sin enlazar» sobre la tabla y un contador «N sin enlazar» en la cabecera. A pedido del equipo, la tabla solo muestra el estado y toda la operación se hace en un modal, así que ambas piezas se retiraron. **Esto se aparta de DEC-169 #4 y #7**, que están registradas; hasta que el Lead lo confirme (ver `DEC-propuesta-rediseno.md`) el contador y la tarjeta siguen siendo lo decidido. Los vehículos de Motive sin coincidencia en el catálogo ya solo se ven como opciones del selector del modal.
+**Rediseño del 2026-12-08, pendiente de confirmar con el Lead.** La primera versión de este spec seguía DEC-169 #7: una tarjeta «Vehículos de Motive sin enlazar» sobre la tabla. A pedido del equipo, la tabla solo muestra el estado y toda la operación se hace en un modal, así que la tarjeta se retiró. **Esto se aparta de DEC-169 #7**, que está registrada; hasta que el Lead lo confirme (ver `DEC-propuesta-rediseno.md`) la tarjeta sigue siendo lo decidido. El contador «N sin enlazar» de la cabecera (DEC-169 #4) **se conserva**. Los vehículos de Motive sin coincidencia en el catálogo se ven como opciones del selector del modal.
 
 **Estado de la superficie contractual (verificado contra `v0.1.0-tracer.55`).** El `bff` publica las seis operaciones: `obtenerEnlaceMotiveVehiculo`, `crearEnlaceMotive`, `cambiarEnlaceMotive`, `quitarEnlaceMotive`, `listarEnlacesMotive` y `listarVehiculosMotiveSinEnlazar`. Son idénticas en `tracer.53` y `tracer.55`. El panel hoy fija `tracer.48`, que **no** las trae: el pin se sube a `tracer.55` como parte de este spec, con aprobación del Lead (ver `BRECHAS.md`, B-4). Lo que el contrato o la librería **no** ofrecen (códigos de máquina para cada causa de `409`, un componente de confirmación, paginación por cursor y la marca de las reservas B2710 y B2711) está en `BRECHAS.md`. El comportamiento que sigue dependiendo de algo ausente queda marcado **[CONDICIONADO a B-n]** y no se rellena con una alternativa.
 
@@ -175,7 +175,8 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 4. WHILE los enlaces vigentes están cargando, THE EnlaceMotive_UI SHALL mostrar un esqueleto en las dos celdas y SHALL NOT ofrecer el icono. IF la consulta falla, THEN SHALL mostrar «Sin dato» en lugar de «Sin enlazar», SHALL NOT ofrecer el icono y SHALL NOT presentar el estado como si se conociera.
 5. WHEN un enlace se crea, cambia o quita con éxito, THE EnlaceMotive_UI SHALL actualizar las dos celdas tras refrescar la consulta (R9.1).
 6. THE EnlaceMotive_UI SHALL NOT renderizar las columnas de Motive para ningún otro rol ni solicitar los enlaces para ellos (R1.2).
-7. THE EnlaceMotive_UI SHALL NOT mostrar una lista aparte de «sin enlazar» ni un contador: el estado de enlace vive solo en la tabla. [Se aparta de DEC-169 #4 y #7, pendiente de confirmar con el Lead.]
+7. THE EnlaceMotive_UI SHALL NOT mostrar una lista aparte de «sin enlazar»: el estado de enlace vive en la tabla y las opciones pendientes en el selector del modal. [Se aparta de DEC-169 #7, pendiente de confirmar con el Lead.]
+8. WHILE el rol efectivo es `administrador`, `coordinador` o `jefe_operativo`, THE EnlaceMotive_UI SHALL mostrar en la cabecera de Catálogos un contador «N sin enlazar», donde N es el número de elementos de `listarVehiculosMotiveSinEnlazar`, en tono neutro y sin color ni icono de alerta (DEC-169 #4). WHILE la lista carga o falla, SHALL NOT mostrar número ni error en la cabecera; con la lista vacía SHALL mostrar «0 sin enlazar» [PROPUESTA]. SHALL usar la misma consulta del selector del modal, SHALL actualizarse tras enlazar o quitar un enlace y SHALL NOT mostrarse a ningún otro rol. Hasta que se defina «en reserva» (DEC-169, pendientes), cuenta todos los pendientes.
 
 ## Escenarios
 
@@ -203,7 +204,7 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 14. **Enlace cerrado por baja.** Un vehículo reactivado no recupera su enlace; aparece «Sin enlazar» y la historia muestra `baja_vehiculo`.
 15. **Lista larga.** El cursor se recorre completo, en los enlaces vigentes y en los vehículos de Motive; un cursor repetido se trata como fin.
 16. **Orden por `number`.** El `bff` entrega `B2710`, `B2023`, un elemento sin `number` y `B2474` por `vehicle_id`; el selector muestra `B2023`, `B2474`, `B2710` y al final el elemento sin `number`.
-17. **Estado en la tabla.** Con tres vehículos enlazados, la tabla muestra «Enlazado» y su `vehicle_id` en esas filas y «Sin enlazar» en neutro en las demás; un vehículo inactivo muestra «No aplica». Si la consulta de enlaces falla, la tabla muestra «Sin dato» y no ofrece el icono. Un `monitorista` no ve las columnas.
+17. **Estado en la tabla.** Con tres vehículos enlazados, la tabla muestra «Enlazado» y su `vehicle_id` en esas filas y «Sin enlazar» en neutro en las demás; un vehículo inactivo muestra «No aplica». Si la consulta de enlaces falla, la tabla muestra «Sin dato» y no ofrece el icono. El contador de la cabecera dice «N sin enlazar» en tono neutro y baja al enlazar uno. Un `monitorista` no ve las columnas ni el contador.
 
 ## Dependencias
 
@@ -220,7 +221,7 @@ El frontend no resuelve dominio. Autorización, vigencia, versionado del enlace,
 - Vehículo que Motive no lista (B2709): mejora de DEC-159 #16.7 (DEC-163 #11).
 - Comparación por VIN (DEC-163 #6): el panel muestra el `vin` pero no lo usa para sugerir.
 - Alta de un vehículo del catálogo desde el selector de Motive.
-- Lista aparte de vehículos de Motive sin enlazar, con muestras y VIN, y contador de pendientes (retirados en el rediseño del 2026-12-08).
+- Lista aparte de vehículos de Motive sin enlazar, con muestras y VIN (retirada en el rediseño del 2026-12-08).
 - Mostrar la unidad del enlace o las posiciones del vehículo.
 
 ## Notas de brechas
@@ -234,7 +235,7 @@ Prerrequisitos de verificación, no reglas de producto. Detalle y propuesta de r
 - **B-5 (contexto vs contrato):** orden de las opciones de Motive. **Cerrada por decisión del Lead (2026-12-08):** el panel ordena por `number`, vacíos al final (R7.2). El contrato sigue diciendo `vehicle_id`.
 - **B-6 (contexto):** B2710 y B2711 son reservas de AI27 y deben verse «en reserva», pero no está definido cómo se marcan. **Abierta.** Condiciona R7.11.
 
-**DEC-169 (2026-12-08, DECIDIDA con pendientes).** Está registrada en `ai27-platform-context` (`argos-context/decision-log.md`, commit `892108a`). El rediseño de la tabla y del modal se aparta de DEC-169 #4 (contador) y #7 (tarjeta «sin enlazar» sobre la tabla) y queda pendiente de confirmar con el Lead. DEC-169 #1 define que B2710 y B2711 se dan de alta en el catálogo y se enlazan como cualquier otro; el criterio de «en reserva» sigue pendiente.
+**DEC-169 (2026-12-08, DECIDIDA con pendientes).** Está registrada en `ai27-platform-context` (`argos-context/decision-log.md`, commit `892108a`). El rediseño de la tabla y del modal se aparta de DEC-169 #7 (tarjeta «sin enlazar» sobre la tabla) y queda pendiente de confirmar con el Lead. DEC-169 #1 define que B2710 y B2711 se dan de alta en el catálogo y se enlazan como cualquier otro; el criterio de «en reserva» sigue pendiente.
 
 ## Trazabilidad
 

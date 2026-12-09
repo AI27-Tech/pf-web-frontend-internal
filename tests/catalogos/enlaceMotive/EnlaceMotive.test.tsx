@@ -102,6 +102,7 @@ describe('Enlace de Motive — acceso por rol (R1)', () => {
     rolActual = Rol.Monitorista;
     renderCatalogos();
     expect(await screen.findByText('Sin permiso')).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ sin enlazar/)).toBeNull();
     expect(peticiones).toEqual([]);
   });
 });
@@ -123,10 +124,44 @@ describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
     expect(within(filaDe('P-090')).queryByRole('button')).toBeNull();
   });
 
-  it('no hay lista aparte de «sin enlazar» ni contador en la cabecera', async () => {
+  it('no hay lista aparte de «sin enlazar»; el contador neutro está en la cabecera (DEC-169 #4)', async () => {
     renderCatalogos();
     await screen.findByText('P-101');
     expect(screen.queryByText('Vehículos de Motive sin enlazar')).toBeNull();
+    const contador = await screen.findByText('4 sin enlazar');
+    expect(contador.className).toMatch(/neutral/);
+    expect(contador.className).not.toMatch(/alert|danger|warning/);
+  });
+
+  it('el contador baja al enlazar un vehículo de Motive', async () => {
+    renderCatalogos();
+    await screen.findByText('P-102');
+    expect(await screen.findByText('4 sin enlazar')).toBeInTheDocument();
+    const dialogo = await abrirModal('Enlazar P-102 · DEF-5678 con Motive');
+    await elegirOpcion(dialogo, /MTV-1002/);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enlazar' }));
+    expect(await screen.findByText('3 sin enlazar')).toBeInTheDocument();
+  });
+
+  it('con la lista vacía el contador dice «0 sin enlazar»', async () => {
+    server.use(
+      http.get(ruta('/vehiculos-motive/sin-enlazar'), () =>
+        HttpResponse.json({ items: [], cursor_siguiente: null }),
+      ),
+    );
+    renderCatalogos();
+    expect(await screen.findByText('0 sin enlazar')).toBeInTheDocument();
+  });
+
+  it('si la lista de Motive falla, el contador no muestra número', async () => {
+    server.use(
+      http.get(ruta('/vehiculos-motive/sin-enlazar'), () =>
+        HttpResponse.json({ codigo: 'x', mensaje: 'x' }, { status: 500 }),
+      ),
+    );
+    renderCatalogos();
+    await screen.findByText('P-101');
+    await waitFor(() => expect(peticiones.some((p) => p.endsWith('/sin-enlazar'))).toBe(true));
     expect(screen.queryByText(/\d+ sin enlazar/)).toBeNull();
   });
 

@@ -81,7 +81,7 @@ El Lead respondió a los briefs y quedó registrado como **DEC-169** (`argos-con
 
 ## Preguntas abiertas
 
-1. **Enmienda a DEC-169.** ¿Puedes confirmar con el Lead el rediseño (tabla con estado y modal único, sin tarjeta ni contador)? La propuesta de entrada está en `DEC-propuesta-rediseno.md`.
+1. **Enmienda a DEC-169.** ¿Puedes confirmar con el Lead el rediseño (tabla con estado y modal único, sin la tarjeta «sin enlazar»; el contador se conserva)? La propuesta de entrada está en `DEC-propuesta-rediseno.md`.
 2. **Criterio de orden.** ¿`B2` antes que `B10` (natural) o comparación de texto simple? El Lead no lo precisó.
 3. **Contador en cero.** El spec muestra «0 sin enlazar». ¿Prefieres ocultarlo?
 4. **Ubicación [PROPUESTA].** ¿Diálogo desde una columna «Motive» (D-2) o pestaña de Catálogos? El Lead no se pronunció.

@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:09 00:30
+
+**Resumen:** E2-T12, alineación con DEC-169. Se agrega el tope de páginas (#8) y vuelve el contador «N sin enlazar» de la cabecera (#4). La única diferencia que queda con la decisión es la tarjeta «sin enlazar» sobre la tabla (#7).
+**Cambios:**
+
+- **Tope de páginas:** `MAX_PAGINAS` = 50 en el recorrido de `listarVehiculosMotiveSinEnlazar` y `listarEnlacesMotive`. Se suma al corte por cursor `null` o repetido. No se pide un tamaño de página: el contrato no tiene parámetro de límite y el servidor decide (hasta 100).
+- **Contador:** `ContadorSinEnlazar` vuelve a la cabecera de Catálogos para `administrador`, `coordinador` y `jefe_operativo`: `Badge` neutro «N sin enlazar», sin número mientras carga o si falla, «0 sin enlazar» con la lista vacía. Usa la misma consulta del selector del modal. Cuenta todos los pendientes porque «en reserva» sigue sin criterio.
+- **Spec:** `requirements.md` (R11.7 y R11.8), `design.md` (D-4, D-10, capas), `tasks.md` (3.10 y 4.3), `BRECHAS.md` y `DEC-propuesta-rediseno.md` ahora solo enmiendan DEC-169 #7.
+- **Pruebas:** prueba del tope de páginas, cuatro del contador (cabecera, baja al enlazar, «0 sin enlazar», falla sin número), no se muestra al monitorista, y vuelve la propiedad «contador coherente». El e2e comprueba «4 sin enlazar».
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2096 pruebas. `playwright`: 70 de 70.
+  **Archivos modificados:**
+- `src/lib/api/enlacesMotive.ts`, `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/enlaceMotive/ContadorSinEnlazar.tsx`
+- `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`, `DEC-propuesta-rediseno.md`)
+
 ## 2026:12:08 23:30
 
 **Resumen:** E2-T12, cierre previo al PR. Si fallan los enlaces vigentes, la tabla ya no dice «Sin enlazar» para todos los vehículos. El spec se actualiza al diseño final y a que DEC-169 ya está registrada.

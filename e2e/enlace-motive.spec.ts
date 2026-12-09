@@ -16,7 +16,8 @@ for (const cuenta of HABILITADOS) {
     await entrarA(page, cuenta, '/catalogos');
     const fila = (economico: string) => page.getByRole('row').filter({ hasText: economico });
 
-    // La tabla muestra el estado de cada vehículo.
+    // El contador neutro de la cabecera y el estado de cada vehículo en la tabla.
+    await expect(page.getByText('4 sin enlazar')).toBeVisible();
     await expect(fila('P-101').getByText('Enlazado')).toBeVisible();
     await expect(fila('P-102').getByText('Sin enlazar')).toBeVisible();
 

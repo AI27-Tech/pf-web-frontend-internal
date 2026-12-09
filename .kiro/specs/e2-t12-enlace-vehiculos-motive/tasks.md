@@ -91,6 +91,9 @@ Las tareas que tocan el mismo archivo están en ondas distintas (`SeccionVehicul
 - [x] 3.9 Esqueleto del modal y del selector con la estructura del contenido (`EsqueletoEnlace`).
   - _Requirements: R2.3, R7.6_
 
+- [x] 3.10 Tope de páginas (MAX_PAGINAS = 50) en el recorrido de las dos listas (DEC-169 #8), con su prueba.
+  - _Requirements: R7.1, R11.1_
+
 ### Bloque D: lista «sin enlazar»
 
 - [x] 4.1 **[Reemplazada por el rediseño del 2026-12-08]** Crear `SelectorVehiculoCatalogo.tsx` (vehículos `activa` sin enlace vigente: `useVehiculos` menos los `vehiculo_id` de `useEnlacesVigentes`) y `FilaSugerencias.tsx` (0: «Elegir vehículo»; 1: «Confirmar enlace»; N: `Radio` sin preselección con económico y placas).
@@ -98,7 +101,7 @@ Las tareas que tocan el mismo archivo están en ondas distintas (`SeccionVehicul
 - [x] 4.2 **[Reemplazada por el rediseño del 2026-12-08]** Crear `SeccionSinEnlazar.tsx` con `Section` y `Table` (`number` o «Sin número», `vehicle_id`, `vin` o «—», primera y última muestra con `lib/fechas`, sugerencias), `SkeletonTable`, `EmptyState` y error con reintento; confirmar quita la fila tras refrescar. B2710 y B2711 no se separan (R7.11). Montarla encima de la tabla en `SeccionVehiculos.tsx` **después** de la tarea 3.5 para no editar el archivo dos veces a la vez.
   - _Requirements: R7; D-3, D-4_
 
-- [x] 4.3 **[Reemplazada por el rediseño del 2026-12-08]** Crear `ContadorSinEnlazar.tsx` (`Badge` neutro «N sin enlazar», sin icono ni color de alerta; sin número mientras carga o ante error; «0 sin enlazar» con lista vacía) y montarlo en la cabecera de `Catalogos.tsx` solo con `puedeEnlazarMotive`, reutilizando `useSinEnlazar`. No alterar la carga de vehículos y custodios.
+- [x] 4.3 Crear `ContadorSinEnlazar.tsx` (`Badge` neutro «N sin enlazar», sin icono ni color de alerta; sin número mientras carga o ante error; «0 sin enlazar» con lista vacía) y montarlo en la cabecera de `Catalogos.tsx` solo con `puedeEnlazarMotive`, reutilizando `useSinEnlazar`. No alterar la carga de vehículos y custodios.
   - _Requirements: R11; D-10_
 
 ### Bloque E: cierre

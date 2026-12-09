@@ -20,6 +20,7 @@ import { Plus } from 'lucide-react';
 import {
   Alert,
   Button,
+  Inline,
   PageHeader,
   Stack,
   Tab,
@@ -36,6 +37,7 @@ import type { Custodio, Vehiculo } from '@/lib/contracts/catalogos';
 import { puede } from '@/lib/permisos';
 
 import { puedeEnlazarMotive } from './afordancias';
+import { ContadorSinEnlazar } from './enlaceMotive/ContadorSinEnlazar';
 import { SeccionCustodios } from './SeccionCustodios';
 import { SeccionVehiculos } from './SeccionVehiculos';
 import { useCustodios, useVehiculos } from './useCatalogos';
@@ -77,14 +79,19 @@ export function Catalogos() {
       <PageHeader
         title="Catálogos"
         actions={
-          puedeAgregar && (
-            <Button
-              variant="primary"
-              startIcon={<Plus aria-hidden="true" size={16} />}
-              onClick={() => setAlta(true)}
-            >
-              {TEXTO_NUEVO[pestana]}
-            </Button>
+          (enlaza || puedeAgregar) && (
+            <Inline gap={3} align="center">
+              {enlaza && <ContadorSinEnlazar />}
+              {puedeAgregar && (
+                <Button
+                  variant="primary"
+                  startIcon={<Plus aria-hidden="true" size={16} />}
+                  onClick={() => setAlta(true)}
+                >
+                  {TEXTO_NUEVO[pestana]}
+                </Button>
+              )}
+            </Inline>
           )
         }
       />

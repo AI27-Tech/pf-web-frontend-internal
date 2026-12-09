@@ -15,7 +15,13 @@ import type {
 } from '../contracts/enlacesMotive';
 import { request } from './client';
 
-// shortcut: recorre todas las páginas; si la lista llega a miles, paginar en la UI.
+/**
+ * Tope de páginas por recorrido (DEC-169 #8). El servidor decide el tamaño de página (hasta 100):
+ * el tope evita un bucle sin fin si el cursor nunca termina. Es una propuesta; DEC-169 no fija el número.
+ */
+export const MAX_PAGINAS = 50;
+
+// shortcut: recorre todas las páginas hasta MAX_PAGINAS; si la lista llega a miles, paginar en la UI.
 async function todasLasPaginas<T>(
   ruta: string,
   accessToken: string,
@@ -23,6 +29,7 @@ async function todasLasPaginas<T>(
 ): Promise<T[]> {
   const items: T[] = [];
   let cursor: string | null = null;
+  let paginas = 0;
   do {
     const query = new URLSearchParams(parametros);
     if (cursor) query.set('cursor', cursor);
@@ -32,9 +39,10 @@ async function todasLasPaginas<T>(
       { accessToken },
     );
     items.push(...pagina.items);
+    paginas += 1;
     // Un cursor que se repite cortaría en bucle infinito; se trata como fin.
     cursor = pagina.cursor_siguiente === cursor ? null : pagina.cursor_siguiente;
-  } while (cursor);
+  } while (cursor && paginas < MAX_PAGINAS);
   return items;
 }
 
