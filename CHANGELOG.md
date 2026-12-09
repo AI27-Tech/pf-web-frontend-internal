@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026:12:08 21:30
+
+**Resumen:** E2-T12, ajuste de la tabla de vehículos. Enlazar se opera desde un icono en la columna «Acciones», y el estado de la columna «Motive» se puede pulsar cuando el vehículo está enlazado.
+**Cambios:**
+
+- **`AccionMotive` (nuevo):** botón de solo icono (`Link2` de `lucide-react`) en «Acciones», con nombre accesible: «Enlazar P-102 · … con Motive» sin enlace y «Cambiar o quitar el enlace de P-101 · …» con enlace. Un vehículo inactivo no lo muestra. Ya no hay botón «Enlazar» o «Gestionar» dentro de la columna «Motive».
+- **`CeldaMotive`:** sin enlace muestra «Sin enlazar» como antes; con enlace, «Enlazado» y el `vehicle_id` forman un botón que abre el mismo modal.
+- **`SeccionVehiculos`:** la columna «Acciones» ahora aparece con `catalogos.escribir` o con `catalogos.enlazarMotive`. «Editar» sigue visible solo con `escribir`, así que el jefe operativo ve el icono sin «Editar».
+- **Pruebas:** se reemplaza la prueba de «Enlazar»/«Gestionar» por dos: el icono de «Acciones» y el estado pulsable abren el mismo modal, y sin enlace el estado no se pulsa.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: 37 de 37 en los specs de catálogos, enlace de Motive y acciones por rol.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/AccionMotive.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:08 21:00
 
 **Resumen:** E2-T12, rediseño del flujo de enlazar. La tabla de vehículos solo muestra el estado de enlace de cada vehículo y toda la operación (enlazar, cambiar, quitar, historia) pasa a un solo modal. Todo con componentes de `@ai27-tech/ui`.

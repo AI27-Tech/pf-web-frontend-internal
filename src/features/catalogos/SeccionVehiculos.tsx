@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 
-import { Modal } from '@ai27-tech/ui';
+import { Inline, Modal } from '@ai27-tech/ui';
 import type { Column, FilterDefinition } from '@ai27-tech/ui';
 
 import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
@@ -9,6 +9,7 @@ import type { Vehiculo } from '@/lib/contracts/catalogos';
 
 import { EstadoCatalogo } from './EstadoCatalogo';
 import { EnlaceMotiveDialog } from './enlaceMotive/EnlaceMotiveDialog';
+import { AccionMotive } from './enlaceMotive/AccionMotive';
 import { CeldaMotive } from './enlaceMotive/CeldaMotive';
 import { useEnlacesVigentes } from './enlaceMotive/useEnlaceMotive';
 import { etiquetaVehiculo, mensajeErrorCatalogo } from './mensajes';
@@ -101,19 +102,30 @@ export function SeccionVehiculos({
           },
         ]
       : []),
-    ...(escribe
+    ...(escribe || enlaza
       ? [
           {
             key: 'acciones',
             header: 'Acciones',
             align: 'right' as const,
             cell: (v: Vehiculo) => (
-              <EnlaceAccion
-                aria-label={`Editar vehículo ${etiquetaVehiculo(v)}`}
-                onClick={() => editar(v)}
-              >
-                Editar
-              </EnlaceAccion>
+              <Inline gap={3} align="center" justify="end">
+                {escribe && (
+                  <EnlaceAccion
+                    aria-label={`Editar vehículo ${etiquetaVehiculo(v)}`}
+                    onClick={() => editar(v)}
+                  >
+                    Editar
+                  </EnlaceAccion>
+                )}
+                {enlaza && !vigentes.isPending && (
+                  <AccionMotive
+                    vehiculo={v}
+                    enlazado={enlacePorVehiculo.has(v.id)}
+                    onAbrir={setEnlaceMotive}
+                  />
+                )}
+              </Inline>
             ),
           },
         ]

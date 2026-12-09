@@ -125,17 +125,46 @@ describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
     expect(screen.queryByText(/\d+ sin enlazar/)).toBeNull();
   });
 
-  it('la acción de la fila dice «Enlazar» sin enlace y «Gestionar» con enlace', async () => {
+  it('el enlace se opera desde «Acciones» con un icono; con enlace, el estado de «Motive» también se pulsa', async () => {
     renderCatalogos();
     await screen.findByText('P-101');
+    expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        within(filaDe('P-101')).getByRole('button', { name: /Vehículo en Motive de/ }),
-      ).toHaveTextContent('Gestionar'),
+        within(filaDe('P-101')).getByRole('button', { name: /^Cambiar o quitar el enlace de / }),
+      ).toBeInTheDocument(),
     );
-    expect(within(filaDe('P-102')).getByRole('button', { name: /^Enlazar / })).toHaveTextContent(
-      'Enlazar',
+    expect(
+      within(filaDe('P-102')).getByRole('button', { name: /^Enlazar .* con Motive$/ }),
+    ).toBeInTheDocument();
+    // Sin enlace, el estado no se pulsa: la acción vive en «Acciones».
+    expect(
+      within(filaDe('P-102')).queryByRole('button', { name: /^Vehículo en Motive de / }),
+    ).toBeNull();
+    // Con enlace, el estado y el vehicle_id abren el mismo modal.
+    expect(
+      within(filaDe('P-101')).getByRole('button', { name: /^Vehículo en Motive de / }),
+    ).toHaveTextContent('MTV-0001');
+  });
+
+  it('el icono de «Acciones» y el estado pulsable abren el mismo modal', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+    const icono = await within(filaDe('P-101')).findByRole('button', {
+      name: /^Cambiar o quitar el enlace de /,
+    });
+    await userEvent.click(icono);
+    expect(
+      await within(await screen.findByRole('dialog')).findByText('MTV-0001'),
+    ).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await userEvent.click(
+      within(filaDe('P-101')).getByRole('button', { name: /^Vehículo en Motive de / }),
     );
+    expect(
+      await within(await screen.findByRole('dialog')).findByText('MTV-0001'),
+    ).toBeInTheDocument();
   });
 });
 

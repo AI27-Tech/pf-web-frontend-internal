@@ -1,8 +1,10 @@
 /*
- * Celda «Motive» de la tabla de vehículos: muestra si el vehículo tiene enlace y abre el modal
- * donde se hace la operación (enlazar, cambiar o quitar). Un vehículo inactivo no se puede enlazar.
+ * Celda «Motive» de la tabla de vehículos: muestra si el vehículo tiene enlace. Con enlace, el
+ * estado y el `vehicle_id` se pueden pulsar para abrir el modal donde se cambia o se quita. Enlazar
+ * un vehículo sin enlace se hace desde la columna «Acciones» (`AccionMotive`). Un vehículo inactivo
+ * no se puede enlazar.
  */
-import { Badge, Button, Inline, Skeleton } from '@ai27-tech/ui';
+import { Badge, Button, Skeleton } from '@ai27-tech/ui';
 import type { Vehiculo } from '@/lib/contracts/catalogos';
 import type { EnlaceMotive } from '@/lib/contracts/enlacesMotive';
 import { etiquetaVehiculo } from '../mensajes';
@@ -18,7 +20,6 @@ export interface CeldaMotiveProps {
 }
 
 export function CeldaMotive({ vehiculo, enlace, cargando, onAbrir }: CeldaMotiveProps) {
-  const nombre = etiquetaVehiculo(vehiculo);
   if (vehiculo.estado !== 'activa') {
     return (
       <Badge variant="neutral" appearance="outline">
@@ -27,18 +28,16 @@ export function CeldaMotive({ vehiculo, enlace, cargando, onAbrir }: CeldaMotive
     );
   }
   if (cargando) return <Skeleton variant="rect" width={120} height={24} />;
+  if (!enlace) return <EstadoEnlace enlazado={false} />;
   return (
-    <Inline gap={2} align="center">
-      <EstadoEnlace enlazado={enlace !== undefined} />
-      {enlace && <span>{enlace.vehicle_id}</span>}
-      <Button
-        size="sm"
-        variant="outline"
-        aria-label={enlace ? `Vehículo en Motive de ${nombre}` : `Enlazar ${nombre} con Motive`}
-        onClick={() => onAbrir(vehiculo)}
-      >
-        {enlace ? 'Gestionar' : 'Enlazar'}
-      </Button>
-    </Inline>
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-label={`Vehículo en Motive de ${etiquetaVehiculo(vehiculo)}`}
+      startIcon={<EstadoEnlace enlazado />}
+      onClick={() => onAbrir(vehiculo)}
+    >
+      {enlace.vehicle_id}
+    </Button>
   );
 }
