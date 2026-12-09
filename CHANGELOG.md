@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 2026:12:08 23:30
+
+**Resumen:** E2-T12, cierre previo al PR. Si fallan los enlaces vigentes, la tabla ya no dice «Sin enlazar» para todos los vehículos. El spec se actualiza al diseño final y a que DEC-169 ya está registrada.
+**Cambios:**
+
+- **`CeldaMotive`:** nuevo estado «Sin dato» cuando `listarEnlacesMotive` falla. `SeccionVehiculos` oculta entonces el icono de «Acciones». Antes, un error se veía como «Sin enlazar» en todas las filas.
+- **`requirements.md`:** se reescriben R2, R7 y R11 y los escenarios afectados para el diseño final (tabla con estado, icono en «Acciones», modal con sugerencias y confirmación en línea, esqueleto con la forma del modal). Se retiran la lista «sin enlazar» y el contador.
+- **`design.md`:** capas, decisiones D-2, D-3, D-4, D-5, D-7 y D-10, flujo del modal, componentes, mocks, propiedades (la 8 pasa a «estado coherente en la tabla») y estrategia de pruebas.
+- **`tasks.md`:** las tareas 3.3, 4.1, 4.2 y 4.3 quedan marcadas como reemplazadas y se agregan las 3.6 a 3.9.
+- **DEC-169:** ahora está registrada en `ai27-platform-context` (`892108a`). Se corrigen las citas en `requirements.md`, `design.md`, `BRECHAS.md`, `tasks.md` y en `ordenSinEnlazar.ts`.
+- **`DEC-propuesta-rediseno.md` (nuevo):** borrador de DEC-173 que enmienda DEC-169 #4 y #7. No se escribió nada en el repo de contexto.
+- **Pruebas:** nueva prueba de la tabla con los enlaces vigentes en error.
+  **Decisiones:** el rediseño (sin tarjeta «sin enlazar» ni contador) se aparta de DEC-169 #4 y #7, que están registradas. Queda pendiente de confirmar con el Lead antes de abrir el PR.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest` completo: 2088 de 2089 (falló una prueba de `BandejaConversaciones`, ajena a este cambio, que pasa sola: 54 de 54). `playwright`: 70 de 70. Después de los últimos cambios, `vitest` de `tests/catalogos` y `src/lib` (604 pruebas) y los 7 e2e de catálogos y enlace pasan.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`, `src/features/catalogos/enlaceMotive/ordenSinEnlazar.ts`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`, `DEC-propuesta-rediseno.md`)
+
 ## 2026:12:08 23:00
 
 **Resumen:** E2-T12, esqueleto de carga del modal «Vehículo en Motive». Ahora repite la estructura del contenido real, así que al llegar los datos nada se mueve.

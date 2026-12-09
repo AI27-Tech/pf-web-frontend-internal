@@ -1,6 +1,5 @@
 /*
- * Orden de la lista «Vehículos de Motive sin enlazar» (R7.2, D-9; decisión del Lead del
- * 2026-12-08, citada como DEC-169, pendiente de registro). El contrato ordena por `vehicle_id`
+ * Orden de las opciones del selector de vehículos de Motive (R7.2, D-9; DEC-169 #2). El contrato ordena por `vehicle_id`
  * y no garantiza el orden por `number`, así que el panel lo aplica.
  */
 

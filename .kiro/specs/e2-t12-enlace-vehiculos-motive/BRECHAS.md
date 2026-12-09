@@ -11,7 +11,7 @@ Documento de brechas del spec. Cada brecha indica qué pide la tarea, qué exist
 
 ## Decisiones del Lead del 2026-12-08
 
-El Lead respondió a los briefs y las citó como **DEC-169**. **Esa decisión no existe todavía en el repo de contexto:** el último DEC publicado es DEC-168, y `DEC-169` no aparece en `origin/main`, en las otras tres ramas remotas, en PRs de `ai27-platform-context` ni en el workspace. Se trata como «decidida, pendiente de registro como DEC» y se cita el número solo como lo dio el Lead. Conviene pedir su registro antes del PR para que el spec apunte a un DEC real.
+El Lead respondió a los briefs y quedó registrado como **DEC-169** (`argos-context/decision-log.md`, `ai27-platform-context` en `892108a`). El rediseño de la tabla y el modal se aparta de DEC-169 #4 (contador) y #7 (tarjeta «sin enlazar» sobre la tabla): hay que confirmarlo con el Lead y, si procede, registrar la enmienda (ver `DEC-propuesta-rediseno.md`).
 
 | Decisión                                                                                                          | Dónde queda en el spec    |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------- |
@@ -81,7 +81,7 @@ El Lead respondió a los briefs y las citó como **DEC-169**. **Esa decisión no
 
 ## Preguntas abiertas
 
-1. **Registro de DEC-169.** ¿Puedes pedirle al Lead que lo registre en `ai27-platform-context`? Hasta entonces el spec cita su respuesta sin número verificable.
+1. **Enmienda a DEC-169.** ¿Puedes confirmar con el Lead el rediseño (tabla con estado y modal único, sin tarjeta ni contador)? La propuesta de entrada está en `DEC-propuesta-rediseno.md`.
 2. **Criterio de orden.** ¿`B2` antes que `B10` (natural) o comparación de texto simple? El Lead no lo precisó.
 3. **Contador en cero.** El spec muestra «0 sin enlazar». ¿Prefieres ocultarlo?
 4. **Ubicación [PROPUESTA].** ¿Diálogo desde una columna «Motive» (D-2) o pestaña de Catálogos? El Lead no se pronunció.

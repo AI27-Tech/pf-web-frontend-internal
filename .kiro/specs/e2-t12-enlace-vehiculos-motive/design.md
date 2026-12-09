@@ -2,7 +2,7 @@
 
 ## Overview
 
-Diseño del **enlace de vehículos de Motive** (E2-T12, DEC-163, E5-HU-039) en el panel interno: la sección «Vehículo en Motive» de cada vehículo y la lista «Vehículos de Motive sin enlazar», ambas en la pestaña «Vehículos» de `/catalogos`. Se construye sobre las convenciones de `pf-web-frontend-internal` (TanStack Query, capas `lib/contracts` → `lib/api` → `features`, `@ai27-tech/ui`, MSW en `src/mocks/`), igual que `features/catalogos`.
+Diseño del **enlace de vehículos de Motive** (E2-T12, DEC-163, E5-HU-039) en el panel interno: las columnas «Motive» e «ID en Motive» de la tabla de vehículos, el icono de enlace en «Acciones» y el modal «Vehículo en Motive», todo en la pestaña «Vehículos» de `/catalogos`. Un rediseño del 2026-12-08 (pedido del equipo) retiró la lista «sin enlazar», el contador y el segundo modal de confirmación. Se construye sobre las convenciones de `pf-web-frontend-internal` (TanStack Query, capas `lib/contracts` → `lib/api` → `features`, `@ai27-tech/ui`, MSW en `src/mocks/`), igual que `features/catalogos`.
 
 El frontend no resuelve dominio. El `bff` aplica la guarda de rol, la vigencia, la unicidad y la precedencia de errores; la interfaz deriva afordancias (qué mostrar o habilitar) y clasifica respuestas. La decisión del servidor prevalece siempre.
 
@@ -10,7 +10,7 @@ El frontend no resuelve dominio. El `bff` aplica la guarda de rol, la vigencia, 
 
 ### Fuentes y versiones verificadas
 
-- **Contexto:** `ai27-platform-context` en `90ba4f4` (último `origin/main`; árbol limpio). HU `docs/hu/v2/E5-HU-039-enlazar-vehiculos-de-motive.md`; DEC-163 (#1 a #17); tarea E2-T12 en `docs/historias-tecnicas/v2/E2-seguimiento-gps-motive.md`; brief `.scratch/brief-enlace-motive-panel/BRIEF-ANGEL.md` (2026-12-04). **Decisiones del Lead del 2026-12-08**, citadas por él como DEC-169: **no existen** en el repo de contexto (último publicado: DEC-168), en ninguna rama remota ni en PRs. Se tratan como «decidida, pendiente de registro como DEC».
+- **Contexto:** `ai27-platform-context` en `90ba4f4` (último `origin/main`; árbol limpio). HU `docs/hu/v2/E5-HU-039-enlazar-vehiculos-de-motive.md`; DEC-163 (#1 a #17); tarea E2-T12 en `docs/historias-tecnicas/v2/E2-seguimiento-gps-motive.md`; brief `.scratch/brief-enlace-motive-panel/BRIEF-ANGEL.md` (2026-12-04). **DEC-169** (2026-12-08, Lead; DECIDIDA con pendientes), registrada en `argos-context/decision-log.md` (`ai27-platform-context` en `892108a`). El rediseño se aparta de DEC-169 #4 (contador) y #7 (tarjeta «sin enlazar») y queda pendiente de confirmar con el Lead.
 - **Contrato:** `v0.1.0-tracer.55` (último publicado), leído con `git show` sobre `contracts/openapi/bff.yaml`. Las rutas del enlace son **idénticas** en `tracer.53` y `tracer.55`. El checkout local de `pf-pkg-contracts` está en la rama `feat/ficha-tecnica-e-historico-tracer21` (`d2a3de2`), distinta del tag: no se leyó de ahí.
 - **Pin del panel:** `@ai27-tech/contracts@0.1.0-tracer.48`, anterior al último publicado y **sin** estas operaciones. Entre `tracer.48` y `tracer.55` el `bff.yaml` cambia con 1058 líneas agregadas y 32 retiradas, sin `operationId` retirado. **El Lead aprobó subir a `tracer.55` el 2026-12-08** (B-4 cerrada).
 - **UI:** `@ai27-tech/ui@0.3.0-beta.2`, verificada en `node_modules`. Existen `Modal`, `Badge`, `Table`, `Select` (variante `searchable`), `Alert`, `EmptyState`, `Skeleton`, `SkeletonTable`, `Section`, `DescriptionList`, `Toast`, `Stack`, `Inline`, `Grid`, `FormField`. **No existe** `ConfirmDialog`; `Pagination` es por página numérica, no por cursor.
@@ -34,12 +34,11 @@ La **lectura y escritura** las hacen solo `administrador`, `coordinador` y `jefe
 
 ### Qué se construye y dónde
 
-| Bloque                              | Qué incluye                                                                                                                                   | Requisitos  |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| **A. Base**                         | Subir el pin del contrato; tipos del enlace; wrapper `lib/api/enlacesMotive.ts`; capacidad `catalogos.enlazarMotive`; mocks de las seis rutas | R1, R9      |
-| **B. Sección «Vehículo en Motive»** | Acción por fila, diálogo, enlace vigente, historia, enlazar, cambiar, quitar                                                                  | R2 a R6, R8 |
-| **C. Lista «sin enlazar»**          | Tarjeta sobre la tabla, sugerencias, confirmar, elegir a mano                                                                                 | R7, R8      |
-| **D. Cierre**                       | Pruebas por rol, e2e con `demo.sh up --gps`, CHANGELOG                                                                                        | R10         |
+| Bloque                                    | Qué incluye                                                                                                                                                      | Requisitos   |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| **A. Base**                               | Subir el pin del contrato; tipos del enlace; wrapper `lib/api/enlacesMotive.ts`; capacidad `catalogos.enlazarMotive`; mocks de las seis rutas                    | R1, R9       |
+| **B. Tabla y modal «Vehículo en Motive»** | Columnas «Motive» e «ID en Motive», icono en «Acciones», modal con pestañas «Enlace» e «Historia», sugerencias, enlazar, cambiar, quitar (confirmación en línea) | R2 a R8, R11 |
+| **C. Cierre**                             | Pruebas por rol, e2e con `demo.sh up --gps`, CHANGELOG                                                                                                           | R10          |
 
 ### Vista de capas
 
@@ -48,42 +47,39 @@ routes/_private/catalogos.tsx                 (sin cambio: monta <Catalogos />)
         │
         ▼
 features/catalogos/
-  Catalogos.tsx               + <ContadorSinEnlazar /> en la cabecera (solo con puedeEnlazarMotive)   [cambio acotado]
-  SeccionVehiculos.tsx        + columna «Motive» (3 roles) + <SeccionSinEnlazar />   [cambio acotado]
+  Catalogos.tsx               + prop `enlaza` hacia la tabla (cambio acotado)
+  SeccionVehiculos.tsx        + columnas «Motive» e «ID en Motive», icono en «Acciones» antes de «Editar», <EnlaceMotiveDialog />
   afordancias.ts              + puedeEnlazarMotive(rol)
   enlaceMotive/
-    EnlaceMotiveDialog.tsx    diálogo «Vehículo en Motive»: carga, enlace vigente, historia, acciones
-    EnlaceVigente.tsx         vehicle_id + vigente_desde, o «Sin enlazar» neutro
-    HistoriaEnlaces.tsx       lista de solo lectura con causa de cierre
-    SelectorVehiculoMotive.tsx   Select searchable sobre los «sin enlazar»
-    ConfirmarEnlaceDialog.tsx    confirmación de cambiar y de quitar (texto sobre posiciones)
-    SeccionSinEnlazar.tsx     tarjeta con la tabla «Vehículos de Motive sin enlazar»
-    FilaSugerencias.tsx       0 / 1 / N sugerencias de una fila
-    SelectorVehiculoCatalogo.tsx  elección manual: vehículos activa y sin enlace vigente
+    EnlaceMotiveDialog.tsx    modal «Vehículo en Motive»: esqueleto, resumen, pestañas Enlace e Historia, acciones y confirmación en línea
+    EsqueletoEnlace.tsx       esqueleto del modal y del selector, con la forma del contenido
+    EnlaceVigente.tsx         resumen: vehículo, estado, vehicle_id y vigente_desde
+    EstadoEnlace.tsx          Badge «Enlazado» (secure) o «Sin enlazar» (neutro)
+    CeldaMotive.tsx           CeldaMotive (estado) y CeldaIdMotive (vehicle_id); solo informativas
+    AccionMotive.tsx          botón de solo icono de «Acciones»
+    HistoriaEnlaces.tsx       Timeline de solo lectura con causa de cierre
+    SelectorVehiculoMotive.tsx   Select searchable; marca y lista primero las opciones «Sugerido»
     useEnlaceMotive.ts        queries y mutaciones
     mensajes.ts               textos, causa de cierre y clasificación de errores
     ordenSinEnlazar.ts        función pura: orden por number, vacíos al final (D-9)
-    ContadorSinEnlazar.tsx    Badge neutro «N sin enlazar» para la cabecera de Catálogos (D-10)
         │  usan
         ▼
 lib/api/enlacesMotive.ts       wrapper de las seis operaciones sobre `request`
 lib/contracts/enlacesMotive.ts re-exporta tipos de `components['schemas']`
 lib/permisos/capacidades.ts    + 'catalogos.enlazarMotive': [JO, COO]  (ADM se suma por defecto)
-mocks/enlacesMotive.ts         seis rutas MSW, tres casos de vehículo y una lista «sin enlazar»
+mocks/enlacesMotive.ts         seis rutas MSW, tres casos de vehículo y cinco vehículos de Motive
 ```
 
 ### Decisiones de diseño
 
 **D-1. Capacidad propia, no `catalogos.escribir`.** `catalogos.escribir` es `[COO]` (+ `ADM`); el `jefe_operativo` enlaza (DEC-163 #3) pero no edita catálogos. Se agrega `'catalogos.enlazarMotive': [JO, COO]` en `capacidades.ts`; `ADM` se suma por defecto (línea 126). Hoy coincide con los tres roles de `catalogos.ver`, así que el rol sin permiso ni siquiera entra a `/catalogos`. La capacidad existe para no acoplar el enlace a la edición. `afordancias.ts` la expone como `puedeEnlazarMotive(rol)`. La autoridad real es el `403` del `bff`.
 
-**D-2. [PROPUESTA] Un diálogo por vehículo, abierto desde una columna «Motive».** Hoy la columna «Acciones» solo existe con `escribe`. Se agrega una columna «Motive» visible para los tres roles, con `EnlaceAccion` («Ver enlace» con `aria-label` que incluye el vehículo). El diálogo es un `Modal` de la librería, separado del de edición (`VehiculoForm`), porque el `jefe_operativo` no ve «Editar». Alternativa descartada: una pestaña o página propia, que obliga a una ruta nueva y a perder la tabla de contexto. La pregunta de ubicación del brief sigue abierta (ver `BRECHAS.md`, sección de preguntas).
+**D-2. [PROPUESTA] Un modal por vehículo, abierto desde un icono en «Acciones».** Pedido del equipo el 2026-12-08. La columna «Acciones» ahora existe con `catalogos.escribir` o con `catalogos.enlazarMotive`; el icono de enlace (`Link2`, `Button` `ghost` de solo icono con `aria-label` y `title`) va **antes** de «Editar» para que la columna se vea igual en todas las filas, y no se ofrece a un vehículo `inactiva` ni mientras los enlaces cargan o fallan. Las columnas «Motive» (estado) e «ID en Motive» (`vehicle_id`) son solo informativas y no son botones. El modal es un `Modal` de la librería, separado del de edición (`VehiculoForm`), porque el `jefe_operativo` no ve «Editar».
 
-**D-3. [PROPUESTA] La lista «sin enlazar» va como `Section` encima de la tabla de vehículos.** Es lo que sugiere el brief. Se monta dentro de `SeccionVehiculos` para que la pestaña «Vehículos» siga siendo una sola.
+**D-3. Retirada: la lista «sin enlazar» y su sección.** El rediseño del 2026-12-08 quitó la tarjeta sobre la tabla. Los vehículos de Motive sin coincidencia en el catálogo solo se ven como opciones del selector del modal.
+**D-4. Recorrer el cursor completo, como `listarVehiculos`.** Se reutiliza el patrón `todasLasPaginas` de `lib/api/catalogos.ts` (atajo documentado: un cursor repetido se trata como fin). El selector del modal usa **una** consulta compartida (`sin-enlazar`), así que no hay doble petición ni «Cargar más». Esto evita depender de una `Pagination` por cursor que la librería no tiene (B-3) y es lo que permite ordenar por `number` en el panel (D-9): el orden solo es correcto si ya se tienen todas las filas. Supuesto: decenas de vehículos, no miles (DEC-163 #7: «todas las unidades llevarán Motive»; el catálogo de referencia es de ~100). Si la flota crece, se pagina en la interfaz.
 
-**D-4. Recorrer el cursor completo, como `listarVehiculos`.** Se reutiliza el patrón `todasLasPaginas` de `lib/api/catalogos.ts` (atajo documentado: un cursor repetido se trata como fin). La lista, el selector de la ficha y el contador comparten **una** consulta (`sin-enlazar`), así que no hay doble petición ni «Cargar más». Esto evita depender de una `Pagination` por cursor que la librería no tiene (B-3) y es lo que permite ordenar por `number` en el panel (D-9): el orden solo es correcto si ya se tienen todas las filas. Supuesto: decenas de vehículos, no miles (DEC-163 #7: «todas las unidades llevarán Motive»; el catálogo de referencia es de ~100). Si la flota crece, se pagina en la interfaz.
-
-**D-5. Selector de elección manual.** `SelectorVehiculoCatalogo` ofrece vehículos del catálogo con `estado === 'activa'` y **sin enlace vigente**. El conjunto sale de `useVehiculos` (ya cacheado por la pestaña) menos los `vehiculo_id` de `listarEnlacesMotive` con `solo_vigentes=true`. Es la misma regla que aplica el `bff` para las sugerencias; si queda desactualizada, el `409` la corrige.
-
+**D-5. Sugerencias dentro del modal.** El `bff` entrega `sugerencias` por vehículo de Motive. Para el vehículo abierto, el modal toma los elementos de la lista cuyas `sugerencias` incluyen su `id`, muestra un aviso, y `SelectorVehiculoMotive` los lista primero con la marca «Sugerido ·». Nunca se preselecciona ninguno. No se calcula nada en el cliente: el `bff` ya filtra por vehículos `activa` y sin enlace vigente.
 **D-6. Los `409` llevan un mensaje genérico y se previenen en la interfaz (decisión del Lead, 2026-12-08).** `bff.yaml` no enumera códigos para estos `409`; el Lead decidió no depender de ellos (B-1 cerrada). La interfaz:
 
 1. evita provocar las causas que conoce: no ofrece enlazar ni cambiar un vehículo `inactiva`, no hace `POST` sobre uno con enlace vigente (usa `PUT`) y en la elección manual solo ofrece vehículos `activa` sin enlace vigente;
@@ -91,68 +87,50 @@ mocks/enlacesMotive.ts         seis rutas MSW, tres casos de vehículo y una lis
 3. no ramifica por `error.codigo` ni por `mensaje`; solo por `status`.
    Si más adelante el contrato publica códigos, se agrega un mensaje por causa sin cambiar el diseño.
 
-**D-7. `ConfirmarEnlaceDialog` es de la funcionalidad, no un `ConfirmDialog` genérico.** Los textos (posiciones conservadas, vehículo vuelve a «pendiente») son específicos. Se compone con `Modal` y `Button`. Cuando la librería publique `ConfirmDialog` (tarjeta en curso, B-2), se sustituye el cuerpo sin cambiar el contrato del componente. No se declara un componente genérico local.
-
+**D-7. La confirmación va en línea, dentro del modal.** Cambiar y quitar muestran un `Alert` `warning` con el texto específico (posiciones conservadas, vehículo vuelve a «pendiente») y los botones «Cancelar» y «Sí, cambiar enlace» o «Sí, quitar enlace». No hay un segundo modal. No se declara un `ConfirmDialog` local (B-2).
 **D-8. Refresco por invalidación.** Cada mutación exitosa invalida tres claves y no actualiza el caché a mano: `['catalogos','enlace-motive',vehiculoId]`, `['catalogos','motive','sin-enlazar']` y `['catalogos','motive','enlaces']`. El estado mostrado siempre es el que devuelve el `bff`.
 
 **D-9. Orden por `number` en el panel, vacíos al final (decisión del Lead, 2026-12-08).** `ordenSinEnlazar(items)` es una función pura: ordena de forma ascendente por `number` y deja al final los elementos con `number` `null` o vacío, en el orden en que llegaron del `bff`. La comparación es alfanumérica natural (`B2` antes que `B10`) [PROPUESTA: el Lead no precisó el criterio]. Se hace en el panel porque `bff.yaml` fija el orden por `vehicle_id` y no lo garantiza por `number`. Es válido ordenar aquí solo porque D-4 recorre todas las páginas.
 
-**D-10. Contador neutro «N sin enlazar» en la cabecera de Catálogos (decisión del Lead, 2026-12-08).** `ContadorSinEnlazar` muestra un `Badge` en tono neutro, sin icono ni color de alerta, con N igual al número de elementos de la lista. Solo se renderiza con `puedeEnlazarMotive` y reutiliza `useSinEnlazar` (sin segunda petición). Mientras carga o si falla, no muestra número ni error; con cero muestra «0 sin enlazar» [PROPUESTA]. `Catalogos.tsx` sigue pidiendo vehículos y custodios solo con `catalogos.ver`; la lista de «sin enlazar» se pide con la capacidad del enlace.
-
+**D-10. El estado se calcula con un solo `listarEnlacesMotive` `solo_vigentes=true`.** `useEnlacesVigentes` alimenta las dos columnas y el icono. Si la consulta falla, la tabla muestra «Sin dato» (no «Sin enlazar») y oculta el icono. Se retiró el contador «N sin enlazar» de la cabecera.
 **D-11. B2710 y B2711 («en reserva») no se separan todavía.** El Lead indicó que son reservas de AI27 y deben verse «en reserva», pero no definió cómo se marcan (B-6). Hasta entonces se muestran como cualquier otro elemento sin sugerencias. No se inventa una marca, un filtro ni una lista aparte.
 
-### Flujo de la sección «Vehículo en Motive»
+### Flujo del modal «Vehículo en Motive»
 
 ```mermaid
 flowchart TD
-    F["Fila del vehículo → «Motive»"] --> C{"catalogos.enlazarMotive?"}
-    C -- no --> N["Sin columna ni diálogo; sin peticiones"]
-    C -- sí --> L["obtenerEnlaceMotiveVehiculo"]
+    F["Fila del vehículo → icono en «Acciones»"] --> C{"catalogos.enlazarMotive y activa?"}
+    C -- no --> N["Sin icono; sin peticiones"]
+    C -- sí --> L["obtenerEnlaceMotiveVehiculo + listarVehiculosMotiveSinEnlazar"]
     L --> E1{"estado"}
-    E1 -- cargando --> S["Skeleton con la forma del contenido"]
+    E1 -- cargando --> S["Esqueleto con la forma del modal"]
     E1 -- 404 --> V["Vehículo ya no existe → recargar lista"]
     E1 -- error --> R["Estado de error + reintentar"]
     E1 -- datos --> D{"vigente?"}
-    D -- "null y activa" --> A["«Sin enlazar» neutro + Enlazar"]
-    D -- "null e inactiva" --> I["«Sin enlazar» + aviso de baja; sin acciones"]
-    D -- "no null" --> K["vehicle_id + vigente_desde + Cambiar + Quitar"]
+    D -- "null" --> A["Resumen «Sin enlazar» + aviso si hay sugerido + selector → Enlazar"]
+    D -- "no null" --> K["Resumen con vehicle_id + selector → Cambiar; Quitar enlace"]
     A --> P["POST crearEnlaceMotive"]
-    K --> Q["Confirmar → PUT cambiarEnlaceMotive / DELETE quitarEnlaceMotive"]
-    P --> U["invalidar claves + aviso"]
+    K --> Q["Confirmación en línea → PUT cambiarEnlaceMotive / DELETE quitarEnlaceMotive"]
+    P --> U["invalidar claves + aviso; la tabla se actualiza"]
     Q --> U
-```
-
-### Flujo de la lista «sin enlazar»
-
-```mermaid
-flowchart TD
-    T["Pestaña Vehículos"] --> Q1["listarVehiculosMotiveSinEnlazar (todas las páginas)"]
-    Q1 --> X{"sugerencias de la fila"}
-    X -- "0" --> M["«Elegir vehículo»: SelectorVehiculoCatalogo"]
-    X -- "1" --> O["«Confirmar enlace»"]
-    X -- "N" --> W["Radio por sugerencia, sin preselección → «Confirmar enlace»"]
-    M --> Z["POST crearEnlaceMotive(vehiculo_id, {vehicle_id})"]
-    O --> Z
-    W --> Z
-    Z --> U["invalidar claves; la fila sale de la lista"]
 ```
 
 ## Components and Interfaces
 
 ### Componentes de `@ai27-tech/ui`
 
-| Necesidad                                 | Componente                                                                  | Nota                                                      |
-| ----------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Diálogo de la sección y de confirmación   | `Modal`                                                                     | Foco, Escape y retorno del foco los da la librería        |
-| Estructura del diálogo                    | `Stack`, `Inline`, `Section`, `DescriptionList`                             | Enlace vigente como pares etiqueta-valor                  |
-| Estado «Sin enlazar», estado del vehículo | `Badge` (tono neutro)                                                       | No se usa el tono de alerta                               |
-| Historia de enlaces                       | `Timeline` o `Table`                                                        | Elegir al implementar; solo lectura                       |
-| Lista «sin enlazar»                       | `Table` con `loading` y estado vacío                                        | `SkeletonTable` mientras carga                            |
-| Selectores                                | `Select` con `variant="searchable"` dentro de `FormField`                   | Elección de vehículo de Motive y de vehículo del catálogo |
-| Varias sugerencias                        | `Radio`                                                                     | Sin preselección                                          |
-| Avisos de éxito y error                   | `Toast` (éxito), `Alert` (error dentro del diálogo)                         | El `Toast` ya lo usa `Catalogos.tsx`                      |
-| Estados vacíos                            | `EmptyState`                                                                | Lista sin pendientes; historia vacía                      |
-| Acción por fila                           | `EnlaceAccion` (existente en `components/acciones`, ya marcado `BRECHA-UI`) | Con `aria-label`                                          |
+| Necesidad                                 | Componente                                                | Nota                                                      |
+| ----------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| Modal del enlace                          | `Modal`, `Tabs`                                           | Foco, Escape y retorno del foco los da la librería        |
+| Estructura del diálogo                    | `Stack`, `Inline`, `Section`, `DescriptionList`           | Enlace vigente como pares etiqueta-valor                  |
+| Estado «Sin enlazar», estado del vehículo | `Badge` (tono neutro)                                     | No se usa el tono de alerta                               |
+| Historia de enlaces                       | `Timeline` o `Table`                                      | Elegir al implementar; solo lectura                       |
+| Carga                                     | `Skeleton`, `Grid`, `Inline`, `Stack`                     | Esqueleto con la forma del modal                          |
+| Selectores                                | `Select` con `variant="searchable"` dentro de `FormField` | Elección de vehículo de Motive y de vehículo del catálogo |
+| Sugerencias                               | `Alert` `info` y opciones «Sugerido ·» del `Select`       | Sin preselección                                          |
+| Avisos de éxito y error                   | `Toast` (éxito), `Alert` (error dentro del diálogo)       | El `Toast` ya lo usa `Catalogos.tsx`                      |
+| Estados vacíos                            | `EmptyState`                                              | Lista sin pendientes; historia vacía                      |
+| Acción por fila                           | `Button` `ghost` de solo icono (`lucide-react`)           | Con `aria-label` y `title`                                |
 
 Iconos desde `lucide-react`. Sin colores propios: solo tokens `--ui-*`.
 
@@ -172,12 +150,12 @@ listarEnlacesVigentes(accessToken): Promise<EnlaceMotive[]>                 // s
 
 ### Hooks (`useEnlaceMotive.ts`)
 
-| Hook                                          | Clave                                  | Habilitado cuando                                                                                                                |
-| --------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `useEnlaceVehiculo(vehiculoId)`               | `['catalogos','enlace-motive',id]`     | `puedeEnlazarMotive` y el diálogo está abierto                                                                                   |
-| `useSinEnlazar()`                             | `['catalogos','motive','sin-enlazar']` | `puedeEnlazarMotive`; alimenta la lista, el selector de la ficha y el contador; devuelve el resultado de `ordenSinEnlazar` (D-9) |
-| `useEnlacesVigentes()`                        | `['catalogos','motive','enlaces']`     | `puedeEnlazarMotive` y hay una fila sin sugerencia, o el selector manual está abierto                                            |
-| `useEnlazar()`, `useCambiar()`, `useQuitar()` | — (mutaciones)                         | Invalidan las tres claves al éxito                                                                                               |
+| Hook                                          | Clave                                  | Habilitado cuando                                                                                      |
+| --------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `useEnlaceVehiculo(vehiculoId)`               | `['catalogos','enlace-motive',id]`     | `puedeEnlazarMotive` y el modal está abierto                                                           |
+| `useSinEnlazar()`                             | `['catalogos','motive','sin-enlazar']` | `puedeEnlazarMotive`; alimenta el selector del modal; devuelve el resultado de `ordenSinEnlazar` (D-9) |
+| `useEnlacesVigentes()`                        | `['catalogos','motive','enlaces']`     | `puedeEnlazarMotive`; alimenta las columnas «Motive» e «ID en Motive» y el icono de «Acciones»         |
+| `useEnlazar()`, `useCambiar()`, `useQuitar()` | — (mutaciones)                         | Invalidan las tres claves al éxito                                                                     |
 
 Todos con `retry: false`, como los demás hooks de Catálogos, y deshabilitados sin `accessToken`.
 
@@ -200,30 +178,30 @@ Entrada: `ApiError` (`kind`, `status`, `codigo`). Salida: texto y acción sugeri
 
 ### Mocks (`src/mocks/enlacesMotive.ts`)
 
-Seis rutas, con las reglas de precedencia del contrato. Tres vehículos del catálogo para los casos del brief: uno **enlazado** (con historia), uno **sin enlace** y uno **`inactiva`** con historia `baja_vehiculo`. Lista «sin enlazar» con cuatro filas **devueltas fuera de orden de `number`**, para ejercitar D-9: una con **una** sugerencia (B2474), una **sin** sugerencia (B2710), una con **dos** sugerencias (económico repetido) y una **sin `number`**. Guarda `exigirRol` con los tres roles habilitados y `401` sin token (coherente con `modo-mock-coherencia-datos`). Los `409` del mock responden `409` sin `codigo` reconocido, para ejercitar R8.3.
+Seis rutas, con las reglas de precedencia del contrato. Tres vehículos del catálogo para los casos del brief: uno **enlazado** (con historia), uno **sin enlace** y uno **`inactiva`** con historia `baja_vehiculo`. Cinco vehículos de Motive (uno ya enlazado) y cuatro «sin enlazar» **devueltos fuera de orden de `number`**, para ejercitar D-9: uno con **una** sugerencia (B2474), uno **sin** sugerencia (B2710), uno con **dos** sugerencias (B2475, económico repetido) y uno **sin `number`**. El catálogo mock tiene 15 vehículos (B2474, B2475 y otro B2475 se agregan para las sugerencias). Guarda `exigirRol` con los tres roles habilitados y `401` sin token (coherente con `modo-mock-coherencia-datos`). Los `409` del mock responden `409` sin `codigo` reconocido, para ejercitar R8.3.
 
 ## Correctness Properties
 
-1. **Ningún enlace sin acción.** Para toda lista de `VehiculoMotiveSinEnlazar`, mientras la persona no active «Confirmar enlace» o «Enlazar», el número de llamadas a `crearEnlaceMotive` y `cambiarEnlaceMotive` es cero. (R4, R7.6)
+1. **Ningún enlace sin acción.** Para toda lista de `VehiculoMotiveSinEnlazar`, mientras la persona no active «Enlazar» ni «Cambiar», el número de llamadas a `crearEnlaceMotive` y `cambiarEnlaceMotive` es cero, tenga o no sugerencias. (R4, R7.4)
 2. **Cuerpo mínimo.** Para todo `vehicle_id` elegido, el cuerpo enviado tiene exactamente la propiedad `vehicle_id`, no vacía y sin espacios. (R4.3)
 3. **Verbo según el estado.** Con `vigente === null` la acción usa `POST`; con `vigente !== null` usa `PUT`, nunca al revés. (R4.3, R5.3)
-4. **Ocultar por rol.** Para todo rol fuera de `administrador`, `coordinador` y `jefe_operativo`, el número de peticiones a las seis operaciones es cero y no se renderiza la columna ni la lista. (R1.2)
+4. **Ocultar por rol.** Para todo rol fuera de `administrador`, `coordinador` y `jefe_operativo`, el número de peticiones a las seis operaciones es cero y no se renderizan las columnas ni el icono. (R1.2)
 5. **Orden por `number`.** Para toda lista recibida, la lista mostrada es una permutación de la recibida, está en orden ascendente por `number`, y los elementos sin `number` quedan al final conservando su orden de llegada. (R7.2)
-6. **`sugerencias` vacío no es error.** Para todo elemento con `sugerencias: []`, la fila no usa tono de alerta y ofrece la elección manual. (R7.5)
+6. **`sugerencias` vacío no es error.** Para todo vehículo sin sugerencias de Motive, el modal no usa tono de alerta ni marca «Sugerido» y ofrece la elección manual. (R7.5)
 7. **Estado derivado del contrato.** Un vehículo `inactiva` nunca muestra «Enlazar» ni «Cambiar». (R4.5)
-8. **Contador coherente.** Para toda lista recibida, el contador muestra exactamente el número de elementos, en tono neutro, solo para los tres roles y nunca durante la carga ni ante un error. (R11)
-9. **Reservas sin trato especial.** Mientras B-6 siga abierta, ningún elemento se separa, se oculta ni se marca por su ehicle_id o su
-   umber. (R7.11)
+8. **Estado coherente en la tabla.** Para todo conjunto de enlaces vigentes, la tabla muestra «Enlazado» con su `vehicle_id` en los vehículos enlazados y «Sin enlazar» en tono neutro en los demás, y «No aplica» en los inactivos. (R11)
+9. **Reservas sin trato especial.** Mientras B-6 siga abierta, ningún elemento se separa, se oculta ni se marca por su `vehicle_id` o su `number`. (R7.9)
 
 ## Error Handling
 
-Los errores se clasifican por `status` y `codigo`, nunca por `mensaje`. Un `403` no cierra la sesión (el wrapper `request` lo trata como `prohibido`, no como `noAutorizado`). Un `401` lo maneja el corte de sesión existente. Lo seleccionado se conserva en todos los fallos; el diálogo permanece abierto con un `Alert` de error y el botón de confirmación vuelve a habilitarse.
+Los errores se clasifican por `status` y `codigo`, nunca por `mensaje`. Un `403` no cierra la sesión (el wrapper `request` lo trata como `prohibido`, no como `noAutorizado`). Un `401` lo maneja el corte de sesión existente. Lo seleccionado se conserva en todos los fallos; el modal permanece abierto con un `Alert` de error y los botones vuelven a habilitarse.
 
 ## Testing Strategy
 
 - **Funciones puras** (`mensajes.ts`, `afordancias.ts`, `ordenSinEnlazar.ts`): causa de cierre, clasificación de errores, `puedeEnlazarMotive` por rol. Se amplía `src/lib/permisos/permisos.test.ts` con la fila nueva.
 - **Componentes** (Testing Library + MSW): enlazar, cambiar, quitar, sugerencias 0/1/N, vacío, error, carga, `403`, `404`, `409`.
-- **Propiedades**: las siete de arriba, cada una en su archivo bajo `tests/catalogos/enlaceMotive/`.
+- **Propiedades**: las nueve de arriba, cada una en su archivo bajo `tests/catalogos/enlaceMotive/`.
 - **Por rol**: `jefe_operativo` enlaza sin ver «Editar»; `monitorista` no llega a Catálogos.
+- **Esqueleto y carga**: el esqueleto del modal tiene la forma del contenido (prueba con la respuesta retenida); si los enlaces vigentes fallan, la tabla muestra «Sin dato».
 - **e2e** (Playwright): flujo completo con `scripts/demo/demo.sh up --gps` cuando `core` suba los pines del enlace; mientras tanto, contra mocks. Se agrega a `e2e/solicitudes-y-catalogos.spec.ts` o a un archivo nuevo, y el `typecheck` de e2e depende de la tarjeta de tooling.
 - **Verificación**: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` (con `--mode mock`) en verde.

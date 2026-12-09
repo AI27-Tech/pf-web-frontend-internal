@@ -166,6 +166,23 @@ describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
     ).toBeInTheDocument();
   });
 });
+describe('Enlace de Motive — enlaces vigentes que fallan (R11)', () => {
+  it('no presenta «Sin enlazar» cuando no se sabe el estado y no ofrece el icono de enlace', async () => {
+    server.use(
+      http.get(ruta('/enlaces-motive'), () =>
+        HttpResponse.json({ codigo: 'x', mensaje: 'x' }, { status: 500 }),
+      ),
+    );
+    renderCatalogos();
+    await screen.findByText('P-101');
+    await waitFor(() => expect(within(filaDe('P-101')).getByText('Sin dato')).toBeInTheDocument());
+    expect(within(filaDe('P-102')).getByText('Sin dato')).toBeInTheDocument();
+    expect(screen.queryByText('Sin enlazar')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /con Motive$|^Cambiar o quitar el enlace/ }),
+    ).toBeNull();
+  });
+});
 describe('Enlace de Motive — enlazar en el modal (R4, R7)', () => {
   it('sin sugerencias: elige a mano, envía POST con el cuerpo mínimo y la tabla se actualiza', async () => {
     renderCatalogos();

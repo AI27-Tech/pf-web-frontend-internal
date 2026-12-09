@@ -6,7 +6,7 @@ Las tareas implementan en `/catalogos` la sección «Vehículo en Motive» de ca
 
 El plan se divide en cinco bloques: **A** base (pin, tipos, capacidad), **B** capa de datos (wrapper, mocks, hooks, mensajes), **C** sección «Vehículo en Motive», **D** lista «sin enlazar» y **E** cierre.
 
-Las decisiones marcadas **[PROPUESTA]** en `design.md` (D-2, D-3 y el criterio de orden de D-9) se confirman antes de las tareas 2.6, 3.5 y 4.2; si cambian, solo se mueven esas tareas. El Lead aprobó el 2026-12-08 (citado como DEC-169, **aún no registrada** en el repo de contexto): pin `tracer.55`, orden por `number` con vacíos al final, contador neutro para los tres roles y `409` genérico con prevención en la interfaz. B2710 y B2711 («en reserva») no se separan hasta que se defina cómo se marcan (B-6).
+Las decisiones marcadas **[PROPUESTA]** en `design.md` (D-2, D-3 y el criterio de orden de D-9) se confirman antes de las tareas 2.6, 3.5 y 4.2; si cambian, solo se mueven esas tareas. El Lead aprobó el 2026-12-08 (DEC-169, registrada): pin `tracer.55`, orden por `number` con vacíos al final, contador neutro para los tres roles y `409` genérico con prevención en la interfaz. B2710 y B2711 («en reserva») no se separan hasta que se defina cómo se marcan (B-6).
 
 ## Estado de avance
 
@@ -73,21 +73,32 @@ Las tareas que tocan el mismo archivo están en ondas distintas (`SeccionVehicul
   - _Requirements: R3_
 - [x] 3.2 Crear `SelectorVehiculoMotive.tsx`: `Select variant="searchable"` dentro de `FormField`, opciones desde `useSinEnlazar` con `number` (o «Sin número»), `vehicle_id` y `vin`. Estado vacío sin captura manual.
   - _Requirements: R4.1, R4.2, R4.6_
-- [x] 3.3 Crear `ConfirmarEnlaceDialog.tsx` con `Modal` y `Button`: texto de cambiar (posiciones ya guardadas conservan el vehículo anterior) y de quitar (vuelve a «pendiente de enlazar», posiciones nuevas sin atribuir). Marcar en un comentario la sustitución futura por `ConfirmDialog` (B-2).
+- [x] 3.3 **[Reemplazada por el rediseño del 2026-12-08]** Crear `ConfirmarEnlaceDialog.tsx` con `Modal` y `Button`: texto de cambiar (posiciones ya guardadas conservan el vehículo anterior) y de quitar (vuelve a «pendiente de enlazar», posiciones nuevas sin atribuir). Marcar en un comentario la sustitución futura por `ConfirmDialog` (B-2).
   - _Requirements: R5.2, R6.2; B-2_
 - [x] 3.4 Crear `EnlaceMotiveDialog.tsx`: carga con `Skeleton`, error con reintento, `404`, enlace vigente, historia y acciones según estado (`Enlazar` solo sin enlace y `activa`; `Cambiar` solo con enlace y `activa`; `Quitar` solo con enlace). Un solo envío por acción; `Alert` de error dentro del diálogo conservando la selección; nota de que el mapa puede tardar hasta unos 30 s.
   - _Requirements: R2.2 a R2.5, R4, R5, R6, R8, R9_
 - [x] 3.5 En `SeccionVehiculos.tsx` agregar la columna «Motive» visible con `puedeEnlazarMotive`, independiente de `escribe`, con `EnlaceAccion` y `aria-label` que incluya el vehículo, y montar `EnlaceMotiveDialog`. No alterar la columna «Acciones» ni el alta y edición existentes.
   - _Requirements: R1.1, R1.4, R2.1, R10.3; D-2_
 
+### Bloque C2: rediseño del 2026-12-08 (después de la tarea 5.4)
+
+- [x] 3.6 Tabla: columnas «Motive» (estado) e «ID en Motive» (`vehicle_id`) solo informativas, con `CeldaMotive` y `CeldaIdMotive`; «Sin dato» si fallan los enlaces vigentes.
+  - _Requirements: R11_
+- [x] 3.7 Columna «Acciones» con `catalogos.escribir` o `catalogos.enlazarMotive`, con el icono de `AccionMotive` antes de «Editar» (no se ofrece a vehículos inactivos).
+  - _Requirements: R2.1_
+- [x] 3.8 Modal con pestañas «Enlace» e «Historia», confirmación en línea de cambiar y quitar, y opciones «Sugerido» en el selector (R7.3 a R7.5).
+  - _Requirements: R4 a R7_
+- [x] 3.9 Esqueleto del modal y del selector con la estructura del contenido (`EsqueletoEnlace`).
+  - _Requirements: R2.3, R7.6_
+
 ### Bloque D: lista «sin enlazar»
 
-- [x] 4.1 Crear `SelectorVehiculoCatalogo.tsx` (vehículos `activa` sin enlace vigente: `useVehiculos` menos los `vehiculo_id` de `useEnlacesVigentes`) y `FilaSugerencias.tsx` (0: «Elegir vehículo»; 1: «Confirmar enlace»; N: `Radio` sin preselección con económico y placas).
+- [x] 4.1 **[Reemplazada por el rediseño del 2026-12-08]** Crear `SelectorVehiculoCatalogo.tsx` (vehículos `activa` sin enlace vigente: `useVehiculos` menos los `vehiculo_id` de `useEnlacesVigentes`) y `FilaSugerencias.tsx` (0: «Elegir vehículo»; 1: «Confirmar enlace»; N: `Radio` sin preselección con económico y placas).
   - _Requirements: R7.3 a R7.6; D-5_
-- [x] 4.2 Crear `SeccionSinEnlazar.tsx` con `Section` y `Table` (`number` o «Sin número», `vehicle_id`, `vin` o «—», primera y última muestra con `lib/fechas`, sugerencias), `SkeletonTable`, `EmptyState` y error con reintento; confirmar quita la fila tras refrescar. B2710 y B2711 no se separan (R7.11). Montarla encima de la tabla en `SeccionVehiculos.tsx` **después** de la tarea 3.5 para no editar el archivo dos veces a la vez.
+- [x] 4.2 **[Reemplazada por el rediseño del 2026-12-08]** Crear `SeccionSinEnlazar.tsx` con `Section` y `Table` (`number` o «Sin número», `vehicle_id`, `vin` o «—», primera y última muestra con `lib/fechas`, sugerencias), `SkeletonTable`, `EmptyState` y error con reintento; confirmar quita la fila tras refrescar. B2710 y B2711 no se separan (R7.11). Montarla encima de la tabla en `SeccionVehiculos.tsx` **después** de la tarea 3.5 para no editar el archivo dos veces a la vez.
   - _Requirements: R7; D-3, D-4_
 
-- [x] 4.3 Crear `ContadorSinEnlazar.tsx` (`Badge` neutro «N sin enlazar», sin icono ni color de alerta; sin número mientras carga o ante error; «0 sin enlazar» con lista vacía) y montarlo en la cabecera de `Catalogos.tsx` solo con `puedeEnlazarMotive`, reutilizando `useSinEnlazar`. No alterar la carga de vehículos y custodios.
+- [x] 4.3 **[Reemplazada por el rediseño del 2026-12-08]** Crear `ContadorSinEnlazar.tsx` (`Badge` neutro «N sin enlazar», sin icono ni color de alerta; sin número mientras carga o ante error; «0 sin enlazar» con lista vacía) y montarlo en la cabecera de `Catalogos.tsx` solo con `puedeEnlazarMotive`, reutilizando `useSinEnlazar`. No alterar la carga de vehículos y custodios.
   - _Requirements: R11; D-10_
 
 ### Bloque E: cierre

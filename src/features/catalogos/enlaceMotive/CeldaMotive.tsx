@@ -15,9 +15,11 @@ export interface CeldaMotiveProps {
   readonly enlace: EnlaceMotive | undefined;
   /** Los enlaces vigentes aún no llegan. */
   readonly cargando: boolean;
+  /** La consulta de enlaces vigentes falló: no se sabe si el vehículo tiene enlace. */
+  readonly error?: boolean;
 }
 
-export function CeldaMotive({ vehiculo, enlace, cargando }: CeldaMotiveProps) {
+export function CeldaMotive({ vehiculo, enlace, cargando, error = false }: CeldaMotiveProps) {
   if (vehiculo.estado !== 'activa') {
     return (
       <Badge variant="neutral" appearance="outline">
@@ -26,6 +28,14 @@ export function CeldaMotive({ vehiculo, enlace, cargando }: CeldaMotiveProps) {
     );
   }
   if (cargando) return <Skeleton variant="rect" width={96} height={24} />;
+  // Sin la lista de enlaces no se sabe el estado: no se presenta como «Sin enlazar».
+  if (error) {
+    return (
+      <Badge variant="neutral" appearance="outline">
+        Sin dato
+      </Badge>
+    );
+  }
   return <EstadoEnlace enlazado={enlace !== undefined} />;
 }
 

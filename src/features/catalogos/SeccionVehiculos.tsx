@@ -96,6 +96,7 @@ export function SeccionVehiculos({
                 vehiculo={v}
                 enlace={enlacePorVehiculo.get(v.id)}
                 cargando={vigentes.isPending}
+                error={vigentes.isError}
               />
             ),
           },
@@ -120,7 +121,7 @@ export function SeccionVehiculos({
             align: 'right' as const,
             cell: (v: Vehiculo) => (
               <Inline gap={3} align="center" justify="end">
-                {enlaza && !vigentes.isPending && (
+                {enlaza && !vigentes.isPending && !vigentes.isError && (
                   <AccionMotive
                     vehiculo={v}
                     enlazado={enlacePorVehiculo.has(v.id)}
