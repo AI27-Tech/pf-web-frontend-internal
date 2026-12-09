@@ -34,7 +34,7 @@ for (const cuenta of HABILITADOS) {
 
     // Cambiar P-101 con confirmación dentro del mismo modal.
     await fila('P-101')
-      .getByRole('button', { name: /^Vehículo en Motive de / })
+      .getByRole('button', { name: /^Cambiar o quitar el enlace de / })
       .click();
     await dialogo.getByRole('combobox').click();
     await page.getByRole('option', { name: /MTV-1001/ }).click();

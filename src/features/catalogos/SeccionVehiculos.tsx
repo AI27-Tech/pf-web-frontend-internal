@@ -96,7 +96,6 @@ export function SeccionVehiculos({
                 vehiculo={v}
                 enlace={enlacePorVehiculo.get(v.id)}
                 cargando={vigentes.isPending}
-                onAbrir={setEnlaceMotive}
               />
             ),
           },
@@ -110,6 +109,13 @@ export function SeccionVehiculos({
             align: 'right' as const,
             cell: (v: Vehiculo) => (
               <Inline gap={3} align="center" justify="end">
+                {enlaza && !vigentes.isPending && (
+                  <AccionMotive
+                    vehiculo={v}
+                    enlazado={enlacePorVehiculo.has(v.id)}
+                    onAbrir={setEnlaceMotive}
+                  />
+                )}
                 {escribe && (
                   <EnlaceAccion
                     aria-label={`Editar vehículo ${etiquetaVehiculo(v)}`}
@@ -117,13 +123,6 @@ export function SeccionVehiculos({
                   >
                     Editar
                   </EnlaceAccion>
-                )}
-                {enlaza && !vigentes.isPending && (
-                  <AccionMotive
-                    vehiculo={v}
-                    enlazado={enlacePorVehiculo.has(v.id)}
-                    onAbrir={setEnlaceMotive}
-                  />
                 )}
               </Inline>
             ),

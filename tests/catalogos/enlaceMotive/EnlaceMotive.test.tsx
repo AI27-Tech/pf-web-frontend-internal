@@ -85,7 +85,7 @@ describe('Enlace de Motive — acceso por rol (R1)', () => {
     expect(await screen.findByText('P-101')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Motive' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Vehículo en Motive de P-101 · ABC-1234' }),
+      screen.getByRole('button', { name: 'Cambiar o quitar el enlace de P-101 · ABC-1234' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Editar/ })).toBeNull();
   });
@@ -125,29 +125,31 @@ describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
     expect(screen.queryByText(/\d+ sin enlazar/)).toBeNull();
   });
 
-  it('el enlace se opera desde «Acciones» con un icono; con enlace, el estado de «Motive» también se pulsa', async () => {
+  it('el enlace se opera con un icono de «Acciones», antes de «Editar», y la celda «Motive» no es un botón', async () => {
+    rolActual = Rol.Coordinador;
     renderCatalogos();
     await screen.findByText('P-101');
     expect(screen.getByRole('columnheader', { name: 'Acciones' })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        within(filaDe('P-101')).getByRole('button', { name: /^Cambiar o quitar el enlace de / }),
-      ).toBeInTheDocument(),
-    );
-    expect(
-      within(filaDe('P-102')).getByRole('button', { name: /^Enlazar .* con Motive$/ }),
-    ).toBeInTheDocument();
-    // Sin enlace, el estado no se pulsa: la acción vive en «Acciones».
-    expect(
-      within(filaDe('P-102')).queryByRole('button', { name: /^Vehículo en Motive de / }),
-    ).toBeNull();
-    // Con enlace, el estado y el vehicle_id abren el mismo modal.
-    expect(
-      within(filaDe('P-101')).getByRole('button', { name: /^Vehículo en Motive de / }),
-    ).toHaveTextContent('MTV-0001');
+    const enlazado = await within(filaDe('P-101')).findByRole('button', {
+      name: /^Cambiar o quitar el enlace de /,
+    });
+    const sinEnlace = within(filaDe('P-102')).getByRole('button', {
+      name: /^Enlazar .* con Motive$/,
+    });
+    // El icono va antes que «Editar» en cada fila.
+    for (const [boton, fila] of [
+      [enlazado, filaDe('P-101')],
+      [sinEnlace, filaDe('P-102')],
+    ] as const) {
+      const editar = within(fila).getByRole('button', { name: /^Editar / });
+      expect(boton.compareDocumentPosition(editar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // La celda «Motive» solo muestra el estado: no hay botón dentro de ella.
+    const celdaMotive = within(filaDe('P-101')).getByText('MTV-0001').closest('td') as HTMLElement;
+    expect(within(celdaMotive).queryByRole('button')).toBeNull();
   });
 
-  it('el icono de «Acciones» y el estado pulsable abren el mismo modal', async () => {
+  it('el icono de «Acciones» abre el modal del vehículo', async () => {
     renderCatalogos();
     await screen.findByText('P-101');
     const icono = await within(filaDe('P-101')).findByRole('button', {
@@ -157,17 +159,8 @@ describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
     expect(
       await within(await screen.findByRole('dialog')).findByText('MTV-0001'),
     ).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await userEvent.click(
-      within(filaDe('P-101')).getByRole('button', { name: /^Vehículo en Motive de / }),
-    );
-    expect(
-      await within(await screen.findByRole('dialog')).findByText('MTV-0001'),
-    ).toBeInTheDocument();
   });
 });
-
 describe('Enlace de Motive — enlazar en el modal (R4, R7)', () => {
   it('sin sugerencias: elige a mano, envía POST con el cuerpo mínimo y la tabla se actualiza', async () => {
     renderCatalogos();
@@ -259,7 +252,7 @@ describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
   it('muestra el enlace vigente y la historia con la causa legible', async () => {
     renderCatalogos();
     await screen.findByText('P-101');
-    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    const dialogo = await abrirModal('Cambiar o quitar el enlace de P-101 · ABC-1234');
     expect(within(dialogo).getByText('MTV-0001')).toBeInTheDocument();
     expect(within(dialogo).queryByRole('button', { name: 'Enlazar' })).toBeNull();
     await userEvent.click(within(dialogo).getByRole('tab', { name: /Historia/ }));
@@ -271,7 +264,7 @@ describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
   it('cambia con confirmación dentro del mismo modal, con PUT y sin POST', async () => {
     renderCatalogos();
     await screen.findByText('P-101');
-    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    const dialogo = await abrirModal('Cambiar o quitar el enlace de P-101 · ABC-1234');
     await userEvent.click(within(dialogo).getByRole('combobox'));
     expect(screen.queryByRole('option', { name: /MTV-0001/ })).toBeNull();
     await userEvent.click(await screen.findByRole('option', { name: /MTV-1002/ }));
@@ -288,7 +281,7 @@ describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
   it('cancelar la confirmación no envía nada', async () => {
     renderCatalogos();
     await screen.findByText('P-101');
-    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    const dialogo = await abrirModal('Cambiar o quitar el enlace de P-101 · ABC-1234');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar enlace' }));
     expect(
       await within(dialogo).findByText(/volverá a «pendiente de enlazar»/),
@@ -301,7 +294,7 @@ describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
   it('quita con confirmación y deja «Sin enlazar» con la causa «quitado» en la historia', async () => {
     renderCatalogos();
     await screen.findByText('P-101');
-    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    const dialogo = await abrirModal('Cambiar o quitar el enlace de P-101 · ABC-1234');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar enlace' }));
     await userEvent.click(
       await within(dialogo).findByRole('button', { name: 'Sí, quitar enlace' }),
@@ -324,7 +317,7 @@ describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
     );
     renderCatalogos();
     await screen.findByText('P-101');
-    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    const dialogo = await abrirModal('Cambiar o quitar el enlace de P-101 · ABC-1234');
     await elegirOpcion(dialogo, /MTV-1002/);
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cambiar' }));
     await userEvent.click(
@@ -342,7 +335,7 @@ describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
     renderCatalogos();
     await screen.findByText('P-101');
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Vehículo en Motive de P-101 · ABC-1234' }),
+      await screen.findByRole('button', { name: 'Cambiar o quitar el enlace de P-101 · ABC-1234' }),
     );
     expect(
       await screen.findByText('No tienes permiso para enlazar vehículos de Motive.'),

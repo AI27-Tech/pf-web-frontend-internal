@@ -19,7 +19,7 @@ afterEach(() => {
 });
 afterAll(() => servidor.close());
 
-const NOMBRE_BOTON = 'Vehículo en Motive de P-101 · ABC-1234';
+const NOMBRE_BOTON = 'Cambiar o quitar el enlace de P-101 · ABC-1234';
 
 async function abrir() {
   renderizar(<Catalogos />);

@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:08 22:00
+
+**Resumen:** E2-T12, segundo ajuste de la tabla de vehículos. La columna «Motive» vuelve a ser solo informativa y el icono de enlace va antes que «Editar» en «Acciones».
+**Cambios:**
+
+- **`CeldaMotive`:** se quita el botón. Con enlace muestra «Enlazado» y el `vehicle_id` como texto; sin enlace, «Sin enlazar»; inactivo, «No aplica».
+- **`SeccionVehiculos`:** en «Acciones», el icono de Motive (`AccionMotive`) va primero y «Editar» después, para que la columna se vea igual en todas las filas. El icono es ahora la única entrada al modal de enlace.
+- **Pruebas:** el nombre accesible del icono para un vehículo enlazado es «Cambiar o quitar el enlace de …». Se reemplazan las pruebas del estado pulsable por una que verifica el orden del icono antes de «Editar» y que la celda «Motive» no contiene botones.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: specs de catálogos y de enlace de Motive, todos en verde.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `tests/catalogos/enlaceMotive/tecladoDialogos.test.tsx`, `e2e/enlace-motive.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:08 21:30
 
 **Resumen:** E2-T12, ajuste de la tabla de vehículos. Enlazar se opera desde un icono en la columna «Acciones», y el estado de la columna «Motive» se puede pulsar cuando el vehículo está enlazado.
