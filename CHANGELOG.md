@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:08 22:30
+
+**Resumen:** E2-T12, tercer ajuste de la tabla de vehículos. El estado de enlace y el vehículo de Motive al que está enlazado pasan a dos columnas separadas.
+**Cambios:**
+
+- **`SeccionVehiculos`:** la columna «Motive» muestra solo el estado («Enlazado», «Sin enlazar» o «No aplica») y la columna nueva «ID en Motive» muestra el `vehicle_id` al que está enlazado, o «—» si no tiene enlace o está inactivo.
+- **`CeldaMotive.tsx`:** exporta `CeldaMotive` (estado) y `CeldaIdMotive` (`vehicle_id`); ambas son solo informativas y usan el mismo `Skeleton` mientras llegan los enlaces.
+- **Pruebas:** la prueba del estado en la tabla verifica la columna nueva y que el estado y el `vehicle_id` están en celdas distintas.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: 7 de 7 en los specs de enlace de Motive y catálogos.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:08 22:00
 
 **Resumen:** E2-T12, segundo ajuste de la tabla de vehículos. La columna «Motive» vuelve a ser solo informativa y el icono de enlace va antes que «Editar» en «Acciones».

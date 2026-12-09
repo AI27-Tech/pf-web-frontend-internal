@@ -10,7 +10,7 @@ import type { Vehiculo } from '@/lib/contracts/catalogos';
 import { EstadoCatalogo } from './EstadoCatalogo';
 import { EnlaceMotiveDialog } from './enlaceMotive/EnlaceMotiveDialog';
 import { AccionMotive } from './enlaceMotive/AccionMotive';
-import { CeldaMotive } from './enlaceMotive/CeldaMotive';
+import { CeldaIdMotive, CeldaMotive } from './enlaceMotive/CeldaMotive';
 import { useEnlacesVigentes } from './enlaceMotive/useEnlaceMotive';
 import { etiquetaVehiculo, mensajeErrorCatalogo } from './mensajes';
 import { SeccionCatalogo } from './SeccionCatalogo';
@@ -93,6 +93,17 @@ export function SeccionVehiculos({
             header: 'Motive',
             cell: (v: Vehiculo) => (
               <CeldaMotive
+                vehiculo={v}
+                enlace={enlacePorVehiculo.get(v.id)}
+                cargando={vigentes.isPending}
+              />
+            ),
+          },
+          {
+            key: 'motive-id',
+            header: 'ID en Motive',
+            cell: (v: Vehiculo) => (
+              <CeldaIdMotive
                 vehiculo={v}
                 enlace={enlacePorVehiculo.get(v.id)}
                 cargando={vigentes.isPending}

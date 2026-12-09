@@ -1,9 +1,10 @@
 /*
- * Celda «Motive» de la tabla de vehículos: solo muestra si el vehículo tiene enlace (y con cuál
- * vehículo de Motive). No es una acción: enlazar, cambiar y quitar se hacen desde el icono de la
- * columna «Acciones» (AccionMotive). Un vehículo inactivo no se puede enlazar.
+ * Celdas de Motive de la tabla de vehículos. Son solo informativas: enlazar, cambiar y quitar se
+ * hacen desde el icono de la columna «Acciones» (`AccionMotive`).
+ * - `CeldaMotive` (columna «Motive»): estado del enlace. Un vehículo inactivo no se puede enlazar.
+ * - `CeldaIdMotive` (columna «ID en Motive»): con qué vehículo de Motive está enlazado.
  */
-import { Badge, Inline, Skeleton } from '@ai27-tech/ui';
+import { Badge, Skeleton } from '@ai27-tech/ui';
 import type { Vehiculo } from '@/lib/contracts/catalogos';
 import type { EnlaceMotive } from '@/lib/contracts/enlacesMotive';
 import { EstadoEnlace } from './EstadoEnlace';
@@ -24,12 +25,12 @@ export function CeldaMotive({ vehiculo, enlace, cargando }: CeldaMotiveProps) {
       </Badge>
     );
   }
-  if (cargando) return <Skeleton variant="rect" width={120} height={24} />;
-  if (!enlace) return <EstadoEnlace enlazado={false} />;
-  return (
-    <Inline gap={2} align="center">
-      <EstadoEnlace enlazado />
-      <span>{enlace.vehicle_id}</span>
-    </Inline>
-  );
+  if (cargando) return <Skeleton variant="rect" width={96} height={24} />;
+  return <EstadoEnlace enlazado={enlace !== undefined} />;
+}
+
+export function CeldaIdMotive({ vehiculo, enlace, cargando }: CeldaMotiveProps) {
+  if (vehiculo.estado !== 'activa') return <>—</>;
+  if (cargando) return <Skeleton variant="text" width={96} />;
+  return <>{enlace?.vehicle_id ?? '—'}</>;
 }

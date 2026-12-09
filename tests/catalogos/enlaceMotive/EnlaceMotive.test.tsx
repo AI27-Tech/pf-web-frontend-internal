@@ -113,6 +113,11 @@ describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
     await waitFor(() => expect(within(filaDe('P-101')).getByText('Enlazado')).toBeInTheDocument());
     expect(within(filaDe('P-101')).getByText('MTV-0001')).toBeInTheDocument();
     expect(within(filaDe('P-102')).getByText('Sin enlazar')).toBeInTheDocument();
+    // El vehículo de Motive al que está enlazado va en su propia columna.
+    expect(screen.getByRole('columnheader', { name: 'ID en Motive' })).toBeInTheDocument();
+    const celdaId = within(filaDe('P-101')).getByText('MTV-0001').closest('td') as HTMLElement;
+    expect(within(celdaId).queryByText('Enlazado')).toBeNull();
+    expect(within(filaDe('P-101')).getByText('Enlazado').closest('td')).not.toBe(celdaId);
     expect(within(filaDe('P-090')).getByText('No aplica')).toBeInTheDocument();
     // El vehículo inactivo no ofrece operar con Motive.
     expect(within(filaDe('P-090')).queryByRole('button')).toBeNull();
