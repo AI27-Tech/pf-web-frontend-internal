@@ -1,7 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import fc from 'fast-check';
-import { iniciarServidor, reiniciarEntorno, renderizar, servidor } from './soporte';
+import { http, HttpResponse } from 'msw';
+import { EnlaceMotiveDialog } from '@/features/catalogos/enlaceMotive/EnlaceMotiveDialog';
+import { ordenSinEnlazar } from '@/features/catalogos/enlaceMotive/ordenSinEnlazar';
+import type { Vehiculo } from '@/lib/contracts/catalogos';
+import { iniciarServidor, reiniciarEntorno, renderizar, ruta, servidor } from './soporte';
 
 vi.mock('@/context/SessionContext', async () => (await import('./soporte')).sesionFalsa);
 beforeAll(iniciarServidor);
@@ -10,14 +15,20 @@ afterEach(() => {
   reiniciarEntorno();
 });
 afterAll(() => servidor.close());
-import { FilaSugerencias } from '@/features/catalogos/enlaceMotive/FilaSugerencias';
-import { ordenSinEnlazar } from '@/features/catalogos/enlaceMotive/ordenSinEnlazar';
 
 /*
  * Propiedad 9 (E2-T12, R7.11): mientras B-6 siga abierta, ningún elemento se separa, se oculta ni se
  * marca por su vehicle_id o su number. B2710 y B2711 se ven como cualquier otro sin sugerencias.
  */
-const base = (vehicle_id: string, number: string) => ({
+const vehiculo: Vehiculo = {
+  id: 'VEH-2003',
+  version: 1,
+  tipo: 'coche',
+  economico: 'P-102',
+  placas: 'DEF-5678',
+  estado: 'activa',
+};
+const elemento = (vehicle_id: string, number: string) => ({
   fuente: 'motive',
   vehicle_id,
   number,
@@ -27,47 +38,42 @@ const base = (vehicle_id: string, number: string) => ({
   sugerencias: [] as { vehiculo_id: string; economico: string }[],
 });
 
-// Los ids de React (`_r_9_`) cambian entre renders y no son parte del contenido.
-const normalizar = (html: string, numero: string) =>
-  html
-    .split(numero)
-    .join('#')
-    .replace(/_r_[a-z0-9]+_/g, 'ID');
-
 describe('Propiedad 9 — reservas sin trato especial', () => {
-  it('la fila de una reserva es idéntica a la de otro vehículo, salvo su nombre', () => {
-    fc.assert(
-      fc.property(
-        fc.constantFrom('B2710', 'B2711'),
-        fc.stringMatching(/^B[0-9]{4}$/),
-        (reserva, otro) => {
-          fc.pre(otro !== reserva);
-          const a = renderizar(
-            <FilaSugerencias
-              fila={base('MTV-1', reserva)}
-              vehiculos={[]}
-              enlacesVigentes={[]}
-              enviando={false}
-              onConfirmar={() => undefined}
+  it('B2710 y B2711 aparecen en el selector como cualquier otro, sin marca', async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.uniqueArray(fc.stringMatching(/^B[0-9]{4}$/), { maxLength: 4 }),
+        async (otros) => {
+          const numeros = [...new Set([...otros, 'B2710', 'B2711'])];
+          reiniciarEntorno();
+          servidor.use(
+            http.get(ruta('/vehiculos-motive/sin-enlazar'), () =>
+              HttpResponse.json({
+                items: numeros.map((n, i) => elemento(`MTV-${String(i).padStart(4, '0')}`, n)),
+                cursor_siguiente: null,
+              }),
+            ),
+          );
+          renderizar(
+            <EnlaceMotiveDialog
+              vehiculo={vehiculo}
+              onCerrar={() => undefined}
+              onAviso={() => undefined}
             />,
           );
-          const htmlA = normalizar(a.container.innerHTML, reserva);
+          const dialogo = await screen.findByRole('dialog');
+          await userEvent.click(await within(dialogo).findByRole('combobox'));
+          const opciones = await screen.findAllByRole('option');
+          expect(opciones).toHaveLength(numeros.length);
+          for (const reserva of ['B2710', 'B2711']) {
+            const opcion = opciones.find((o) => o.textContent?.startsWith(reserva));
+            expect(opcion).toBeDefined();
+            expect(opcion?.textContent).not.toMatch(/Sugerido|reserva/i);
+          }
           cleanup();
-          const b = renderizar(
-            <FilaSugerencias
-              fila={base('MTV-1', otro)}
-              vehiculos={[]}
-              enlacesVigentes={[]}
-              enviando={false}
-              onConfirmar={() => undefined}
-            />,
-          );
-          const htmlB = normalizar(b.container.innerHTML, otro);
-          cleanup();
-          expect(htmlA).toBe(htmlB);
         },
       ),
-      { numRuns: 20 },
+      { numRuns: 6 },
     );
   });
 

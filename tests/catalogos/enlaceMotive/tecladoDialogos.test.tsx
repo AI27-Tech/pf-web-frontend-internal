@@ -72,7 +72,7 @@ describe('Teclado y foco — diálogo «Vehículo en Motive»', () => {
     await userEvent.click(within(dialogo).getByRole('combobox'));
     await userEvent.click(await screen.findByRole('option', { name: /MTV-1002/ }));
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cambiar' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar enlace' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí, cambiar enlace' }));
     const alerta = await within(dialogo).findByRole('alert');
     expect(alerta).toHaveTextContent(MENSAJE_CONFLICTO);
     expect(within(dialogo).getByRole('button', { name: 'Cambiar' })).toBeEnabled();

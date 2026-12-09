@@ -12,6 +12,9 @@ Las decisiones marcadas **[PROPUESTA]** en `design.md` (D-2, D-3 y el criterio d
 
 Spec generado el 2026-12-08 y ajustado ese mismo día con las decisiones del Lead. Ninguna tarea iniciada. Rama de trabajo: `feat/e2-t12-enlace-vehiculos-motive` (desde `pf-wfi-d` en `81826fd`). Sin pendientes de decisión para empezar la tarea 1.1.
 
+**Rediseño del 2026-12-08 (después de la tarea 5.4):** la tabla solo muestra el estado de enlace y todo se hace en un modal. Dejan de existir la lista «sin enlazar» (R7, tareas 4.1 y 4.2), el contador (R11, tarea 4.3) y ConfirmarEnlaceDialog (tarea 3.3); la confirmación es una alerta dentro del modal.
+equirements.md y design.md aún no reflejan este cambio.
+
 ## Task Dependency Graph
 
 `A: 1.1 → 1.2, 1.3 · B: 2.5, 2.1, 2.3, 2.6 → 2.2, 2.4 · C: 3.1, 3.3 y (con 2.4) 3.2 → 3.4 → 3.5 · D: 4.1 → 4.2 (después de 3.5), 4.3 · E: 5.1 a 5.3 → 5.4 → 5.5 → 5.6 (bloqueada)`

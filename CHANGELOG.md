@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026:12:08 21:00
+
+**Resumen:** E2-T12, rediseño del flujo de enlazar. La tabla de vehículos solo muestra el estado de enlace de cada vehículo y toda la operación (enlazar, cambiar, quitar, historia) pasa a un solo modal. Todo con componentes de `@ai27-tech/ui`.
+**Cambios:**
+
+- **Tabla:** la columna «Motive» muestra «Enlazado» con el `vehicle_id` (verde) o «Sin enlazar» (neutro, sin tono de alerta), o «No aplica» si el vehículo está inactivo, y un botón «Enlazar» o «Gestionar» que abre el modal. El estado sale de un solo `listarEnlacesMotive` con `solo_vigentes=true`.
+- **Modal «Vehículo en Motive»:** resumen del vehículo y su estado, y dos pestañas: «Enlace» (selector y acciones) e «Historia». La confirmación de cambiar y quitar es una alerta dentro del mismo modal, ya no un segundo modal.
+- **Sugerencias:** el modal marca como «Sugerido» y lista primero los vehículos de Motive cuyo número coincide con el económico del vehículo, con un aviso. Nunca se preseleccionan.
+- **Se eliminan:** la lista «Vehículos de Motive sin enlazar» encima de la tabla, el contador «N sin enlazar» de la cabecera y `ConfirmarEnlaceDialog`, con sus componentes de apoyo (`SeccionSinEnlazar`, `FilaSugerencias`, `SelectorVehiculoCatalogo`, `vehiculosSinEnlace`, `ContadorSinEnlazar`).
+- **Nuevos:** `CeldaMotive` y `EstadoEnlace`. `EnlaceVigente` pasa a ser el resumen del modal.
+- **Pruebas:** se reescriben las de componentes, el teclado de diálogos y el e2e. De las propiedades se adaptan la 1, 6, 8 (ahora «estado coherente en la tabla») y 9, y se retira `contadorCoherente`.
+  **Decisiones:** cambio pedido por quien revisa el flujo. Queda fuera de pantalla lo que `requirements.md` pide en R7 (lista con columnas de muestras y VIN) y R11 (contador); los vehículos de Motive sin coincidencia en el catálogo ya solo se ven en el selector del modal. El spec (`requirements.md`, `design.md`) sigue sin actualizarse con este cambio.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 147 archivos, 2087 pruebas. `playwright test`: 70 de 70.
+  **Archivos modificados:**
+- `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/*`
+- `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `.kiro/specs/e2-t12-enlace-vehiculos-motive/tasks.md`, `CHANGELOG.md`
+
 ## 2026:12:08 20:00
 
 **Resumen:** E2-T12: enlace de vehículos de Motive en `/catalogos` (DEC-163, E5-HU-039). Cada vehículo tiene una sección «Vehículo en Motive» para enlazar, cambiar y quitar, y la pestaña «Vehículos» muestra la lista «Vehículos de Motive sin enlazar» con sugerencias por económico. Lo operan `jefe_operativo`, `coordinador` y `administrador`.

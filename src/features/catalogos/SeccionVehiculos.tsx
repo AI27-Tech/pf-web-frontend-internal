@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 
 import { Modal } from '@ai27-tech/ui';
@@ -9,7 +9,8 @@ import type { Vehiculo } from '@/lib/contracts/catalogos';
 
 import { EstadoCatalogo } from './EstadoCatalogo';
 import { EnlaceMotiveDialog } from './enlaceMotive/EnlaceMotiveDialog';
-import { SeccionSinEnlazar } from './enlaceMotive/SeccionSinEnlazar';
+import { CeldaMotive } from './enlaceMotive/CeldaMotive';
+import { useEnlacesVigentes } from './enlaceMotive/useEnlaceMotive';
 import { etiquetaVehiculo, mensajeErrorCatalogo } from './mensajes';
 import { SeccionCatalogo } from './SeccionCatalogo';
 import { useGuardarVehiculo } from './useCatalogos';
@@ -56,6 +57,12 @@ export function SeccionVehiculos({
   const guardar = useGuardarVehiculo();
   const [edicion, setEdicion] = useState<Vehiculo | null>(null);
   const [enlaceMotive, setEnlaceMotive] = useState<Vehiculo | null>(null);
+  // Enlace vigente de cada vehículo para la columna «Motive»; sin la capacidad no se pide.
+  const vigentes = useEnlacesVigentes();
+  const enlacePorVehiculo = useMemo(
+    () => new Map((vigentes.data ?? []).map((e) => [e.vehiculo_id, e])),
+    [vigentes.data],
+  );
   // El modal sirve a dos orígenes: el botón del encabezado (lta) y el enlace de cada fila.
   const abierto = alta || edicion !== null;
 
@@ -84,12 +91,12 @@ export function SeccionVehiculos({
             key: 'motive',
             header: 'Motive',
             cell: (v: Vehiculo) => (
-              <EnlaceAccion
-                aria-label={`Vehículo en Motive de ${etiquetaVehiculo(v)}`}
-                onClick={() => setEnlaceMotive(v)}
-              >
-                Ver enlace
-              </EnlaceAccion>
+              <CeldaMotive
+                vehiculo={v}
+                enlace={enlacePorVehiculo.get(v.id)}
+                cargando={vigentes.isPending}
+                onAbrir={setEnlaceMotive}
+              />
             ),
           },
         ]
@@ -115,7 +122,6 @@ export function SeccionVehiculos({
 
   return (
     <>
-      {enlaza && <SeccionSinEnlazar vehiculos={lista.data} onAviso={onAviso} />}
       <SeccionCatalogo<Vehiculo>
         nombre="Vehículos"
         plural="vehículos"

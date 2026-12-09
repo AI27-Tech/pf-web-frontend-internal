@@ -1,19 +1,32 @@
 /*
- * «Vehículo en Motive» de un vehículo del catálogo (E2-T12, DEC-163, E5-HU-039).
+ * Modal «Vehículo en Motive» de un vehículo del catálogo (E2-T12, DEC-163, E5-HU-039). Es el único
+ * lugar donde se enlaza, cambia o quita: la tabla solo muestra el estado y abre este modal.
  *
- * Muestra el enlace vigente y su historia, y ofrece según el estado: `Enlazar` (sin enlace y
- * `activa`), `Cambiar` (con enlace y `activa`) y `Quitar enlace` (con enlace). Los `409` se
- * previenen en la interfaz (R8.4): `POST` solo sin enlace, `PUT` solo con enlace y nada de enlazar
- * un vehículo `inactiva`. Un solo envío por acción; ante un error, la selección se conserva.
+ * Según el estado ofrece `Enlazar` (sin enlace y `activa`), `Cambiar` (con enlace y `activa`) y
+ * `Quitar enlace` (con enlace). Cambiar y quitar piden confirmación dentro del mismo modal. Los
+ * `409` se previenen en la interfaz (R8.4): `POST` solo sin enlace, `PUT` solo con enlace y nada de
+ * enlazar un vehículo `inactiva`. Un solo envío por acción; ante un error, la selección se conserva.
  */
-import { useState } from 'react';
-import { Alert, Button, Inline, Modal, Section, SkeletonText, Stack } from '@ai27-tech/ui';
+import { useMemo, useState } from 'react';
+import {
+  Alert,
+  Button,
+  Inline,
+  Modal,
+  SkeletonText,
+  Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@ai27-tech/ui';
 import type { Vehiculo } from '@/lib/contracts/catalogos';
 import { etiquetaVehiculo } from '../mensajes';
-import { ConfirmarEnlaceDialog, type AccionEnlace } from './ConfirmarEnlaceDialog';
 import { EnlaceVigente } from './EnlaceVigente';
 import { HistoriaEnlaces } from './HistoriaEnlaces';
 import {
+  CONFIRMACION_CAMBIAR,
+  CONFIRMACION_QUITAR,
   MENSAJE_SIN_ENLACE_VIGENTE,
   NOTA_REFRESCO_MAPA,
   clasificarErrorEnlace,
@@ -28,8 +41,10 @@ import {
   useSinEnlazar,
 } from './useEnlaceMotive';
 
+type Accion = 'enlazar' | 'cambiar' | 'quitar';
+
 export interface EnlaceMotiveDialogProps {
-  /** Vehículo a gestionar; `null` mantiene el diálogo cerrado. */
+  /** Vehículo a gestionar; `null` mantiene el modal cerrado. */
   readonly vehiculo: Vehiculo | null;
   readonly onCerrar: () => void;
   readonly onAviso: (texto: string) => void;
@@ -64,13 +79,25 @@ function Contenido({
   const enlazar = useEnlazar();
   const cambiar = useCambiar();
   const quitar = useQuitar();
+  const [pestana, setPestana] = useState('enlace');
   const [eleccion, setEleccion] = useState('');
-  const [confirmar, setConfirmar] = useState<AccionEnlace | null>(null);
-  const [ultima, setUltima] = useState<AccionEnlace | 'enlazar' | null>(null);
+  const [confirmar, setConfirmar] = useState<'cambiar' | 'quitar' | null>(null);
+  const [ultima, setUltima] = useState<Accion | null>(null);
 
   const enviando = enlazar.isPending || cambiar.isPending || quitar.isPending;
   const falla = enlazar.error ?? cambiar.error ?? quitar.error;
   const activa = vehiculo.estado === 'activa';
+
+  // Vehículos de Motive que el `bff` sugiere para este vehículo (mismo número económico).
+  const sugeridos = useMemo(
+    () =>
+      new Set(
+        (sinEnlazar.data ?? [])
+          .filter((fila) => fila.sugerencias.some((s) => s.vehiculo_id === vehiculo.id))
+          .map((fila) => fila.vehicle_id),
+      ),
+    [sinEnlazar.data, vehiculo.id],
+  );
 
   const limpiar = () => {
     enlazar.reset();
@@ -78,13 +105,11 @@ function Contenido({
     quitar.reset();
   };
 
-  const textoFalla = (): string => {
-    // 404 de cambiar o quitar: ya no hay enlace vigente; el estado real se refrescó solo (R5.5, R6.5).
-    if (ultima !== 'enlazar' && clasificarErrorEnlace(falla) === 'noEncontrado') {
-      return MENSAJE_SIN_ENLACE_VIGENTE;
-    }
-    return mensajeErrorEnlace(falla);
-  };
+  // 404 de cambiar o quitar: ya no hay enlace vigente; el estado real se refrescó solo (R5.5, R6.5).
+  const textoFalla = (): string =>
+    ultima !== 'enlazar' && clasificarErrorEnlace(falla) === 'noEncontrado'
+      ? MENSAJE_SIN_ENLACE_VIGENTE
+      : mensajeErrorEnlace(falla);
 
   const ejecutarEnlazar = () => {
     limpiar();
@@ -152,81 +177,122 @@ function Contenido({
         </Alert>
       )}
 
-      <Section title="Enlace vigente">
-        <EnlaceVigente vigente={vigente} />
-      </Section>
+      <EnlaceVigente vehiculo={etiquetaVehiculo(vehiculo)} vigente={vigente} />
 
-      {!activa && vigente === null && (
-        <Alert variant="info">
-          Este vehículo está inactivo: no se puede enlazar a un vehículo de Motive.
-        </Alert>
-      )}
+      <Tabs value={pestana} onChange={setPestana}>
+        <TabList>
+          <Tab value="enlace">Enlace</Tab>
+          <Tab value="historia" badge={historia.length}>
+            Historia
+          </Tab>
+        </TabList>
 
-      {activa && (
-        <Section title={vigente ? 'Cambiar vehículo de Motive' : 'Enlazar vehículo de Motive'}>
+        <TabPanel value="enlace">
           <Stack gap={3}>
-            {sinEnlazar.isPending ? (
-              <SkeletonText lines={2} />
-            ) : sinEnlazar.error ? (
-              <Alert variant="warning">
-                <Stack gap={2}>
-                  <span>No se pudo cargar la lista de vehículos de Motive.</span>
-                  <Inline>
-                    <Button size="sm" variant="outline" onClick={() => void sinEnlazar.refetch()}>
-                      Reintentar
+            {!activa && (
+              <Alert variant="info">
+                Este vehículo está inactivo: no se puede enlazar con un vehículo de Motive.
+              </Alert>
+            )}
+
+            {activa && confirmar !== null && (
+              <Alert
+                variant="warning"
+                title={confirmar === 'quitar' ? 'Quitar enlace' : 'Cambiar enlace'}
+              >
+                <Stack gap={3}>
+                  {confirmar === 'cambiar' && <strong>Nuevo vehículo de Motive: {eleccion}</strong>}
+                  <span>{confirmar === 'quitar' ? CONFIRMACION_QUITAR : CONFIRMACION_CAMBIAR}</span>
+                  <Inline gap={2} justify="end">
+                    <Button variant="outline" onClick={() => setConfirmar(null)}>
+                      Cancelar
+                    </Button>
+                    <Button
+                      variant={confirmar === 'quitar' ? 'danger' : 'primary'}
+                      onClick={ejecutarConfirmada}
+                    >
+                      {confirmar === 'quitar' ? 'Sí, quitar enlace' : 'Sí, cambiar enlace'}
                     </Button>
                   </Inline>
                 </Stack>
               </Alert>
-            ) : (
-              <SelectorVehiculoMotive
-                opciones={sinEnlazar.data ?? []}
-                value={eleccion}
-                onChange={setEleccion}
-                {...(vigente && { excluir: vigente.vehicle_id })}
-                disabled={enviando}
-              />
             )}
-            <Inline justify="end">
-              {vigente === null ? (
-                <Button disabled={eleccion === '' || enviando} onClick={ejecutarEnlazar}>
-                  Enlazar
-                </Button>
-              ) : (
-                <Button
-                  disabled={eleccion === '' || enviando}
-                  onClick={() => setConfirmar('cambiar')}
-                >
-                  Cambiar
-                </Button>
-              )}
-            </Inline>
+
+            {activa && confirmar === null && (
+              <>
+                {vigente === null && sugeridos.size > 0 && (
+                  <Alert variant="info">
+                    Motive reporta{' '}
+                    {sugeridos.size === 1 ? 'un vehículo' : `${sugeridos.size} vehículos`} con el
+                    número económico {vehiculo.economico}. Elige el que corresponde: no se enlaza
+                    nada sin tu confirmación.
+                  </Alert>
+                )}
+
+                {sinEnlazar.isPending ? (
+                  <SkeletonText lines={2} />
+                ) : sinEnlazar.error ? (
+                  <Alert variant="warning">
+                    <Stack gap={2}>
+                      <span>No se pudo cargar la lista de vehículos de Motive.</span>
+                      <Inline>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void sinEnlazar.refetch()}
+                        >
+                          Reintentar
+                        </Button>
+                      </Inline>
+                    </Stack>
+                  </Alert>
+                ) : (
+                  <SelectorVehiculoMotive
+                    opciones={sinEnlazar.data ?? []}
+                    value={eleccion}
+                    onChange={setEleccion}
+                    sugeridos={sugeridos}
+                    {...(vigente && { excluir: vigente.vehicle_id })}
+                    disabled={enviando}
+                  />
+                )}
+
+                <Inline gap={2} justify="between">
+                  {vigente ? (
+                    <Button
+                      variant="danger"
+                      disabled={enviando}
+                      onClick={() => setConfirmar('quitar')}
+                    >
+                      Quitar enlace
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                  {vigente === null ? (
+                    <Button disabled={eleccion === '' || enviando} onClick={ejecutarEnlazar}>
+                      Enlazar
+                    </Button>
+                  ) : (
+                    <Button
+                      disabled={eleccion === '' || enviando}
+                      onClick={() => setConfirmar('cambiar')}
+                    >
+                      Cambiar
+                    </Button>
+                  )}
+                </Inline>
+              </>
+            )}
+
+            <p>{NOTA_REFRESCO_MAPA}</p>
           </Stack>
-        </Section>
-      )}
+        </TabPanel>
 
-      {vigente && (
-        <Inline justify="start">
-          <Button variant="danger" disabled={enviando} onClick={() => setConfirmar('quitar')}>
-            Quitar enlace
-          </Button>
-        </Inline>
-      )}
-
-      <Section title="Historia">
-        <HistoriaEnlaces historia={historia} />
-      </Section>
-
-      <p>{NOTA_REFRESCO_MAPA}</p>
-
-      <ConfirmarEnlaceDialog
-        accion={confirmar}
-        {...(confirmar === 'cambiar' &&
-          eleccion && { detalle: `Nuevo vehículo de Motive: ${eleccion}` })}
-        enviando={enviando}
-        onConfirmar={ejecutarConfirmada}
-        onCancelar={() => setConfirmar(null)}
-      />
+        <TabPanel value="historia">
+          <HistoriaEnlaces historia={historia} />
+        </TabPanel>
+      </Tabs>
     </Stack>
   );
 }

@@ -1,5 +1,6 @@
 /*
- * Enlace de vehículos de Motive en /catalogos (E2-T12, DEC-163, E5-HU-039). Corre contra los
+ * Enlace de vehículos de Motive en /catalogos (E2-T12, DEC-163, E5-HU-039). La tabla de vehículos
+ * muestra el estado de enlace y el modal «Vehículo en Motive» hace la operación. Corre contra los
  * handlers MSW de `src/mocks/roster.ts` y `src/mocks/enlacesMotive.ts`.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -63,52 +64,37 @@ function renderCatalogos() {
   return render(<Catalogos />, { wrapper: Wrapper });
 }
 
-/** Números de la columna «Número» de la tabla «sin enlazar», en el orden en que se ven. */
-async function numerosSinEnlazar(): Promise<string[]> {
-  const tabla = await screen.findByRole('table', { name: 'Vehículos de Motive sin enlazar' });
-  await within(tabla).findByText('MTV-1001');
-  return within(tabla)
-    .getAllByRole('row')
-    .slice(1)
-    .map((fila) => within(fila).getAllByRole('cell')[0]?.textContent ?? '');
+const filaDe = (texto: string) => screen.getByText(texto).closest('tr') as HTMLElement;
+
+/** Abre el modal del vehículo cuyo botón tiene este nombre accesible. */
+async function abrirModal(nombreBoton: string) {
+  await userEvent.click(await screen.findByRole('button', { name: nombreBoton }));
+  const dialogo = await screen.findByRole('dialog');
+  await within(dialogo).findByText('Estado en Motive');
+  return dialogo;
 }
 
-async function filaSinEnlazar(vehicleId: string) {
-  const tabla = await screen.findByRole('table', { name: 'Vehículos de Motive sin enlazar' });
-  const celda = await within(tabla).findByText(vehicleId);
-  return celda.closest('tr') as HTMLElement;
-}
-
-async function abrirDialogo(etiquetaVehiculo: string) {
-  await userEvent.click(
-    await screen.findByRole('button', { name: `Vehículo en Motive de ${etiquetaVehiculo}` }),
-  );
-  return screen.findByRole('dialog');
-}
-
-async function elegirEnSelector(contenedor: HTMLElement, opcion: RegExp) {
-  await userEvent.click(within(contenedor).getByRole('combobox'));
+async function elegirOpcion(dialogo: HTMLElement, opcion: RegExp) {
+  await userEvent.click(within(dialogo).getByRole('combobox'));
   await userEvent.click(await screen.findByRole('option', { name: opcion }));
 }
 
 describe('Enlace de Motive — acceso por rol (R1)', () => {
-  it('el jefe operativo ve «Ver enlace» y el contador, sin «Editar» ni alta', async () => {
+  it('el jefe operativo ve la columna «Motive», sin «Editar» ni alta', async () => {
     renderCatalogos();
     expect(await screen.findByText('P-101')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Motive' })).toBeInTheDocument();
     expect(
-      screen.getAllByRole('button', { name: /^Vehículo en Motive de / }).length,
-    ).toBeGreaterThan(0);
+      screen.getByRole('button', { name: 'Vehículo en Motive de P-101 · ABC-1234' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Editar/ })).toBeNull();
-    expect(await screen.findByText('4 sin enlazar')).toBeInTheDocument();
   });
 
-  it('el coordinador ve «Ver enlace» y también «Editar»', async () => {
+  it('el coordinador ve la columna «Motive» y también «Editar»', async () => {
     rolActual = Rol.Coordinador;
     renderCatalogos();
     expect(await screen.findByText('P-101')).toBeInTheDocument();
-    expect(
-      screen.getAllByRole('button', { name: /^Vehículo en Motive de / }).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getByRole('columnheader', { name: 'Motive' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Editar/ }).length).toBeGreaterThan(0);
   });
 
@@ -116,184 +102,189 @@ describe('Enlace de Motive — acceso por rol (R1)', () => {
     rolActual = Rol.Monitorista;
     renderCatalogos();
     expect(await screen.findByText('Sin permiso')).toBeInTheDocument();
-    expect(screen.queryByText(/sin enlazar/)).toBeNull();
     expect(peticiones).toEqual([]);
   });
 });
 
-describe('Enlace de Motive — lista «sin enlazar» (R7, R11)', () => {
-  it('ordena por number con los vacíos al final y no separa B2710', async () => {
+describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
+  it('marca cada vehículo: enlazado con su vehicle_id, sin enlazar en neutro o no aplica', async () => {
     renderCatalogos();
-    expect(await numerosSinEnlazar()).toEqual(['B2474', 'B2475', 'B2710', 'Sin número']);
+    await screen.findByText('P-101');
+    await waitFor(() => expect(within(filaDe('P-101')).getByText('Enlazado')).toBeInTheDocument());
+    expect(within(filaDe('P-101')).getByText('MTV-0001')).toBeInTheDocument();
+    expect(within(filaDe('P-102')).getByText('Sin enlazar')).toBeInTheDocument();
+    expect(within(filaDe('P-090')).getByText('No aplica')).toBeInTheDocument();
+    // El vehículo inactivo no ofrece operar con Motive.
+    expect(within(filaDe('P-090')).queryByRole('button')).toBeNull();
   });
 
-  it('confirma la sugerencia única con el cuerpo mínimo y quita la fila', async () => {
+  it('no hay lista aparte de «sin enlazar» ni contador en la cabecera', async () => {
     renderCatalogos();
-    const fila = await filaSinEnlazar('MTV-1001');
-    expect(within(fila).getByText('B2474 ↔ B2474')).toBeInTheDocument();
-    await userEvent.click(
-      within(fila).getByRole('button', { name: 'Confirmar enlace de B2474 con B2474' }),
+    await screen.findByText('P-101');
+    expect(screen.queryByText('Vehículos de Motive sin enlazar')).toBeNull();
+    expect(screen.queryByText(/\d+ sin enlazar/)).toBeNull();
+  });
+
+  it('la acción de la fila dice «Enlazar» sin enlace y «Gestionar» con enlace', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+    await waitFor(() =>
+      expect(
+        within(filaDe('P-101')).getByRole('button', { name: /Vehículo en Motive de/ }),
+      ).toHaveTextContent('Gestionar'),
     );
-    await waitFor(() => expect(screen.queryByText('MTV-1001')).toBeNull());
-    expect(cuerpos).toContainEqual({
-      ruta: 'POST /api/v1/vehiculos/VEH-2013/enlace-motive',
-      cuerpo: { vehicle_id: 'MTV-1001' },
-    });
-    expect(await screen.findByText('3 sin enlazar')).toBeInTheDocument();
+    expect(within(filaDe('P-102')).getByRole('button', { name: /^Enlazar / })).toHaveTextContent(
+      'Enlazar',
+    );
   });
+});
 
-  it('con varias sugerencias exige elegir, sin preselección, y distingue por placas', async () => {
+describe('Enlace de Motive — enlazar en el modal (R4, R7)', () => {
+  it('sin sugerencias: elige a mano, envía POST con el cuerpo mínimo y la tabla se actualiza', async () => {
     renderCatalogos();
-    const fila = await filaSinEnlazar('MTV-1003');
-    const radios = within(fila).getAllByRole('radio');
-    expect(radios).toHaveLength(2);
-    expect(radios.every((r) => !(r as HTMLInputElement).checked)).toBe(true);
-    expect(within(fila).getByText('B2475 · MTV-2475')).toBeInTheDocument();
-    expect(within(fila).getByText('B2475 · MTV-5475')).toBeInTheDocument();
-    const confirmar = within(fila).getByRole('button', { name: 'Confirmar enlace de B2475' });
-    expect(confirmar).toBeDisabled();
-    await userEvent.click(within(fila).getByLabelText('B2475 · MTV-5475'));
-    await userEvent.click(confirmar);
-    await waitFor(() => expect(screen.queryByText('MTV-1003')).toBeNull());
-    expect(cuerpos).toContainEqual({
-      ruta: 'POST /api/v1/vehiculos/VEH-2015/enlace-motive',
-      cuerpo: { vehicle_id: 'MTV-1003' },
-    });
-  });
-
-  it('sin sugerencias ofrece elegir vehículo, sin alerta, y nada se enlaza solo', async () => {
-    renderCatalogos();
-    const fila = await filaSinEnlazar('MTV-1002');
-    const enlazar = within(fila).getByRole('button', { name: 'Enlazar B2710' });
-    expect(enlazar).toBeDisabled();
-    expect(within(fila).queryByRole('alert')).toBeNull();
+    await screen.findByText('P-102');
+    const dialogo = await abrirModal('Enlazar P-102 · DEF-5678 con Motive');
+    expect(within(dialogo).getByText('Sin enlazar')).toBeInTheDocument();
+    expect(within(dialogo).queryByRole('alert')).toBeNull();
+    expect(within(dialogo).getByRole('button', { name: 'Enlazar' })).toBeDisabled();
     expect(cuerpos).toEqual([]);
-    await elegirEnSelector(within(fila).getByRole('group'), /P-102/);
-    await userEvent.click(enlazar);
-    await waitFor(() => expect(screen.queryByText('MTV-1002')).toBeNull());
-    expect(cuerpos).toContainEqual({
-      ruta: 'POST /api/v1/vehiculos/VEH-2003/enlace-motive',
-      cuerpo: { vehicle_id: 'MTV-1002' },
-    });
+    await elegirOpcion(dialogo, /MTV-1002/);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enlazar' }));
+    expect(await within(dialogo).findByText('Enlazado')).toBeInTheDocument();
+    expect(cuerpos).toEqual([
+      { ruta: 'POST /api/v1/vehiculos/VEH-2003/enlace-motive', cuerpo: { vehicle_id: 'MTV-1002' } },
+    ]);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(filaDe('P-102')).getByText('MTV-1002')).toBeInTheDocument());
   });
 
-  it('el selector manual no ofrece vehículos inactivos ni ya enlazados', async () => {
+  it('con sugerencia: la marca como «Sugerida», la ofrece primero y no la preselecciona', async () => {
     renderCatalogos();
-    const fila = await filaSinEnlazar('MTV-1002');
-    await userEvent.click(within(fila).getByRole('combobox'));
-    expect(await screen.findByRole('option', { name: /P-102/ })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /P-090/ })).toBeNull();
-    expect(screen.queryByRole('option', { name: /P-101/ })).toBeNull();
+    await screen.findByText('P-101');
+    await userEvent.type(screen.getByPlaceholderText('Buscar por económico o placas'), 'B2474');
+    const dialogo = await abrirModal('Enlazar B2474 · MTV-2474 con Motive');
+    expect(
+      within(dialogo).getByText(/Motive reporta un vehículo con el número económico B2474/),
+    ).toBeInTheDocument();
+    expect(within(dialogo).getByRole('button', { name: 'Enlazar' })).toBeDisabled();
+    await userEvent.click(within(dialogo).getByRole('combobox'));
+    const opciones = await screen.findAllByRole('option');
+    expect(opciones[0]).toHaveTextContent('Sugerido · B2474 · MTV-1001');
+    expect(opciones.slice(1).every((o) => !/Sugerido/.test(o.textContent ?? ''))).toBe(true);
+    expect(cuerpos).toEqual([]);
+    await userEvent.click(opciones[0] as HTMLElement);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enlazar' }));
+    expect(await within(dialogo).findByText('Enlazado')).toBeInTheDocument();
+    expect(cuerpos).toEqual([
+      { ruta: 'POST /api/v1/vehiculos/VEH-2013/enlace-motive', cuerpo: { vehicle_id: 'MTV-1001' } },
+    ]);
   });
 
-  it('un 409 usa el mensaje genérico, sin distinguir la causa', async () => {
+  it('un 409 usa el mensaje genérico y conserva la selección', async () => {
     server.use(
       http.post(ruta('/vehiculos/:id/enlace-motive'), () =>
         HttpResponse.json({ codigo: 'otro', mensaje: 'x' }, { status: 409 }),
       ),
     );
     renderCatalogos();
-    const fila = await filaSinEnlazar('MTV-1001');
-    await userEvent.click(within(fila).getByRole('button', { name: /^Confirmar enlace de B2474/ }));
-    expect(await screen.findByText(MENSAJE_CONFLICTO)).toBeInTheDocument();
-    expect(screen.getByText('MTV-1001')).toBeInTheDocument();
+    await screen.findByText('P-102');
+    const dialogo = await abrirModal('Enlazar P-102 · DEF-5678 con Motive');
+    await elegirOpcion(dialogo, /MTV-1002/);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enlazar' }));
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent(MENSAJE_CONFLICTO);
+    expect(within(dialogo).getByRole('button', { name: 'Enlazar' })).toBeEnabled();
   });
 
-  it('una lista vacía muestra el estado vacío y «0 sin enlazar»', async () => {
+  it('sin vehículos de Motive pendientes, el selector queda deshabilitado y lo explica', async () => {
     server.use(
       http.get(ruta('/vehiculos-motive/sin-enlazar'), () =>
         HttpResponse.json({ items: [], cursor_siguiente: null }),
       ),
     );
     renderCatalogos();
+    await screen.findByText('P-102');
+    const dialogo = await abrirModal('Enlazar P-102 · DEF-5678 con Motive');
     expect(
-      await screen.findByText('No hay vehículos de Motive pendientes de enlazar'),
+      await within(dialogo).findByText('No hay vehículos de Motive pendientes de enlazar.'),
     ).toBeInTheDocument();
-    expect(await screen.findByText('0 sin enlazar')).toBeInTheDocument();
+    expect(within(dialogo).getByRole('combobox')).toBeDisabled();
   });
 
-  it('un error muestra reintento y el contador no muestra número', async () => {
+  it('si la lista de Motive falla, ofrece reintentar', async () => {
     server.use(
       http.get(ruta('/vehiculos-motive/sin-enlazar'), () =>
         HttpResponse.json({ codigo: 'x', mensaje: 'x' }, { status: 500 }),
       ),
     );
     renderCatalogos();
+    await screen.findByText('P-102');
+    const dialogo = await abrirModal('Enlazar P-102 · DEF-5678 con Motive');
     expect(
-      await screen.findByText('No se pudo cargar la lista de vehículos de Motive.'),
+      await within(dialogo).findByText('No se pudo cargar la lista de vehículos de Motive.'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
-    expect(screen.queryByText(/\d+ sin enlazar/)).toBeNull();
+    expect(within(dialogo).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
 });
 
-describe('Enlace de Motive — diálogo «Vehículo en Motive» (R2 a R6)', () => {
+describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
   it('muestra el enlace vigente y la historia con la causa legible', async () => {
     renderCatalogos();
-    const dialogo = await abrirDialogo('P-101 · ABC-1234');
-    expect(await within(dialogo).findByText('MTV-0001')).toBeInTheDocument();
-    expect(within(dialogo).getByText('Cambiado por otro vehículo de Motive')).toBeInTheDocument();
-    expect(within(dialogo).getByRole('button', { name: 'Cambiar' })).toBeInTheDocument();
-    expect(within(dialogo).getByRole('button', { name: 'Quitar enlace' })).toBeInTheDocument();
+    await screen.findByText('P-101');
+    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    expect(within(dialogo).getByText('MTV-0001')).toBeInTheDocument();
     expect(within(dialogo).queryByRole('button', { name: 'Enlazar' })).toBeNull();
+    await userEvent.click(within(dialogo).getByRole('tab', { name: /Historia/ }));
+    expect(
+      await within(dialogo).findByText('Cambiado por otro vehículo de Motive'),
+    ).toBeInTheDocument();
   });
 
-  it('enlaza un vehículo sin enlace con POST y cuerpo mínimo', async () => {
+  it('cambia con confirmación dentro del mismo modal, con PUT y sin POST', async () => {
     renderCatalogos();
-    const dialogo = await abrirDialogo('P-102 · DEF-5678');
-    expect(await within(dialogo).findByText('Sin enlazar')).toBeInTheDocument();
-    expect(within(dialogo).queryByRole('button', { name: 'Quitar enlace' })).toBeNull();
-    await elegirEnSelector(dialogo, /MTV-1002/);
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Enlazar' }));
-    expect(await within(dialogo).findByText('MTV-1002')).toBeInTheDocument();
-    expect(cuerpos).toEqual([
-      {
-        ruta: 'POST /api/v1/vehiculos/VEH-2003/enlace-motive',
-        cuerpo: { vehicle_id: 'MTV-1002' },
-      },
-    ]);
-  });
-
-  it('cambia con confirmación, con PUT y sin POST; el selector no ofrece el enlazado', async () => {
-    renderCatalogos();
-    const dialogo = await abrirDialogo('P-101 · ABC-1234');
-    await within(dialogo).findByText('MTV-0001');
+    await screen.findByText('P-101');
+    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
     await userEvent.click(within(dialogo).getByRole('combobox'));
     expect(screen.queryByRole('option', { name: /MTV-0001/ })).toBeNull();
     await userEvent.click(await screen.findByRole('option', { name: /MTV-1002/ }));
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cambiar' }));
+    expect(await within(dialogo).findByText(/conservan el vehículo anterior/)).toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(cuerpos).toEqual([]);
-    const confirmacion = await screen.findByText(/conservan el vehículo anterior/);
-    expect(confirmacion).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Cambiar enlace' }));
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Sí, cambiar enlace' }));
     await waitFor(() => expect(within(dialogo).getByText('MTV-1002')).toBeInTheDocument());
     expect(cuerpos.map((c) => c.ruta)).toEqual(['PUT /api/v1/vehiculos/VEH-2001/enlace-motive']);
     expect(cuerpos[0]?.cuerpo).toEqual({ vehicle_id: 'MTV-1002' });
-    expect(peticiones).not.toContain('POST /api/v1/vehiculos/VEH-2001/enlace-motive');
+  });
+
+  it('cancelar la confirmación no envía nada', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar enlace' }));
+    expect(
+      await within(dialogo).findByText(/volverá a «pendiente de enlazar»/),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
+    expect(within(dialogo).queryByText(/volverá a «pendiente de enlazar»/)).toBeNull();
+    expect(peticiones.some((p) => p.startsWith('DELETE'))).toBe(false);
   });
 
   it('quita con confirmación y deja «Sin enlazar» con la causa «quitado» en la historia', async () => {
     renderCatalogos();
-    const dialogo = await abrirDialogo('P-101 · ABC-1234');
-    await within(dialogo).findByText('MTV-0001');
+    await screen.findByText('P-101');
+    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar enlace' }));
-    expect(await screen.findByText(/volverá a «pendiente de enlazar»/)).toBeInTheDocument();
-    const botones = screen.getAllByRole('button', { name: 'Quitar enlace' });
-    await userEvent.click(botones[botones.length - 1] as HTMLElement);
+    await userEvent.click(
+      await within(dialogo).findByRole('button', { name: 'Sí, quitar enlace' }),
+    );
     expect(await within(dialogo).findByText('Sin enlazar')).toBeInTheDocument();
-    expect(within(dialogo).getByText('Enlace quitado')).toBeInTheDocument();
     expect(peticiones).toContain('DELETE /api/v1/vehiculos/VEH-2001/enlace-motive');
-    // El vehículo de Motive vuelve a la lista «sin enlazar».
-    await waitFor(() => expect(screen.getByText('5 sin enlazar')).toBeInTheDocument());
-  });
-
-  it('un vehículo inactivo no ofrece enlazar ni cambiar y muestra la baja en la historia', async () => {
-    renderCatalogos();
-    const dialogo = await abrirDialogo('P-090 · GHI-0001');
-    expect(await within(dialogo).findByText('El vehículo se dio de baja')).toBeInTheDocument();
-    expect(within(dialogo).queryByRole('button', { name: 'Enlazar' })).toBeNull();
-    expect(within(dialogo).queryByRole('button', { name: 'Cambiar' })).toBeNull();
-    expect(within(dialogo).queryByRole('combobox')).toBeNull();
+    await userEvent.click(within(dialogo).getByRole('tab', { name: /Historia/ }));
+    expect(await within(dialogo).findByText('Enlace quitado')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(within(filaDe('P-101')).getByText('Sin enlazar')).toBeInTheDocument(),
+    );
   });
 
   it('un 404 al cambiar explica que ya no hay enlace vigente y no lo da por hecho', async () => {
@@ -303,12 +294,14 @@ describe('Enlace de Motive — diálogo «Vehículo en Motive» (R2 a R6)', () =
       ),
     );
     renderCatalogos();
-    const dialogo = await abrirDialogo('P-101 · ABC-1234');
-    await within(dialogo).findByText('MTV-0001');
-    await elegirEnSelector(dialogo, /MTV-1002/);
+    await screen.findByText('P-101');
+    const dialogo = await abrirModal('Vehículo en Motive de P-101 · ABC-1234');
+    await elegirOpcion(dialogo, /MTV-1002/);
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cambiar' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar enlace' }));
-    expect(await screen.findByText(MENSAJE_SIN_ENLACE_VIGENTE)).toBeInTheDocument();
+    await userEvent.click(
+      await within(dialogo).findByRole('button', { name: 'Sí, cambiar enlace' }),
+    );
+    expect(await within(dialogo).findByText(MENSAJE_SIN_ENLACE_VIGENTE)).toBeInTheDocument();
   });
 
   it('un 403 al leer el enlace muestra el mensaje de permiso', async () => {
@@ -318,9 +311,12 @@ describe('Enlace de Motive — diálogo «Vehículo en Motive» (R2 a R6)', () =
       ),
     );
     renderCatalogos();
-    const dialogo = await abrirDialogo('P-101 · ABC-1234');
+    await screen.findByText('P-101');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Vehículo en Motive de P-101 · ABC-1234' }),
+    );
     expect(
-      await within(dialogo).findByText('No tienes permiso para enlazar vehículos de Motive.'),
+      await screen.findByText('No tienes permiso para enlazar vehículos de Motive.'),
     ).toBeInTheDocument();
   });
 });

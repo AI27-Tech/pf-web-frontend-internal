@@ -75,7 +75,7 @@ describe('Propiedad 3 — verbo según el estado', () => {
           within(dialogo).getByRole('button', { name: conEnlace ? 'Cambiar' : 'Enlazar' }),
         );
         if (conEnlace)
-          await userEvent.click(await screen.findByRole('button', { name: 'Cambiar enlace' }));
+          await userEvent.click(await screen.findByRole('button', { name: 'Sí, cambiar enlace' }));
         await waitFor(() =>
           expect(
             peticiones.some((p) => p.ruta.endsWith('/enlace-motive') && p.metodo !== 'GET'),
