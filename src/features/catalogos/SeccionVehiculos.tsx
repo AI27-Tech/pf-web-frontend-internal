@@ -8,6 +8,8 @@ import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
 import type { Vehiculo } from '@/lib/contracts/catalogos';
 
 import { EstadoCatalogo } from './EstadoCatalogo';
+import { EnlaceMotiveDialog } from './enlaceMotive/EnlaceMotiveDialog';
+import { SeccionSinEnlazar } from './enlaceMotive/SeccionSinEnlazar';
 import { etiquetaVehiculo, mensajeErrorCatalogo } from './mensajes';
 import { SeccionCatalogo } from './SeccionCatalogo';
 import { useGuardarVehiculo } from './useCatalogos';
@@ -37,12 +39,15 @@ const FILTROS: FilterDefinition[] = [
 export function SeccionVehiculos({
   lista,
   escribe,
+  enlaza,
   alta,
   onAltaCerrada,
   onAviso,
 }: {
   readonly lista: UseQueryResult<Vehiculo[], Error>;
   readonly escribe: boolean;
+  /** Puede enlazar vehículos de Motive (`catalogos.enlazarMotive`), independiente de `escribe`. */
+  readonly enlaza: boolean;
   /** El botón del encabezado pidió el alta de esta pestaña. */
   readonly alta: boolean;
   readonly onAltaCerrada: () => void;
@@ -50,6 +55,7 @@ export function SeccionVehiculos({
 }) {
   const guardar = useGuardarVehiculo();
   const [edicion, setEdicion] = useState<Vehiculo | null>(null);
+  const [enlaceMotive, setEnlaceMotive] = useState<Vehiculo | null>(null);
   // El modal sirve a dos orígenes: el botón del encabezado (lta) y el enlace de cada fila.
   const abierto = alta || edicion !== null;
 
@@ -72,6 +78,22 @@ export function SeccionVehiculos({
       header: 'Estado',
       cell: (v) => <EstadoCatalogo activo={v.estado === 'activa'} genero="a" />,
     },
+    ...(enlaza
+      ? [
+          {
+            key: 'motive',
+            header: 'Motive',
+            cell: (v: Vehiculo) => (
+              <EnlaceAccion
+                aria-label={`Vehículo en Motive de ${etiquetaVehiculo(v)}`}
+                onClick={() => setEnlaceMotive(v)}
+              >
+                Ver enlace
+              </EnlaceAccion>
+            ),
+          },
+        ]
+      : []),
     ...(escribe
       ? [
           {
@@ -93,6 +115,7 @@ export function SeccionVehiculos({
 
   return (
     <>
+      {enlaza && <SeccionSinEnlazar vehiculos={lista.data} onAviso={onAviso} />}
       <SeccionCatalogo<Vehiculo>
         nombre="Vehículos"
         plural="vehículos"
@@ -104,6 +127,11 @@ export function SeccionVehiculos({
         filtros={FILTROS}
         textoBusqueda={(v) => `${v.economico ?? ''} ${v.placas ?? ''}`}
         placeholderBusqueda="Buscar por económico o placas"
+      />
+      <EnlaceMotiveDialog
+        vehiculo={enlaceMotive}
+        onCerrar={() => setEnlaceMotive(null)}
+        onAviso={onAviso}
       />
       <Modal open={abierto} onClose={cerrar} title={edicion ? 'Editar vehículo' : 'Nuevo vehículo'}>
         {abierto && (

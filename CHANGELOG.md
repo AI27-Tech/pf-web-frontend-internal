@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 2026:12:08 20:00
+
+**Resumen:** E2-T12: enlace de vehículos de Motive en `/catalogos` (DEC-163, E5-HU-039). Cada vehículo tiene una sección «Vehículo en Motive» para enlazar, cambiar y quitar, y la pestaña «Vehículos» muestra la lista «Vehículos de Motive sin enlazar» con sugerencias por económico. Lo operan `jefe_operativo`, `coordinador` y `administrador`.
+**Cambios:**
+
+- **`package.json`:** `@ai27-tech/contracts` sube de `0.1.0-tracer.48` a `0.1.0-tracer.55` (B-4, aprobado por el Lead). Sin cambios de código por la subida.
+- **Permisos:** capacidad `catalogos.enlazarMotive` (`JO`, `COO`, más `ADM`) y `puedeEnlazarMotive`, independiente de `catalogos.escribir`.
+- **`src/lib/contracts/enlacesMotive.ts` y `src/lib/api/enlacesMotive.ts`:** tipos re-exportados del contrato y wrapper de las seis operaciones (el cuerpo de crear y cambiar lleva solo `vehicle_id`).
+- **`src/features/catalogos/enlaceMotive/`:** hooks, mensajes, orden por `number` con vacíos al final (D-9), diálogo «Vehículo en Motive», confirmaciones de cambiar y quitar, lista «sin enlazar» con sugerencias 0, 1 y N, y contador neutro «N sin enlazar» en la cabecera.
+- **`SeccionVehiculos.tsx` y `Catalogos.tsx`:** columna «Motive» visible con la nueva capacidad (el jefe operativo la ve sin «Editar»), lista montada encima de la tabla y contador en la cabecera.
+- **`src/mocks/enlacesMotive.ts`:** las seis rutas con la precedencia de errores del contrato; los `409` sin `codigo`. `src/mocks/roster.ts` suma tres vehículos al catálogo mock (B2474 y B2475, este repetido) para ejercitar las sugerencias, así que el catálogo pasa de 12 a 15 vehículos.
+- **Pruebas:** `tests/catalogos/enlaceMotive/` (unitarias, componentes, nueve propiedades y teclado de diálogos) y `e2e/enlace-motive.spec.ts`. Se actualizan los conteos de vehículos en `tests/catalogos/Catalogos.test.tsx` y `e2e/solicitudes-y-catalogos.spec.ts`.
+  **Decisiones:** el `409` usa un mensaje genérico con prevención en la interfaz (B-1). `ConfirmDialog` se compone con `Modal` y `Button` hasta que la librería lo publique (B-2). B2710 y B2711 no se separan (B-6). Las decisiones del Lead del 2026-12-08 se citan como DEC-169, aún no registrada en el repo de contexto. Pendiente: la tarea 5.6 (e2e con `demo.sh up --gps`) sigue bloqueada hasta que `core` suba los pines.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 147 archivos, 2089 pruebas. `playwright test`: 70 de 70.
+  **Archivos modificados:**
+- `package.json`, `pnpm-lock.yaml`, `CHANGELOG.md`
+- `src/lib/permisos/capacidades.ts`, `src/lib/permisos/permisos.test.ts`, `src/lib/contracts/enlacesMotive.ts`, `src/lib/api/enlacesMotive.ts`
+- `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/afordancias.ts`, `src/features/catalogos/enlaceMotive/*`
+- `src/mocks/enlacesMotive.ts`, `src/mocks/handlers.ts`, `src/mocks/roster.ts`
+- `tests/catalogos/Catalogos.test.tsx`, `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `e2e/solicitudes-y-catalogos.spec.ts`
+
 ## 2026:12:08 19:00
 
 **Resumen:** Ajustes a la revisión del PR #52 (seis comentarios en línea). La matriz y los e2e vuelven a coincidir: la fila de «Pasar a» estaba mal para el administrador y la de histórico prometía más de lo que se probaba. El e2e pasa de 64 a 66 pruebas.
