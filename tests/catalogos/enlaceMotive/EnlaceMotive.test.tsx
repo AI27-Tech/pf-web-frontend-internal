@@ -347,3 +347,32 @@ describe('Enlace de Motive — cambiar, quitar e historia (R3, R5, R6)', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Enlace de Motive — carga del modal', () => {
+  it('mientras llega el enlace muestra un esqueleto con la forma del modal y luego el contenido', async () => {
+    let liberar: () => void = () => undefined;
+    const espera = new Promise<void>((resolver) => {
+      liberar = resolver;
+    });
+    server.use(
+      http.get(ruta('/vehiculos/:id/enlace-motive'), async () => {
+        await espera;
+        return HttpResponse.json({ vehiculo_id: 'VEH-2003', vigente: null, historia: [] });
+      }),
+    );
+    renderCatalogos();
+    await screen.findByText('P-102');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Enlazar P-102 · DEF-5678 con Motive' }),
+    );
+    const dialogo = await screen.findByRole('dialog');
+    const esqueleto = await within(dialogo).findByRole('status', { name: 'Cargando enlace' });
+    expect(esqueleto).toHaveAttribute('aria-busy', 'true');
+    // Resumen (4 campos de 2 líneas), pestañas (2), selector (2) y botones (2).
+    expect(esqueleto.querySelectorAll('[class*="skeleton"]').length).toBe(4 * 2 + 2 + 2 + 2);
+    expect(within(dialogo).queryByRole('tab')).toBeNull();
+    liberar();
+    expect(await within(dialogo).findByRole('tab', { name: 'Enlace' })).toBeInTheDocument();
+    expect(within(dialogo).queryByRole('status', { name: 'Cargando enlace' })).toBeNull();
+  });
+});

@@ -18,7 +18,7 @@ test('crea un viaje por Operación y aparece en la bandeja como aprobado', async
   await page.getByLabel('Origen').fill('Planta Toluca');
   await page.getByLabel('Destino final').fill('Puerto de Veracruz');
   await page.getByRole('button', { name: 'Tipo de escolta' }).click();
-  await page.getByRole('button', { name: 'Patrulla', exact: true }).click();
+  await page.getByRole('option', { name: 'Patrulla', exact: true }).click();
   await teclearFecha(page.getByLabel('Fecha del servicio'), fechaEnDias(5));
   await elegirHora(page, page.getByRole('button', { name: 'Abrir horas' }), '10', '30', 'AM');
 
@@ -63,7 +63,7 @@ test('cierra el servicio de un viaje en arribo a destino y queda cerrado en la b
   await page.getByRole('button', { name: 'Cerrar servicio' }).click();
   const dialogo = page.getByRole('dialog', { name: 'Cerrar servicio' });
   await dialogo.getByRole('button', { name: 'Motivo de cierre' }).click();
-  await dialogo.getByRole('button', { name: 'Cierre normal' }).click();
+  await page.getByRole('option', { name: 'Cierre normal' }).click();
   await dialogo.getByRole('button', { name: 'Confirmar cierre' }).click();
 
   await expect(dialogo).toBeHidden();

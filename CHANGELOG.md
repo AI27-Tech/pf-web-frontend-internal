@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:08 23:00
+
+**Resumen:** E2-T12, esqueleto de carga del modal «Vehículo en Motive». Ahora repite la estructura del contenido real, así que al llegar los datos nada se mueve.
+**Cambios:**
+
+- **`EsqueletoEnlace.tsx` (nuevo):** `EsqueletoModalEnlace` dibuja el resumen en dos columnas (4 campos con etiqueta y valor), las dos pestañas, el selector con su etiqueta y la fila de botones. `EsqueletoSelector` es el selector solo. Usan `Skeleton`, `Grid`, `Inline` y `Stack` de la librería.
+- **`EnlaceMotiveDialog`:** reemplaza los dos `SkeletonText` genéricos: el esqueleto completo mientras llega el enlace y `EsqueletoSelector` mientras llega la lista de vehículos de Motive. El esqueleto tiene `role="status"`, `aria-busy` y el nombre «Cargando enlace».
+- **Pruebas:** nueva prueba que retiene la respuesta del enlace, comprueba la forma del esqueleto (8 + 2 + 2 + 2 bloques, sin pestañas) y que luego aparece el contenido.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 118 pruebas.
+  **Archivos modificados:**
+- `src/features/catalogos/enlaceMotive/EsqueletoEnlace.tsx`, `src/features/catalogos/enlaceMotive/EnlaceMotiveDialog.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:08 22:30
 
 **Resumen:** E2-T12, tercer ajuste de la tabla de vehículos. El estado de enlace y el vehículo de Motive al que está enlazado pasan a dos columnas separadas.

@@ -8,21 +8,11 @@
  * enlazar un vehículo `inactiva`. Un solo envío por acción; ante un error, la selección se conserva.
  */
 import { useMemo, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Inline,
-  Modal,
-  SkeletonText,
-  Stack,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-} from '@ai27-tech/ui';
+import { Alert, Button, Inline, Modal, Stack, Tab, TabList, TabPanel, Tabs } from '@ai27-tech/ui';
 import type { Vehiculo } from '@/lib/contracts/catalogos';
 import { etiquetaVehiculo } from '../mensajes';
 import { EnlaceVigente } from './EnlaceVigente';
+import { EsqueletoModalEnlace, EsqueletoSelector } from './EsqueletoEnlace';
 import { HistoriaEnlaces } from './HistoriaEnlaces';
 import {
   CONFIRMACION_CAMBIAR,
@@ -147,11 +137,7 @@ function Contenido({
   };
 
   if (enlace.isPending) {
-    return (
-      <div aria-busy="true" aria-label="Cargando enlace">
-        <SkeletonText lines={4} />
-      </div>
-    );
+    return <EsqueletoModalEnlace />;
   }
   if (enlace.error || !enlace.data) {
     return (
@@ -230,7 +216,7 @@ function Contenido({
                 )}
 
                 {sinEnlazar.isPending ? (
-                  <SkeletonText lines={2} />
+                  <EsqueletoSelector />
                 ) : sinEnlazar.error ? (
                   <Alert variant="warning">
                     <Stack gap={2}>
