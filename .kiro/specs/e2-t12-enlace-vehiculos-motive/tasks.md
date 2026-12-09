@@ -111,7 +111,7 @@ Las tareas que tocan el mismo archivo están en ondas distintas (`SeccionVehicul
   - _Requirements: R10.2_
 - [x] 5.4 e2e contra mocks en `e2e/` para `jefe_operativo`, `coordinador` y `administrador` (enlazar, cambiar, quitar) y para un rol sin permiso (no llega a la sección). Debe pasar `pnpm typecheck` ampliado cuando la tarjeta de tooling esté integrada.
   - _Requirements: R1, R4 a R7_
-- [ ] 5.5 Entrada de `CHANGELOG.md` y PR hacia `pf-wfi-d` con el texto de la plantilla del repo. Verificación final: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build:mock` y `pnpm test:e2e` en verde.
+- [x] 5.5 Entrada de `CHANGELOG.md` y PR hacia `pf-wfi-d` con el texto de la plantilla del repo. Verificación final: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build:mock` y `pnpm test:e2e` en verde.
   - _Requirements: todos_
 - [ ] 5.6 **Bloqueada.** e2e del flujo completo con `scripts/demo/demo.sh up --gps` cuando `core` suba los pines de `catalogos` y `operacion`. Hasta entonces la demo siembra el enlace de B2474 y B2023 por SQL.
   - _Requirements: R4 a R7_
