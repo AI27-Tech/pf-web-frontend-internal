@@ -37,6 +37,7 @@ import type { Custodio, Vehiculo } from '@/lib/contracts/catalogos';
 import { puede } from '@/lib/permisos';
 
 import { puedeEnlazarMotive } from './afordancias';
+import { AvisoSinEnlazarParcial } from './enlaceMotive/AvisoSinEnlazarParcial';
 import { ContadorSinEnlazar } from './enlaceMotive/ContadorSinEnlazar';
 import { SeccionCustodios } from './SeccionCustodios';
 import { SeccionVehiculos } from './SeccionVehiculos';
@@ -141,6 +142,7 @@ function CatalogosAutorizados({
 
   return (
     <>
+      {enlaza && <AvisoSinEnlazarParcial />}
       <Tabs value={pestana} onChange={(valor) => onPestana(valor as Pestana)}>
         <TabList>
           <Tab value="vehiculos" badge={contador(vehiculos)}>

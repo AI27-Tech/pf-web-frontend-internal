@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Button, Inline, Modal, Stack, Tab, TabList, TabPanel, Tabs } from '@ai27-tech/ui';
 import type { Vehiculo } from '@/lib/contracts/catalogos';
 import { etiquetaVehiculo } from '../mensajes';
+import { AvisoSinEnlazarParcial } from './AvisoSinEnlazarParcial';
 import { EnlaceVigente } from './EnlaceVigente';
 import { EsqueletoModalEnlace, EsqueletoSelector } from './EsqueletoEnlace';
 import { HistoriaEnlaces } from './HistoriaEnlaces';
@@ -206,6 +207,7 @@ function Contenido({
 
             {activa && confirmar === null && (
               <>
+                <AvisoSinEnlazarParcial />
                 {vigente === null && sugeridos.size > 0 && (
                   <Alert variant="info">
                     Motive reporta{' '}

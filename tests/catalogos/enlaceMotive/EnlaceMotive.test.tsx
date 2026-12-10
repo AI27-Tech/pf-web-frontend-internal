@@ -4,7 +4,7 @@
  * handlers MSW de `src/mocks/roster.ts` y `src/mocks/enlacesMotive.ts`.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -16,7 +16,9 @@ import {
   MENSAJE_CONFLICTO,
   MENSAJE_SIN_ENLACE_VIGENTE,
 } from '@/features/catalogos/enlaceMotive/mensajes';
+import { TEXTO_LISTA_PARCIAL } from '@/features/catalogos/enlaceMotive/AvisoSinEnlazarParcial';
 import { API_PREFIX } from '@/lib/constants';
+import { MAX_PAGINAS } from '@/lib/api/enlacesMotive';
 import { mockAccessToken } from '@/mocks/data';
 import { handlersEnlacesMotive, reiniciarEnlacesMotiveMock } from '@/mocks/enlacesMotive';
 import { handlersRoster, reiniciarRosterMock } from '@/mocks/roster';
@@ -76,9 +78,19 @@ async function abrirModal(nombreBoton: string) {
 
 async function elegirOpcion(dialogo: HTMLElement, opcion: RegExp) {
   await userEvent.click(within(dialogo).getByRole('combobox'));
+
   await userEvent.click(await screen.findByRole('option', { name: opcion }));
 }
 
+/** Abre el panel «Filtros» y elige una opción del filtro «Enlace». */
+async function filtrarPorEnlace(opcion: 'Enlazado' | 'Sin enlazar') {
+  await userEvent.click(screen.getByRole('button', { name: 'Filtros' }));
+  const panel = await screen.findByRole('dialog', { name: 'Filtros' });
+  const campo = within(panel).getByText('Enlace').closest('label')?.parentElement as HTMLElement;
+  await userEvent.click(within(campo).getByRole('button'));
+  // El listbox sale en un portal fuera del panel: un clic con puntero lo cerraría antes de elegir.
+  fireEvent.click(await screen.findByRole('option', { name: opcion }));
+}
 describe('Enlace de Motive — acceso por rol (R1)', () => {
   it('el jefe operativo ve la columna «Motive», sin «Editar» ni alta', async () => {
     renderCatalogos();
@@ -199,6 +211,73 @@ describe('Enlace de Motive — estado en la tabla (R2, R3)', () => {
     expect(
       await within(await screen.findByRole('dialog')).findByText('MTV-0001'),
     ).toBeInTheDocument();
+  });
+});
+describe('Enlace de Motive — filtro «Enlace» y tope de páginas (DEC-173)', () => {
+  it('el filtro «Sin enlazar» deja solo los vehículos activos sin enlace', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+    await waitFor(() => expect(within(filaDe('P-101')).getByText('Enlazado')).toBeInTheDocument());
+    await filtrarPorEnlace('Sin enlazar');
+    await waitFor(() => expect(screen.queryByText('P-101')).toBeNull());
+    expect(screen.getByText('P-102')).toBeInTheDocument();
+    // Los inactivos («No aplica») no son pendientes de enlazar.
+    expect(screen.queryByText('P-090')).toBeNull();
+  });
+
+  it('el filtro «Enlazado» deja solo los vehículos con enlace vigente', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+    await waitFor(() => expect(within(filaDe('P-101')).getByText('Enlazado')).toBeInTheDocument());
+    await filtrarPorEnlace('Enlazado');
+    await waitFor(() => expect(screen.queryByText('P-102')).toBeNull());
+    expect(screen.getByText('P-101')).toBeInTheDocument();
+  });
+
+  it('un vehículo de Motive sin par en el catálogo no aparece en el filtro, pero sí en el contador y el selector', async () => {
+    renderCatalogos();
+    await screen.findByText('P-101');
+    // B2710 no tiene vehículo en el catálogo: el contador lo cuenta (4) y el filtro no lo muestra.
+    expect(await screen.findByText('4 sin enlazar')).toBeInTheDocument();
+    await filtrarPorEnlace('Sin enlazar');
+    expect(screen.queryByText('B2710')).toBeNull();
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Enlazar P-102 .* con Motive$/ }),
+    );
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('combobox'));
+    expect(await screen.findByRole('option', { name: /^B2710 · MTV-1002/ })).toBeInTheDocument();
+  });
+
+  it('al llegar al tope de páginas avisa que la cifra es parcial y el contador muestra «N+»', async () => {
+    let pagina = 0;
+    server.use(
+      http.get(ruta('/vehiculos-motive/sin-enlazar'), () => {
+        pagina += 1;
+        return HttpResponse.json({
+          items: [
+            {
+              fuente: 'motive',
+              vehicle_id: `MTV-P${pagina}`,
+              number: `Z${pagina}`,
+              vin: null,
+              primera_muestra_en: '2026-12-01T08:00:00Z',
+              ultima_muestra_en: '2026-12-08T08:00:00Z',
+              sugerencias: [],
+            },
+          ],
+          cursor_siguiente: `p${pagina}`,
+        });
+      }),
+    );
+    renderCatalogos();
+    expect(await screen.findByText(`${MAX_PAGINAS}+ sin enlazar`)).toBeInTheDocument();
+    expect(screen.getByText(TEXTO_LISTA_PARCIAL)).toBeInTheDocument();
+  });
+
+  it('con la lista completa no hay aviso de cifra parcial', async () => {
+    renderCatalogos();
+    expect(await screen.findByText('4 sin enlazar')).toBeInTheDocument();
+    expect(screen.queryByText(TEXTO_LISTA_PARCIAL)).toBeNull();
   });
 });
 describe('Enlace de Motive — enlaces vigentes que fallan (R11)', () => {

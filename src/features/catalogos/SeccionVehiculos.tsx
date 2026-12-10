@@ -17,6 +17,22 @@ import { SeccionCatalogo } from './SeccionCatalogo';
 import { useGuardarVehiculo } from './useCatalogos';
 import { VehiculoForm } from './VehiculoForm';
 
+/** Valor del filtro «Enlace»: derivado, no viene del ff. */
+type EstadoFiltroEnlace = 'enlazado' | 'sin_enlazar' | 'no_aplica' | '';
+
+/** Vehículo del catálogo con el estado de enlace derivado, solo para filtrar la tabla. */
+type VehiculoConEnlace = Vehiculo & { readonly enlace: EstadoFiltroEnlace };
+
+const FILTRO_ENLACE: FilterDefinition = {
+  key: 'enlace',
+  label: 'Enlace',
+  placeholder: 'Todos',
+  options: [
+    { label: 'Enlazado', value: 'enlazado' },
+    { label: 'Sin enlazar', value: 'sin_enlazar' },
+  ],
+};
+
 const FILTROS: FilterDefinition[] = [
   {
     key: 'tipo',
@@ -64,6 +80,20 @@ export function SeccionVehiculos({
     () => new Map((vigentes.data ?? []).map((e) => [e.vehiculo_id, e])),
     [vigentes.data],
   );
+  // Con la lista de enlaces cortada en el tope (DEC-173 #5) no se sabe el estado de todos: «Sin dato».
+  const sinDatoEnlace = vigentes.isError || vigentes.parcial;
+  // Estado de enlace derivado para el filtro «Enlace»; vacío si todavía no se conoce.
+  const datos = useMemo<VehiculoConEnlace[] | undefined>(
+    () =>
+      lista.data?.map((v) => {
+        let enlace: EstadoFiltroEnlace = '';
+        if (v.estado !== 'activa') enlace = 'no_aplica';
+        else if (vigentes.data && !sinDatoEnlace)
+          enlace = enlacePorVehiculo.has(v.id) ? 'enlazado' : 'sin_enlazar';
+        return { ...v, enlace };
+      }),
+    [lista.data, vigentes.data, sinDatoEnlace, enlacePorVehiculo],
+  );
   // El modal sirve a dos orígenes: el botón del encabezado (lta) y el enlace de cada fila.
   const abierto = alta || edicion !== null;
 
@@ -77,7 +107,9 @@ export function SeccionVehiculos({
     onAltaCerrada();
   };
 
-  const columnas: Column<Vehiculo>[] = [
+  // La fila de la tabla lleva enlace; al abrir un modal se usa el vehículo original del ff.
+  const original = (v: Vehiculo): Vehiculo => lista.data?.find((x) => x.id === v.id) ?? v;
+  const columnas: Column<VehiculoConEnlace>[] = [
     { key: 'economico', header: 'Económico', cell: (v) => v.economico ?? '—' },
     { key: 'placas', header: 'Placas', cell: (v) => v.placas ?? '—' },
     { key: 'tipo', header: 'Tipo', cell: (v) => (v.tipo === 'moto' ? 'Moto' : 'Coche') },
@@ -96,7 +128,7 @@ export function SeccionVehiculos({
                 vehiculo={v}
                 enlace={enlacePorVehiculo.get(v.id)}
                 cargando={vigentes.isPending}
-                error={vigentes.isError}
+                error={sinDatoEnlace}
               />
             ),
           },
@@ -121,17 +153,17 @@ export function SeccionVehiculos({
             align: 'right' as const,
             cell: (v: Vehiculo) => (
               <Inline gap={3} align="center" justify="end">
-                {enlaza && !vigentes.isPending && !vigentes.isError && (
+                {enlaza && !vigentes.isPending && !sinDatoEnlace && (
                   <AccionMotive
                     vehiculo={v}
                     enlazado={enlacePorVehiculo.has(v.id)}
-                    onAbrir={setEnlaceMotive}
+                    onAbrir={(vehiculo) => setEnlaceMotive(original(vehiculo))}
                   />
                 )}
                 {escribe && (
                   <EnlaceAccion
                     aria-label={`Editar vehículo ${etiquetaVehiculo(v)}`}
-                    onClick={() => editar(v)}
+                    onClick={() => editar(original(v))}
                   >
                     Editar
                   </EnlaceAccion>
@@ -145,15 +177,15 @@ export function SeccionVehiculos({
 
   return (
     <>
-      <SeccionCatalogo<Vehiculo>
+      <SeccionCatalogo<VehiculoConEnlace>
         nombre="Vehículos"
         plural="vehículos"
         columnas={columnas}
-        datos={lista.data}
+        datos={datos}
         cargando={lista.isPending}
         error={lista.error}
         onReintentar={() => void lista.refetch()}
-        filtros={FILTROS}
+        filtros={enlaza ? [...FILTROS, FILTRO_ENLACE] : FILTROS}
         textoBusqueda={(v) => `${v.economico ?? ''} ${v.placas ?? ''}`}
         placeholderBusqueda="Buscar por económico o placas"
       />

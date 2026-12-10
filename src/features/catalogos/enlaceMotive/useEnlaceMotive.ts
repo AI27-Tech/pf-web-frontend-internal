@@ -56,21 +56,24 @@ export function useSinEnlazar() {
     enabled: habilitado,
   });
   const data = useMemo(
-    () => (consulta.data ? ordenSinEnlazar(consulta.data) : undefined),
+    () => (consulta.data ? ordenSinEnlazar(consulta.data.items) : undefined),
     [consulta.data],
   );
-  return { ...consulta, data };
+  // `parcial`: se llegó al tope de páginas y hay más pendientes de los cargados (DEC-173 #5).
+  return { ...consulta, data, parcial: consulta.data?.parcial ?? false };
 }
 
 /** Enlaces vigentes: sirve para saber qué vehículos del catálogo ya tienen enlace. */
 export function useEnlacesVigentes() {
   const { accessToken, habilitado } = useAcceso();
-  return useQuery({
+  const consulta = useQuery({
     queryKey: CLAVE_ENLACES_VIGENTES,
     queryFn: () => listarEnlacesVigentes(accessToken),
     retry: false,
     enabled: habilitado,
   });
+  const data = useMemo(() => consulta.data?.items, [consulta.data]);
+  return { ...consulta, data, parcial: consulta.data?.parcial ?? false };
 }
 
 function useRefrescoTrasEnlace() {

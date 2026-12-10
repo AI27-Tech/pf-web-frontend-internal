@@ -75,7 +75,8 @@ describe('wrapper de enlaces de Motive', () => {
   });
 
   it('recorre el cursor completo de la lista sin enlazar', async () => {
-    const lista = await listarSinEnlazar(token);
+    const { items: lista, parcial } = await listarSinEnlazar(token);
+    expect(parcial).toBe(false);
     expect(lista.map((f) => f.vehicle_id)).toEqual([
       'MTV-1001',
       'MTV-1002',
@@ -122,8 +123,10 @@ describe('wrapper de enlaces de Motive', () => {
         return HttpResponse.json({ items: [], cursor_siguiente: 'mismo' });
       }),
     );
-    await listarSinEnlazar(token);
+    const { parcial } = await listarSinEnlazar(token);
     expect(llamadas).toBe(2);
+    // Un cursor repetido es el fin de la lista, no un corte por el tope.
+    expect(parcial).toBe(false);
   });
 
   it('se detiene en el tope de páginas aunque el cursor nunca termine', async () => {
@@ -134,7 +137,8 @@ describe('wrapper de enlaces de Motive', () => {
         return HttpResponse.json({ items: [], cursor_siguiente: `c${llamadas}` });
       }),
     );
-    await listarSinEnlazar(token);
+    const { parcial } = await listarSinEnlazar(token);
+    expect(parcial).toBe(true);
     expect(llamadas).toBe(MAX_PAGINAS);
   });
 

@@ -21,12 +21,18 @@ import { request } from './client';
  */
 export const MAX_PAGINAS = 50;
 
+/** Resultado de recorrer una lista paginada: `parcial` es `true` si se cortó en el tope con páginas pendientes. */
+export interface ListaRecorrida<T> {
+  readonly items: T[];
+  readonly parcial: boolean;
+}
+
 // shortcut: recorre todas las páginas hasta MAX_PAGINAS; si la lista llega a miles, paginar en la UI.
 async function todasLasPaginas<T>(
   ruta: string,
   accessToken: string,
   parametros: Readonly<Record<string, string>> = {},
-): Promise<T[]> {
+): Promise<ListaRecorrida<T>> {
   const items: T[] = [];
   let cursor: string | null = null;
   let paginas = 0;
@@ -43,7 +49,8 @@ async function todasLasPaginas<T>(
     // Un cursor que se repite cortaría en bucle infinito; se trata como fin.
     cursor = pagina.cursor_siguiente === cursor ? null : pagina.cursor_siguiente;
   } while (cursor && paginas < MAX_PAGINAS);
-  return items;
+  // Si salió por el tope con un cursor pendiente, la lista está incompleta.
+  return { items, parcial: cursor !== null };
 }
 
 const rutaEnlace = (vehiculoId: string) =>
@@ -89,7 +96,9 @@ export function quitarEnlace(vehiculoId: string, accessToken: string): Promise<v
 }
 
 /** Todos los vehículos de Motive sin enlazar, con sus sugerencias. El orden lo decide la UI. */
-export function listarSinEnlazar(accessToken: string): Promise<VehiculoMotiveSinEnlazar[]> {
+export function listarSinEnlazar(
+  accessToken: string,
+): Promise<ListaRecorrida<VehiculoMotiveSinEnlazar>> {
   return todasLasPaginas<PaginaVehiculosMotiveSinEnlazar['items'][number]>(
     '/vehiculos-motive/sin-enlazar',
     accessToken,
@@ -97,7 +106,7 @@ export function listarSinEnlazar(accessToken: string): Promise<VehiculoMotiveSin
 }
 
 /** Enlaces vigentes (`solo_vigentes=true`), para saber qué vehículos del catálogo ya están enlazados. */
-export function listarEnlacesVigentes(accessToken: string): Promise<EnlaceMotive[]> {
+export function listarEnlacesVigentes(accessToken: string): Promise<ListaRecorrida<EnlaceMotive>> {
   return todasLasPaginas<PaginaEnlacesMotive['items'][number]>('/enlaces-motive', accessToken, {
     solo_vigentes: 'true',
   });
