@@ -289,3 +289,10 @@ body {
   max-width: none !important;
   height: 100%;
 }
+
+/* Tabla de viajes del dashboard sin contorno ni líneas divisoras. */
+.tabla-sin-lineas,
+.tabla-sin-lineas * {
+  border: 0 !important;
+  box-shadow: none !important;
+}

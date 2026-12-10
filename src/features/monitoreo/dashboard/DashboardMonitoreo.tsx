@@ -6,19 +6,23 @@
  * lectura de flota que el contrato aún no tiene (ver
  * `.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`).
  *
- * Desconectados por ahora y por partes: fila de KPIs, filtros, tabla de viajes y frescura del
- * reporte (`FilaKpis`, `TarjetaViajes`, `filtrosViajes`, `IndicadorFrescura`, en esta carpeta).
+ * La lista de viajes (`TarjetaViajes`) va pegada a la izquierda, junto al mapa. Desconectados por ahora y por
+ * partes: fila de KPIs, filtros y frescura del reporte (`FilaKpis`, `filtrosViajes`,
+ * `IndicadorFrescura`, en esta carpeta).
  */
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Alert, PageHeader, Skeleton, Stack } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { SinPermiso } from '@/components/permisos/SinPermiso';
 import { useSession } from '@/context/SessionContext';
+import { useNombresCliente } from '@/features/conversaciones/useNombresCliente';
 import { ApiError, esProhibido } from '@/lib/api/errors';
 import { puede } from '@/lib/permisos';
 import { ESTADOS_EN_CURSO } from '@/features/viajes/posiciones/estadosEnCurso';
 import { usePosicionesViaje } from '@/features/viajes/posiciones/usePosicionesViaje';
 import { vehiculoLegible } from '@/features/viajes/unidadLegible';
+import { TAMANOS_PAGINA, ajustarPagina } from './paginar';
+import { TarjetaViajes } from './TarjetaViajes';
 import { useDashboardMonitoreo } from './useDashboardMonitoreo';
 
 const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosiciones'));
@@ -45,6 +49,22 @@ export function DashboardMonitoreo() {
 function DashboardAutorizado() {
   const { usuario } = useSession();
   const d = useDashboardMonitoreo();
+
+  const [pagina, setPagina] = useState(1);
+  const [tamano, setTamano] = useState<number>(TAMANOS_PAGINA[0]);
+
+  // Nombres de cliente: solo con dos o más clientes distintos en el reporte y con permiso para
+  // listarlos.
+  const idsClientes = [
+    ...new Set(
+      (d.viajes?.filas ?? []).flatMap((fila) => (fila.cliente_id ? [fila.cliente_id] : [])),
+    ),
+  ];
+  const nombres = useNombresCliente(
+    idsClientes.length > 1 && puede(usuario?.rol, 'clientes.listar'),
+  );
+  const filas = d.viajes?.filas ?? null;
+  const paginaVigente = ajustarPagina(pagina, filas?.length ?? 0, tamano);
 
   // Maqueta: un solo viaje, el primero en curso con posición.
   const viajeId = d.viajes?.filas.find((fila) => ESTADOS_EN_CURSO.includes(fila.estado))?.viaje_id;
@@ -102,19 +122,43 @@ function DashboardAutorizado() {
           </div>
         )}
       </div>
-      <div
-        aria-busy={cargando}
-        aria-label={cargando ? 'Cargando el mapa' : undefined}
-        style={{ flex: 1, minHeight: 0 }}
-      >
-        <Suspense fallback={<Skeleton width="100%" height="100%" />}>
-          <MapaPosiciones
-            marcas={marcas}
-            alto="100%"
-            radio="0"
-            etiqueta="Mapa de las escoltas en curso"
-          />
-        </Suspense>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+        {!errorReporte && !d.esProhibido && (
+          <aside
+            aria-label="Lista de viajes"
+            style={{
+              flexShrink: 0,
+              width: 'min(34rem, 50%)',
+              backgroundColor: 'var(--ui-color-surface)',
+            }}
+          >
+            <TarjetaViajes
+              filas={filas}
+              nombresCliente={nombres}
+              pagina={paginaVigente}
+              tamano={tamano}
+              onPaginaChange={setPagina}
+              onTamanoChange={(nuevo) => {
+                setTamano(nuevo);
+                setPagina(1);
+              }}
+            />
+          </aside>
+        )}
+        <div
+          aria-busy={cargando}
+          aria-label={cargando ? 'Cargando el mapa' : undefined}
+          style={{ flex: 1, minWidth: 0 }}
+        >
+          <Suspense fallback={<Skeleton width="100%" height="100%" />}>
+            <MapaPosiciones
+              marcas={marcas}
+              alto="100%"
+              radio="0"
+              etiqueta="Mapa de las escoltas en curso"
+            />
+          </Suspense>
+        </div>
       </div>
     </div>
   );

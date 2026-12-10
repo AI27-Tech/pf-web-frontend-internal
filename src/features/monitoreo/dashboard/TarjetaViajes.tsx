@@ -1,16 +1,4 @@
-import {
-  Card,
-  CardBody,
-  CardFooter,
-  CardHeader,
-  Inline,
-  Pagination,
-  Stack,
-  Table,
-  type Column,
-} from '@ai27-tech/ui';
-import { ClipboardList } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Pagination, Table, type Column } from '@ai27-tech/ui';
 
 import type { FilaViaje } from '@/lib/contracts/reportes';
 import { formatearFechaHora } from '@/lib/fechas';
@@ -28,8 +16,6 @@ export interface TarjetaViajesProps {
   readonly nombresCliente?: Readonly<Record<string, string>>;
   readonly onPaginaChange: (pagina: number) => void;
   readonly onTamanoChange: (tamano: number) => void;
-  /** Enlace «Ver todos los viajes». */
-  readonly enlaceVerTodos?: ReactNode;
 }
 
 function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Column<FilaViaje>[] {
@@ -61,7 +47,10 @@ function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Colum
   ];
 }
 
-/** Tarjeta de la tabla de viajes con encabezado, paginación en cliente y enlace a la bandeja. */
+/**
+ * Panel de la tabla de viajes, de alto completo: la tabla se desplaza por dentro y la paginación
+ * queda fija abajo. Sin título, sin líneas divisoras y sin enlace (rediseño del dashboard).
+ */
 export function TarjetaViajes({
   filas,
   nombresCliente = {},
@@ -69,51 +58,39 @@ export function TarjetaViajes({
   tamano,
   onPaginaChange,
   onTamanoChange,
-  enlaceVerTodos,
 }: TarjetaViajesProps) {
   const total = filas?.length ?? 0;
   const visibles = filas ? paginar(filas, pagina, tamano) : [];
   const mostrarPaginacion = total > TAMANOS_PAGINA[0];
 
   return (
-    <Card variant="outlined">
-      <CardHeader
-        title="Viajes"
-        subtitle="Filas del reporte, en el orden que entrega el servicio"
-        media={<ClipboardList size={16} aria-hidden="true" />}
-      />
-      <CardBody>
-        <Stack gap={4}>
-          <Table<FilaViaje>
-            aria-label="Viajes del reporte"
-            data={visibles}
-            rowKey={(fila) => fila.viaje_id}
-            columns={columnasViajes(nombresCliente)}
-            hoverable
-            stickyHeader
-            loading={filas === null}
-            loadingRows={tamano}
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <Table<FilaViaje>
+          className="tabla-sin-lineas"
+          aria-label="Viajes del reporte"
+          data={visibles}
+          rowKey={(fila) => fila.viaje_id}
+          columns={columnasViajes(nombresCliente)}
+          hoverable
+          stickyHeader
+          loading={filas === null}
+          loadingRows={tamano}
+        />
+      </div>
+      {mostrarPaginacion && (
+        <div style={{ padding: 'var(--ui-space-3) var(--ui-space-4)' }}>
+          <Pagination
+            page={pagina}
+            pageSize={tamano}
+            total={total}
+            onPageChange={onPaginaChange}
+            onPageSizeChange={onTamanoChange}
+            pageSizeOptions={[...TAMANOS_PAGINA]}
+            showInfo
           />
-          {mostrarPaginacion && (
-            <Pagination
-              page={pagina}
-              pageSize={tamano}
-              total={total}
-              onPageChange={onPaginaChange}
-              onPageSizeChange={onTamanoChange}
-              pageSizeOptions={[...TAMANOS_PAGINA]}
-              showInfo
-            />
-          )}
-        </Stack>
-      </CardBody>
-      {enlaceVerTodos && (
-        <CardFooter>
-          <Inline justify="end" align="center">
-            {enlaceVerTodos}
-          </Inline>
-        </CardFooter>
+        </div>
       )}
-    </Card>
+    </div>
   );
 }
