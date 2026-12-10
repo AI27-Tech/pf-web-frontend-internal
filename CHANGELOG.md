@@ -324,6 +324,18 @@
 - `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
 - `CHANGELOG.md`
 
+## 2026:12:04 11:00
+
+**Resumen:** El mapa de posiciones de la escolta deja su formateador propio de hora y antigüedad y usa `src/lib/fechas.ts` (DEC-156 #6-#7), el único módulo de fechas del panel. Se funde `pf-wfi-d` con el PR 43, que ya corrigió la fecha de la tarjeta de servicio.
+
+**Cambios:**
+
+- **Posiciones:** la hora usa `formatearFechaHora` y la antigüedad `formatearRelativo`. Se borran `formatearHoraPosicion` y `antiguedadPosicion` de `formatoPosicion.ts`; quedan `textoRumbo` y `textoVelocidad`, que no son fechas.
+- **Formato visible:** la hora no cambia (`30 nov 2026, 14:05`). La antigüedad pasa de "hace 45 s" a "hace un momento" (menos de 1 min), y a partir de 24 h ya no se repite entre paréntesis.
+- **Pruebas:** `PosicionesViaje.test.tsx` ajustada. La prueba de formato del detalle en `FechaHoraYEta.test.tsx` se conserva: `pf-wfi-d` no prueba el detalle renderizado.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:03 19:00
 
 **Resumen:** El Lead decidió quitar «Últimos 7 días» del dashboard (DEC-160, enmienda DEC-136 #3, según la revisión del PR 43). Se vuelve al dashboard de una sola vista. Los cambios del commit `bc7463f` en el dashboard quedan sin efecto; la selección de la escolta y las sugerencias pequeñas se conservan.
@@ -387,6 +399,62 @@
 - `src/features/emergencias/PanelCaso.tsx`, `src/routes/_private/emergencias.tsx` (eliminados)
 - `src/routes/_private/emergencias/index.tsx`, `src/routes/_private/emergencias/$id/{route,index,bitacora}.tsx` (nuevos)
 - `tests/emergencias/BandejaEmergencias.test.tsx`, `tests/emergencias/polling.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:03 16:00
+
+**Resumen:** El mapa base de la escolta pasa de OpenStreetMap al servicio de mapas en línea del INEGI para la prueba (DEC-159 #16.10.1), con la atribución de sus Términos de Libre Uso. El origen es configurable y OSM queda como alternativa documentada.
+
+**Cambios:**
+
+- **Mapa base INEGI:** `L.tileLayer.wms` contra `https://gaia.inegi.org.mx/mdmCache/service/wms`, capa `MapaBaseTopograficov61_sinsombreado` (Mapa Digital de México v6.1, caché GeoWebCache, EPSG:3857, tiles de 256 px, HTTPS). La caché solo sirve `image/jpeg`; el WMS `wms61` no ofrece capa base opaca (todas transparentes) y su `c200` (carreteras) falla en el servidor, por eso no se compone. Zoom máximo 17, el probado.
+- **Atribución:** "Fuente: INEGI, Mapa Digital de México v6.1" con enlace a los términos, visible junto al control de Leaflet (términos 1.f).
+- **Configurable:** `VITE_MAPA_BASE_TIPO` (`wms`|`xyz`), `VITE_MAPA_BASE_URL`, `VITE_MAPA_BASE_CAPA`, `VITE_MAPA_BASE_ATRIBUCION`, documentadas en `.env.example`. `xyz` usa OSM (no por defecto).
+- **Pruebas:** `tests/viajes/configMapaBase.test.ts` cubre defaults INEGI, override por env, atribución y OSM.
+  **Verificación:** `typecheck`, `lint`, `test` (116 archivos, 1717 pruebas) y `build` en verde. En `dev:mock` con Chromium headless: 6 tiles al INEGI con `200 image/jpeg` y atribución visible con enlace.
+  **Pendiente:** el INEGI es un servidor ajeno sin garantía de servicio publicada; la decisión de producción sigue abierta. Es un mapa topográfico oficial, no un proveedor de tiles comercial.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{MapaPosiciones.tsx,configMapaBase.ts}` (nuevo), `tests/viajes/configMapaBase.test.ts` (nuevo), `.env.example`
+
+## 2026:12:03 15:40
+
+**Resumen:** Ajustes del Lead a la maqueta del mapa de la escolta tras ver la pantalla (DEC-159): pin visible en la posición, encuadre con margen, velocidad con unidad y lista compacta.
+
+**Cambios:**
+
+- **Pin:** cada unidad lleva un punto (16 px, color primario con borde claro y aro oscuro, legible sobre el mapa claro del INEGI y con variables del tema) en el punto exacto, y la etiqueta desplazada a su derecha. Nombre de la unidad en `title`, `alt` y `aria-label`.
+- **Encuadre:** `fitBounds` con margen (60 px, 200 px a la derecha por la etiqueta) y `maxZoom` 17, el límite verificado del INEGI. Con una sola unidad, `setView` con zoom fijo 15.
+- **Velocidad:** "62 km/h" cuando `fuente` es `motive` (entrega `kph`); otra fuente, sin unidad; `0` es "0 km/h"; ausente es "sin dato". Se quita el TODO de la unidad.
+- **Lista:** alineada arriba, sin repartir espacio al estirarse a la altura del mapa.
+- **Pruebas:** `textoVelocidad` y la sección actualizadas. No se prueba Leaflet en jsdom.
+  **Verificación:** `typecheck`, `lint`, `test` (1717) y `build` en verde. Chromium headless contra `dev:mock`: pines visibles, etiquetas dentro del mapa, "0 km/h" y "62 km/h", lista compacta.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{MapaPosiciones.tsx,SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`
+
+## 2026:12:03 13:41
+
+**Resumen:** Maqueta inicial del mapa de posiciones de la escolta en el detalle del viaje (corte C de DEC-159), hecha por Kiro a pedido del Lead para que Angel la retome. Sube `@ai27-tech/contracts` a `0.1.0-tracer.51` (`listarPosicionesViaje`) y monta el mapa con Leaflet y tiles de OpenStreetMap, librería que eligió el Lead. Sin etiqueta `Stale` (DEC-159 #16.9).
+
+**Cambios:**
+
+- **Contrato:** pin a `0.1.0-tracer.51` y su exclusión en `minimumReleaseAgeExclude`. Alias `PosicionesViaje` y `PosicionUnidad` en `lib/contracts/posiciones.ts`; wrapper `listarPosicionesViaje` en `lib/api/posiciones.ts`.
+- **Permiso:** capacidad `viaje.posiciones.ver` para JO, monitorista, supervisor, coordinador y administrador. Reacción, cotización y ejecutivo no ven la sección ni llaman al BFF; si el BFF responde `403`, la sección también desaparece.
+- **Sección "Posición de la escolta"** (`features/viajes/posiciones/`), debajo de las columnas del detalle: mapa con una marca por unidad y, al lado, la lista con hora de `located_at` en `America/Mexico_City` ("30 nov 2026, 14:05", 24 h, DEC-156 #6–#7), antigüedad ("hace 3 min"), velocidad (`0` es valor real) y rumbo ("sin rumbo" si `-1` o ausente). La etiqueta de la unidad sale de la escolta del viaje (`obtenerAsignacion`, misma clave de caché que la ficha); si la unidad no está, se muestra su `unidad_id`. Estados: carga, lista vacía como estado vacío, `404`, `503` degradado como aviso y error genérico con reintento.
+- **Mapa:** `MapaPosiciones.tsx` con Leaflet 1.9.4, cargado de forma perezosa (chunk propio) para no pesar en el bundle inicial ni en jsdom. Marcas con `divIcon` de texto, sin interpolación. TODO del servidor de tiles: los tiles públicos de OSM no admiten tráfico de producción.
+- **Polling:** TanStack Query `refetchInterval` solo con el viaje en curso (`EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO`, `EN_DESCARGA`); se pausa con la pestaña oculta. Cadencia en `VITE_POSICIONES_POLLING_MS`, 30 000 ms por defecto; `leerCadenciaPolling` acepta un defecto propio.
+- **Mock MSW:** `VJ-1001` trae dos unidades sintéticas (rumbo y velocidad en `0`; rumbo `-1`); cualquier otro viaje, lista vacía.
+- **Pruebas:** `tests/viajes/PosicionesViaje.test.tsx` (formato de hora y antigüedad, rumbo `-1` y `0`, lista con dos unidades, lista vacía, `503`, error genérico, `403`, roles sin acceso). Las pruebas que pintan el detalle completo sustituyen la sección para no pedir `/posiciones` sin handler.
+  **Verificación:** `typecheck`, `lint`, `test` (115 archivos, 1714 pruebas) y `build` en verde. Sin prueba manual en `dev:mock` ni e2e.
+  **Pendiente:**
+- Decidir servidor o proveedor de tiles (costo y licencia), si el mapa queda en el detalle o en una pestaña propia, y la unidad de `velocidad` (el contrato dice "tal como la entrega el proveedor").
+- `maplibre-gl` sigue en dependencias sin uso; quitarlo es decisión de Angel.
+  **Archivos modificados:**
+- `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.env.example`
+- `src/lib/contracts/posiciones.ts` (nuevo), `src/lib/api/posiciones.ts` (nuevo), `src/lib/constants.ts`
+- `src/lib/permisos/capacidades.ts`, `src/lib/permisos/permisos.test.ts`
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts}` (nuevos), `src/features/viajes/detalle/DetalleViaje.tsx`
+- `src/mocks/posiciones.ts` (nuevo), `src/mocks/handlers.ts`
+- `tests/viajes/PosicionesViaje.test.tsx` (nuevo), `tests/viajes/{Asignacion,CierreViaje,DetalleViajeRoles,FechaHoraYEta}.test.tsx`
 - `CHANGELOG.md`
 
 ## 2026:12:02 13:50

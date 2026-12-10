@@ -66,6 +66,7 @@ import {
 } from './alcance';
 import { capacidadDeTransicion } from '@/lib/permisos/transiciones';
 import { handlersEmergencias } from './emergencias';
+import { handlersPosiciones } from './posiciones';
 import {
   handlersRoster,
   reservarEscoltaMock,
@@ -284,6 +285,7 @@ export const handlers = [
   ...handlersAdministracion,
   ...handlersSolicitudes,
   ...handlersEmergencias,
+  ...handlersPosiciones,
   ...handlersConversaciones,
   // GET /clientes — catálogo proyectado por el BFF. El mock devuelve todos los clientes
   // activos, sin filtro por alcance (DEC-152 #15).
