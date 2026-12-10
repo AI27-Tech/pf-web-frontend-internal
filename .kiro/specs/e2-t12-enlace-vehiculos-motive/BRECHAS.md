@@ -11,7 +11,7 @@ Documento de brechas del spec. Cada brecha indica qué pide la tarea, qué exist
 
 ## Decisiones del Lead del 2026-12-08
 
-El Lead respondió a los briefs y quedó registrado como **DEC-169** (`argos-context/decision-log.md`, `ai27-platform-context` en `892108a`). El rediseño de la tabla y el modal se aparta de DEC-169 #4 (contador) y #7 (tarjeta «sin enlazar» sobre la tabla): hay que confirmarlo con el Lead y, si procede, registrar la enmienda (ver `DEC-propuesta-rediseno.md`).
+El Lead respondió a los briefs en **DEC-169** (2026-12-08) y a la revisión del rediseño en **DEC-173** (2026-12-10); ambas están en `argos-context/decision-log.md` de `ai27-platform-context`. El rediseño solo se aparta de DEC-169 #7 (tarjeta), que DEC-173 #1 enmienda con un filtro «Sin enlazar»; del #4 se aparta únicamente en el contador, que cuenta todos los pendientes de forma temporal (DEC-173 #4).
 
 | Decisión                                                                                                          | Dónde queda en el spec    |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------- |
@@ -81,7 +81,7 @@ El Lead respondió a los briefs y quedó registrado como **DEC-169** (`argos-con
 
 ## Preguntas abiertas
 
-1. **Enmienda a DEC-169.** ¿Puedes confirmar con el Lead el rediseño (tabla con estado y modal único, sin la tarjeta «sin enlazar»; el contador se conserva)? La propuesta de entrada está en `DEC-propuesta-rediseno.md`.
+1. **Enmienda a DEC-169.** Cerrada: DEC-173 (2026-12-10) aprueba el rediseño. Queda abierto confirmar si el contador debe verse solo en la pestaña «Vehículos» o en todas (hoy se ve en todas).
 2. **Criterio de orden.** ¿`B2` antes que `B10` (natural) o comparación de texto simple? El Lead no lo precisó.
 3. **Contador en cero.** El spec muestra «0 sin enlazar». ¿Prefieres ocultarlo?
 4. **Ubicación [PROPUESTA].** ¿Diálogo desde una columna «Motive» (D-2) o pestaña de Catálogos? El Lead no se pronunció.

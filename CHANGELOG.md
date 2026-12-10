@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026:12:10 12:00
+
+**Resumen:** E2-T12, respuesta del Lead en DEC-173 (2026-12-10). La tabla de vehículos gana el filtro «Enlace» y el recorrido de «sin enlazar» avisa cuando llega al tope de páginas. Se retira el borrador de la enmienda porque DEC-173 ya está registrada.
+**Cambios:**
+
+- **Filtro «Enlace» (DEC-173 #1):** la tabla de vehículos ofrece «Enlazado» y «Sin enlazar», para los tres roles. «Sin enlazar» deja solo vehículos activos sin enlace vigente; los inactivos y los de estado desconocido no aparecen. Un vehículo de Motive sin par en el catálogo (B2710 y B2711) no está en el filtro: se ve en el selector del modal y en el contador (DEC-173 #2).
+- **Aviso del tope (DEC-173 #5):** `listarSinEnlazar` y `listarEnlacesVigentes` devuelven `{ items, parcial }`. Si el recorrido llega a las 50 páginas con cursor pendiente, el contador muestra «N+ sin enlazar» y un aviso en la página y en el modal dice que hay más pendientes de los cargados y que la cifra es parcial. Con la lista de enlaces vigentes cortada, la tabla muestra «Sin dato».
+- **Spec:** `requirements.md` (R7.1, R7.9, R11.7 a R11.9), `design.md` (D-3, D-10), `tasks.md` (3.11 y 3.12) y `BRECHAS.md` se alinean con DEC-173: el rediseño solo se aparta de DEC-169 #7 y, de forma temporal, de #4 en el contador. Se elimina `DEC-propuesta-rediseno.md`, sustituido por DEC-173.
+- **Pruebas:** filtro «Enlazado» y «Sin enlazar», B2710 fuera del filtro pero en el contador y el selector, contador «50+» con el aviso de cifra parcial, aviso ausente con la lista completa, y el recorrido devuelve `parcial` en el tope y no con un cursor repetido.
+  **Decisiones:** `@ai27-tech/ui` `0.3.0-beta.3` y los ajustes de pruebas de `roster`, `solicitudes` y `viajes` se quedan en este PR, aunque `Select variant="searchable"` no la necesita (DEC-173 #6 pedía separarlos en ese caso): beta.3 corrige errores y se prefirió no abrir un PR `chore/` previo. Pendiente de confirmar: si el contador y su aviso se ven solo en «Vehículos» o en todas las pestañas.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2101 pruebas; una prueba de `BandejaConversaciones` falló de forma intermitente y pasa sola (54 de 54, dos corridas). `playwright`: 70 de 70.
+  **Archivos modificados:**
+- `src/lib/api/enlacesMotive.ts`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/enlaceMotive/` (`AvisoSinEnlazarParcial.tsx`, `ContadorSinEnlazar.tsx`, `EnlaceMotiveDialog.tsx`, `useEnlaceMotive.ts`)
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `tests/catalogos/enlaceMotive/enlacesMotiveApi.test.ts`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`; se elimina `DEC-propuesta-rediseno.md`)
+
 ## 2026:12:09 00:30
 
 **Resumen:** E2-T12, alineación con DEC-169. Se agrega el tope de páginas (#8) y vuelve el contador «N sin enlazar» de la cabecera (#4). La única diferencia que queda con la decisión es la tarjeta «sin enlazar» sobre la tabla (#7).

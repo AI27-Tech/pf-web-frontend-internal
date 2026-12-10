@@ -12,7 +12,7 @@ Las decisiones marcadas **[PROPUESTA]** en `design.md` (D-2, D-3 y el criterio d
 
 Spec generado el 2026-12-08 y ajustado ese mismo día con las decisiones del Lead. Ninguna tarea iniciada. Rama de trabajo: `feat/e2-t12-enlace-vehiculos-motive` (desde `pf-wfi-d` en `81826fd`). Sin pendientes de decisión para empezar la tarea 1.1.
 
-**Rediseño del 2026-12-08 (después de la tarea 5.4):** la tabla solo muestra el estado de enlace y todo se hace en un modal. Dejan de existir la lista «sin enlazar» (R7, tareas 4.1 y 4.2), el contador (R11, tarea 4.3) y ConfirmarEnlaceDialog (tarea 3.3); la confirmación es una alerta dentro del modal.
+**Rediseño del 2026-12-08, aprobado en DEC-173 (2026-12-10):** la tabla solo muestra el estado de enlace y todo se hace en un modal, con un filtro «Enlace» en la tabla. Dejan de existir la lista «sin enlazar» (R7, tareas 4.1 y 4.2) y `ConfirmarEnlaceDialog` (tarea 3.3); el contador (tarea 4.3, DEC-169 #4) se conserva. Ver `requirements.md` y `design.md`, que ya reflejan el cambio.
 equirements.md y design.md aún no reflejan este cambio.
 
 ## Task Dependency Graph
@@ -93,6 +93,11 @@ Las tareas que tocan el mismo archivo están en ondas distintas (`SeccionVehicul
 
 - [x] 3.10 Tope de páginas (MAX_PAGINAS = 50) en el recorrido de las dos listas (DEC-169 #8), con su prueba.
   - _Requirements: R7.1, R11.1_
+
+- [x] 3.11 Filtro «Enlace» (Enlazado y Sin enlazar) en la tabla de vehículos, con estado derivado de los enlaces vigentes (DEC-173 #1).
+  - _Requirements: R11.9_
+- [x] 3.12 Aviso de cifra parcial y «N+» en el contador cuando el recorrido llega al tope de 50 páginas (DEC-173 #5).
+  - _Requirements: R7.1, R11.8_
 
 ### Bloque D: lista «sin enlazar»
 
