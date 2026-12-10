@@ -29,7 +29,19 @@ function escaparHtml(texto: string): string {
   );
 }
 
-export default function MapaPosiciones({ marcas }: { readonly marcas: readonly MarcaUnidad[] }) {
+export interface MapaPosicionesProps {
+  readonly marcas: readonly MarcaUnidad[];
+  readonly alto?: string;
+  readonly etiqueta?: string;
+  readonly radio?: string;
+}
+
+export default function MapaPosiciones({
+  marcas,
+  alto = '20rem',
+  etiqueta = 'Mapa de la escolta',
+  radio = 'var(--ui-radius-md, 8px)',
+}: MapaPosicionesProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
 
@@ -103,8 +115,8 @@ export default function MapaPosiciones({ marcas }: { readonly marcas: readonly M
     <div
       ref={contenedor}
       role="region"
-      aria-label="Mapa de la escolta"
-      style={{ height: '20rem', width: '100%', borderRadius: 'var(--ui-radius-md, 8px)' }}
+      aria-label={etiqueta}
+      style={{ height: alto, width: '100%', borderRadius: radio }}
     />
   );
 }

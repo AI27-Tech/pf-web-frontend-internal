@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026:12:10 13:00
+
+**Resumen:** Rediseño del dashboard de monitoreo, parte 1: el mapa de las escoltas ocupa la pantalla. Los demás elementos quedan desconectados y se reconectan por partes. Solo datos que la plataforma ya entrega.
+**Cambios:**
+
+- **Dashboard:** `DashboardMonitoreo` muestra solo el mapa de `MapaPosiciones` (base: PR #42), a pantalla completa, con la escolta de UN viaje: el primero en curso con posición del reporte, vía `usePosicionesViaje`. Es una maqueta; las posiciones de toda la flota esperan una lectura de flota del contrato (ver `.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`). Fila de KPIs, filtros, tabla y frescura del reporte siguen en su carpeta, sin montar.
+- **`MapaPosiciones`:** acepta `alto` y `etiqueta` (por defecto, los del detalle del viaje).
+- **Pruebas:** se agrega la del mapa del dashboard; las de KPIs, filtros y tabla quedan en `skip` con TODO, igual que el e2e de indicadores.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `src/features/viajes/posiciones/{MapaPosiciones.tsx,estadosEnCurso.ts}`, `tests/viajes/{DashboardMonitoreo,DashboardRoles}.test.tsx`, `e2e/dashboard-y-expediente.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:08 19:00
 
 **Resumen:** Ajustes a la revisión del PR #52 (seis comentarios en línea). La matriz y los e2e vuelven a coincidir: la fila de «Pasar a» estaba mal para el administrador y la de histórico prometía más de lo que se probaba. El e2e pasa de 64 a 66 pruebas.

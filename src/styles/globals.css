@@ -275,3 +275,17 @@ body {
   background-color: var(--color-background);
   color: var(--color-on-background);
 }
+
+/* =========================================================================
+ * 5. Pantallas a sangre
+ * Una pantalla que pone `data-contenido-completo` en su raíz ocupa todo el área de contenido:
+ * sin relleno, sin ancho máximo y sin desplazamiento propio.
+ * ========================================================================= */
+#contenido-principal:has([data-contenido-completo]) {
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+#contenido-principal > div:has(> [data-contenido-completo]) {
+  max-width: none !important;
+  height: 100%;
+}
