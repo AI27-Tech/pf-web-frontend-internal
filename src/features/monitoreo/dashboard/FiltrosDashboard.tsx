@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Search } from 'lucide-react';
 import { Input, Select, type SelectOption } from '@ai27-tech/ui';
 import { nombreEstado } from '@/features/viajes/detalle/seguimiento';
 import { esTerminal } from '@/lib/contracts/viajeDetalle';
@@ -47,7 +48,15 @@ function CampoEnLinea({
   readonly children: ReactNode;
 }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--ui-space-2)' }}>
+    <div
+      style={{
+        display: 'flex',
+        flex: 1,
+        minWidth: 0,
+        alignItems: 'center',
+        gap: 'var(--ui-space-2)',
+      }}
+    >
       <label
         htmlFor={id}
         className="ui-text-body-sm"
@@ -55,39 +64,42 @@ function CampoEnLinea({
       >
         {etiqueta}:
       </label>
-      <div style={{ width: '7rem' }}>{children}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
     </div>
   );
 }
 
 export function FiltrosDashboard({ filtros, onChange }: FiltrosDashboardProps) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--ui-space-3)' }}>
-      <div className="filtro-busqueda" style={{ width: '24rem' }}>
+    <div style={{ display: 'grid', gap: 'var(--ui-space-3)' }}>
+      <div className="filtro-busqueda">
         <Input
           type="search"
           aria-label="Buscar viaje"
           placeholder="Buscar viaje"
+          startAdornment={<Search size={16} aria-hidden="true" />}
           value={filtros.busqueda}
           onChange={(evento) => onChange({ ...filtros, busqueda: evento.target.value })}
         />
       </div>
-      <CampoEnLinea id="filtro-estado" etiqueta="Estado">
-        <Select
-          id="filtro-estado"
-          options={OPCIONES_ESTADO}
-          value={filtros.estado}
-          onChange={(valor) => onChange({ ...filtros, estado: String(valor) })}
-        />
-      </CampoEnLinea>
-      <CampoEnLinea id="filtro-creado" etiqueta="Creado">
-        <Select
-          id="filtro-creado"
-          options={OPCIONES_PERIODO}
-          value={filtros.periodo === 'todos' ? '' : filtros.periodo}
-          onChange={(valor) => onChange({ ...filtros, periodo: aPeriodo(String(valor)) })}
-        />
-      </CampoEnLinea>
+      <div style={{ display: 'flex', gap: 'var(--ui-space-3)' }}>
+        <CampoEnLinea id="filtro-estado" etiqueta="Estado">
+          <Select
+            id="filtro-estado"
+            options={OPCIONES_ESTADO}
+            value={filtros.estado}
+            onChange={(valor) => onChange({ ...filtros, estado: String(valor) })}
+          />
+        </CampoEnLinea>
+        <CampoEnLinea id="filtro-creado" etiqueta="Creado">
+          <Select
+            id="filtro-creado"
+            options={OPCIONES_PERIODO}
+            value={filtros.periodo === 'todos' ? '' : filtros.periodo}
+            onChange={(valor) => onChange({ ...filtros, periodo: aPeriodo(String(valor)) })}
+          />
+        </CampoEnLinea>
+      </div>
     </div>
   );
 }

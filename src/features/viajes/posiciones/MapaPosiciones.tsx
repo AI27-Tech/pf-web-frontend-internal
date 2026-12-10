@@ -34,6 +34,7 @@ export interface MapaPosicionesProps {
   readonly alto?: string;
   readonly etiqueta?: string;
   readonly radio?: string;
+  readonly posicionZoom?: L.ControlPosition;
 }
 
 export default function MapaPosiciones({
@@ -41,13 +42,15 @@ export default function MapaPosiciones({
   alto = '20rem',
   etiqueta = 'Mapa de la escolta',
   radio = 'var(--ui-radius-md, 8px)',
+  posicionZoom = 'topleft',
 }: MapaPosicionesProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
 
   useEffect(() => {
     if (!contenedor.current) return;
-    const instancia = L.map(contenedor.current).setView([19.43, -99.13], 5);
+    const instancia = L.map(contenedor.current, { zoomControl: false }).setView([19.43, -99.13], 5);
+    L.control.zoom({ position: posicionZoom }).addTo(instancia);
     const base = configMapaBase(import.meta.env);
     const opciones = { maxZoom: base.maxZoom, attribution: base.atribucion };
     (base.tipo === 'wms'
@@ -64,7 +67,7 @@ export default function MapaPosiciones({
       instancia.remove();
       mapa.current = null;
     };
-  }, []);
+  }, [posicionZoom]);
 
   useEffect(() => {
     const instancia = mapa.current;

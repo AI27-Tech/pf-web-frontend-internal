@@ -32,7 +32,8 @@ import { useDashboardMonitoreo } from './useDashboardMonitoreo';
 const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosiciones'));
 
 const TITULO = 'Dashboard de Monitoreo';
-const ANCHO_LISTA = 'min(34rem, 50%)';
+/** Ancho de la lista flotante. */
+const ANCHO_LISTA = 'min(34rem, calc(100% - 2 * var(--ui-space-4)))';
 
 /**
  * El título siempre se muestra, también a roles sin acceso. Solo el contenido se bloquea: así
@@ -112,35 +113,13 @@ function DashboardAutorizado() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            flexWrap: 'wrap',
-            rowGap: 'var(--ui-space-3)',
-            padding: 'var(--ui-space-3) var(--ui-space-4) var(--ui-space-3) 0',
+            justifyContent: 'space-between',
+            gap: 'var(--ui-space-4)',
+            padding: 'var(--ui-space-3) var(--ui-space-6)',
           }}
         >
-          <div
-            style={{
-              flexShrink: 0,
-              width: ANCHO_LISTA,
-              padding: '0 var(--ui-space-3)',
-              boxSizing: 'border-box',
-            }}
-          >
-            <PageHeader title={TITULO} />
-          </div>
-          {!sinReporte && (
-            <FiltrosDashboard
-              filtros={filtros}
-              onChange={(nuevos) => {
-                setPagina(1);
-                setFiltros(nuevos);
-              }}
-            />
-          )}
-          {!sinReporte && (
-            <div style={{ marginLeft: 'auto' }}>
-              <FilaKpis viajes={d.viajes} />
-            </div>
-          )}
+          <PageHeader title={TITULO} />
+          {!sinReporte && <FilaKpis viajes={d.viajes} />}
         </div>
         {(sinReporte || errorPosiciones) && (
           <div
@@ -166,43 +145,65 @@ function DashboardAutorizado() {
           </div>
         )}
       </div>
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        {!sinReporte && (
-          <aside
-            aria-label="Lista de viajes"
-            style={{
-              flexShrink: 0,
-              width: ANCHO_LISTA,
-              backgroundColor: 'var(--ui-color-surface)',
-            }}
-          >
-            <TarjetaViajes
-              filas={filas}
-              nombresCliente={nombres}
-              pagina={paginaVigente}
-              tamano={tamano}
-              onPaginaChange={setPagina}
-              onTamanoChange={(nuevo) => {
-                setTamano(nuevo);
-                setPagina(1);
-              }}
-            />
-          </aside>
-        )}
+      <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <div
           aria-busy={cargando}
           aria-label={cargando ? 'Cargando el mapa' : undefined}
-          style={{ flex: 1, minWidth: 0 }}
+          style={{ height: '100%' }}
         >
           <Suspense fallback={<Skeleton width="100%" height="100%" />}>
             <MapaPosiciones
               marcas={marcas}
               alto="100%"
               radio="0"
+              posicionZoom="topright"
               etiqueta="Mapa de las escoltas en curso"
             />
           </Suspense>
         </div>
+        {/* Lista de viajes flotante sobre el mapa, por encima de los paneles de Leaflet. */}
+        {!sinReporte && (
+          <aside
+            aria-label="Lista de viajes"
+            style={{
+              position: 'absolute',
+              top: 'var(--ui-space-4)',
+              left: 'var(--ui-space-4)',
+              bottom: 'var(--ui-space-4)',
+              zIndex: 1000,
+              width: ANCHO_LISTA,
+              display: 'flex',
+              flexDirection: 'column',
+              backgroundColor: 'var(--ui-color-surface)',
+              borderRadius: 'var(--ui-radius-md, 8px)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{ padding: 'var(--ui-space-3)' }}>
+              <FiltrosDashboard
+                filtros={filtros}
+                onChange={(nuevos) => {
+                  setPagina(1);
+                  setFiltros(nuevos);
+                }}
+              />
+            </div>
+            <div style={{ flex: 1, minHeight: 0 }}>
+              <TarjetaViajes
+                filas={filas}
+                nombresCliente={nombres}
+                pagina={paginaVigente}
+                tamano={tamano}
+                onPaginaChange={setPagina}
+                onTamanoChange={(nuevo) => {
+                  setTamano(nuevo);
+                  setPagina(1);
+                }}
+              />
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );
