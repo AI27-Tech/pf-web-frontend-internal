@@ -3,17 +3,24 @@ import { inicioDiaPanel, inicioMesPanel, inicioSemanaPanel } from '@/lib/fechas'
 /** Periodos predefinidos para filtrar por fecha. «Todos» no filtra. */
 export type Periodo = 'todos' | 'hoy' | 'semana' | 'mes';
 
-/** Valores de los filtros de la barra. `estado` y `cliente` vacíos significan todos. */
+/** Valores de los filtros de la barra. `busqueda`, `estado` y `cliente` vacíos no filtran. */
 export interface FiltrosViajes {
+  readonly busqueda: string;
   readonly estado: string;
   readonly cliente: string;
   readonly periodo: Periodo;
 }
 
-export const FILTROS_INICIALES: FiltrosViajes = { estado: '', cliente: '', periodo: 'todos' };
+export const FILTROS_INICIALES: FiltrosViajes = {
+  busqueda: '',
+  estado: '',
+  cliente: '',
+  periodo: 'todos',
+};
 
 /** Fila mínima que necesita el filtro. Cumple con `FilaViaje` del reporte. */
 export interface FilaFiltrable {
+  readonly viaje_id?: string | undefined;
   readonly estado: string;
   readonly cliente_id?: string | undefined;
   readonly creado_en?: string | undefined;
@@ -40,8 +47,13 @@ function enPeriodo(marca: string | null | undefined, periodo: Periodo, ahora: Da
   return !Number.isNaN(instante) && instante >= inicio.getTime();
 }
 
+function coincideBusqueda(viajeId: string | undefined, busqueda: string): boolean {
+  const texto = busqueda.trim().toLowerCase();
+  return texto === '' || (viajeId ?? '').toLowerCase().includes(texto);
+}
+
 /**
- * Filas que cumplen el filtro de estado, el de cliente y el de fecha. La fecha es la de creación («Creado»):
+ * Filas que cumplen la búsqueda por viaje, el filtro de estado, el de cliente y el de fecha. La fecha es la de creación («Creado»):
  * en «En curso» ningún viaje tiene cierre, y el cierre no cuenta. Función pura: quien la llama fija `ahora`.
  * El orden no cambia.
  */
@@ -52,6 +64,7 @@ export function filtrarViajes<T extends FilaFiltrable>(
 ): T[] {
   return filas.filter(
     (fila) =>
+      coincideBusqueda(fila.viaje_id, filtros.busqueda) &&
       (filtros.estado === '' || fila.estado === filtros.estado) &&
       (filtros.cliente === '' || fila.cliente_id === filtros.cliente) &&
       enPeriodo(fila.creado_en, filtros.periodo, ahora),

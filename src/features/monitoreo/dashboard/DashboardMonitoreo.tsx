@@ -1,14 +1,15 @@
 /*
  * Dashboard de monitoreo, rediseño (rama `feat/dashboard-redesign`, referencia: Vista de flota de
- * Motive). Primera parte, maqueta: el mapa ocupa toda el área de contenido y el título va en un
- * panel de ancho completo arriba. Muestra la escolta de UN viaje, el primero en curso con posición del
- * reporte. Es una maqueta de cómo quedará; las posiciones de todos los viajes dependen de una
- * lectura de flota que el contrato aún no tiene (ver
+ * Motive). Maqueta: el mapa ocupa toda el área de contenido, con la escolta de UN viaje (el primero
+ * en curso con posición del reporte). Las posiciones de todos los viajes dependen de una lectura
+ * de flota que el contrato aún no tiene (ver
  * `.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`).
  *
- * La lista de viajes (`TarjetaViajes`) va pegada a la izquierda, junto al mapa. Desconectados por ahora y por
- * partes: fila de KPIs, filtros y frescura del reporte (`FilaKpis`, `filtrosViajes`,
- * `IndicadorFrescura`, en esta carpeta).
+ * Arriba, una sección con el título y los selects Estado y Creado (`FiltrosDashboard`) a la
+ * izquierda y los indicadores de viajes en tránsito y aprobados (`FilaKpis`) a la derecha. Debajo,
+ * la lista de viajes (`TarjetaViajes`), sección aparte pegada a la izquierda, y el mapa.
+ *
+ * Desconectado por ahora: la frescura del reporte (`IndicadorFrescura`, en esta carpeta).
  */
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Alert, PageHeader, Skeleton, Stack } from '@ai27-tech/ui';
@@ -21,6 +22,9 @@ import { puede } from '@/lib/permisos';
 import { ESTADOS_EN_CURSO } from '@/features/viajes/posiciones/estadosEnCurso';
 import { usePosicionesViaje } from '@/features/viajes/posiciones/usePosicionesViaje';
 import { vehiculoLegible } from '@/features/viajes/unidadLegible';
+import { FilaKpis } from './FilaKpis';
+import { FiltrosDashboard } from './FiltrosDashboard';
+import { filtrarViajes, FILTROS_INICIALES, type FiltrosViajes } from './filtrosViajes';
 import { TAMANOS_PAGINA, ajustarPagina } from './paginar';
 import { TarjetaViajes } from './TarjetaViajes';
 import { useDashboardMonitoreo } from './useDashboardMonitoreo';
@@ -28,6 +32,7 @@ import { useDashboardMonitoreo } from './useDashboardMonitoreo';
 const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosiciones'));
 
 const TITULO = 'Dashboard de Monitoreo';
+const ANCHO_LISTA = 'min(34rem, 50%)';
 
 /**
  * El título siempre se muestra, también a roles sin acceso. Solo el contenido se bloquea: así
@@ -63,7 +68,8 @@ function DashboardAutorizado() {
   const nombres = useNombresCliente(
     idsClientes.length > 1 && puede(usuario?.rol, 'clientes.listar'),
   );
-  const filas = d.viajes?.filas ?? null;
+  const [filtros, setFiltros] = useState<FiltrosViajes>(FILTROS_INICIALES);
+  const filas = d.viajes ? filtrarViajes(d.viajes.filas, filtros, new Date()) : null;
   const paginaVigente = ajustarPagina(pagina, filas?.length ?? 0, tamano);
 
   // Maqueta: un solo viaje, el primero en curso con posición.
@@ -89,6 +95,8 @@ function DashboardAutorizado() {
   const errorReporte = !d.esProhibido && d.error && !d.viajes;
   const cargando = d.cargando || (Boolean(viajeId) && posiciones.cargando);
 
+  const sinReporte = d.esProhibido || errorReporte;
+
   return (
     <div
       data-contenido-completo
@@ -96,15 +104,51 @@ function DashboardAutorizado() {
     >
       <div
         style={{
-          padding: 'var(--ui-space-3) var(--ui-space-6)',
           backgroundColor: 'var(--ui-color-surface)',
           borderBottom: '1px solid var(--ui-color-border)',
         }}
       >
-        <PageHeader title={TITULO} />
-        {(d.esProhibido || errorReporte || errorPosiciones) && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            rowGap: 'var(--ui-space-3)',
+            padding: 'var(--ui-space-3) var(--ui-space-4) var(--ui-space-3) 0',
+          }}
+        >
           <div
-            style={{ display: 'grid', gap: 'var(--ui-space-3)', marginTop: 'var(--ui-space-3)' }}
+            style={{
+              flexShrink: 0,
+              width: ANCHO_LISTA,
+              padding: '0 var(--ui-space-3)',
+              boxSizing: 'border-box',
+            }}
+          >
+            <PageHeader title={TITULO} />
+          </div>
+          {!sinReporte && (
+            <FiltrosDashboard
+              filtros={filtros}
+              onChange={(nuevos) => {
+                setPagina(1);
+                setFiltros(nuevos);
+              }}
+            />
+          )}
+          {!sinReporte && (
+            <div style={{ marginLeft: 'auto' }}>
+              <FilaKpis viajes={d.viajes} />
+            </div>
+          )}
+        </div>
+        {(sinReporte || errorPosiciones) && (
+          <div
+            style={{
+              display: 'grid',
+              gap: 'var(--ui-space-3)',
+              padding: '0 var(--ui-space-6) var(--ui-space-3)',
+            }}
           >
             {d.esProhibido && (
               <Alert variant="danger">No tienes autorización para ver este reporte.</Alert>
@@ -123,12 +167,12 @@ function DashboardAutorizado() {
         )}
       </div>
       <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        {!errorReporte && !d.esProhibido && (
+        {!sinReporte && (
           <aside
             aria-label="Lista de viajes"
             style={{
               flexShrink: 0,
-              width: 'min(34rem, 50%)',
+              width: ANCHO_LISTA,
               backgroundColor: 'var(--ui-color-surface)',
             }}
           >
