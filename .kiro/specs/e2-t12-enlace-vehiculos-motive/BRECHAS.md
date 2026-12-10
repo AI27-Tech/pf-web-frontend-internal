@@ -71,17 +71,17 @@ El Lead respondió a los briefs en **DEC-169** (2026-12-08) y a la revisión del
 - **Decisión.** El panel ordena por `number` en pantalla, con los vacíos al final (Lead, 2026-12-08).
 - **Cómo queda en el spec.** R7.2 y D-9: `ordenSinEnlazar` es una función pura. Entre elementos sin `number` se conserva el orden de llegada. **Sin definir por el Lead:** el criterio de comparación; el spec propone alfanumérico natural (`B2` antes que `B10`).
 
-## B-6. Cómo se marcan B2710 y B2711 como «en reserva» (abierta)
+## B-6. Dónde se calcula y cómo se muestra «en reserva» (abierta)
 
-- **Qué pide la tarea.** El Lead dice que B2710 y B2711 son reservas de AI27 y deben verse como «en reserva». DEC-163 #9 los describía como vehículos de Motive que no están en Argos, sin alerta. La nueva decisión los reclasifica.
-- **Qué existe hoy.** No hay un campo, un estado ni una lista de reservas en el contrato (`VehiculoMotiveSinEnlazar` no trae ninguno) ni en el catálogo de vehículos. El Lead indicó que todavía no se define cómo se marcan.
-- **Qué falta.** La definición de qué es una reserva y de dónde sale la marca: un campo del vehículo de Motive, una etiqueta en el catálogo, una lista fija o un criterio por `number`.
+- **Qué pide la tarea.** El brief pedía marcar B2710 y B2711 como reservas de AI27. DEC-163 #9 los describía como vehículos de Motive que no están en Argos, sin alerta. DEC-169 #1 los reclasifica como reservas y los resuelve dándolos de alta en el catálogo y enlazándolos; mientras no estén dados de alta siguen sin enlace y sus posiciones se guardan sin atribuir.
+- **Qué está decidido.** Una reserva es un vehículo **activo del catálogo sin viaje en curso**; se deduce, no es un valor del `estado` (DEC-173 #3). No se crea un concepto de reserva dentro del enlace.
+- **Qué falta.** Dónde se calcula la reserva (`operacion` o `bff`) y cómo se marca en pantalla. También faltan el nombre del grupo y los datos de alta de B2710 y B2711 (tipo, económico y placas, los aporta Operación).
 - **Impacto.** R7.11 queda condicionado: hoy se muestran como cualquier otro elemento sin sugerencias, y no se separan, ocultan ni marcan.
-- **Propuesta de resolución.** Pedir al Lead la definición cuando decida cómo se marcan. No se hardcodean `B2710` y `B2711` en el panel.
+- **Propuesta de resolución.** Pedir al Lead la definición cuando decida dónde se calcula y cómo se marca. No se hardcodean `B2710` y `B2711` en el panel.
 
 ## Preguntas abiertas
 
-1. **Enmienda a DEC-169.** Cerrada: DEC-173 (2026-12-10) aprueba el rediseño. El contador y el aviso de cifra parcial se ven solo en la pestaña «Vehículos» (confirmado el 2026-12-10).
+1. **Enmienda a DEC-169.** Cerrada: DEC-173 (2026-12-10) aprueba el rediseño. El contador y el aviso de cifra parcial se ven solo en la pestaña «Vehículos» (DEC-173 #4).
 2. **Criterio de orden.** ¿`B2` antes que `B10` (natural) o comparación de texto simple? El Lead no lo precisó.
 3. **Contador en cero.** El spec muestra «0 sin enlazar». ¿Prefieres ocultarlo?
 4. **Ubicación [PROPUESTA].** ¿Diálogo desde una columna «Motive» (D-2) o pestaña de Catálogos? El Lead no se pronunció.

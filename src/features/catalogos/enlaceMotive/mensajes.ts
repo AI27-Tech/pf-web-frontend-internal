@@ -76,8 +76,7 @@ export const NOTA_REFRESCO_MAPA =
 
 export const SIN_NUMERO = 'Sin número';
 
-/** "B2474 · MTV-1001 · VIN" para el selector; sin 
-umber usa "Sin número". */
+/** "B2474 · MTV-1001 · VIN" para el selector; si no hay `number`, usa "Sin número". */
 export function etiquetaVehiculoMotive(
   v: Pick<VehiculoMotiveSinEnlazar, 'number' | 'vehicle_id' | 'vin'>,
 ): string {

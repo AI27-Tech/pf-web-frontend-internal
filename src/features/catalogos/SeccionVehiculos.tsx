@@ -82,6 +82,8 @@ export function SeccionVehiculos({
   );
   // Con la lista de enlaces cortada en el tope (DEC-173 #5) no se sabe el estado de todos: «Sin dato».
   const sinDatoEnlace = vigentes.isError || vigentes.parcial;
+  // Mientras carga o si no hay datos completos, el filtro no puede distinguir enlazados de pendientes.
+  const filtroEnlaceDisponible = !vigentes.isPending && !sinDatoEnlace;
   // Estado de enlace derivado para el filtro «Enlace»; vacío si todavía no se conoce.
   const datos = useMemo<VehiculoConEnlace[] | undefined>(
     () =>
@@ -185,7 +187,7 @@ export function SeccionVehiculos({
         cargando={lista.isPending}
         error={lista.error}
         onReintentar={() => void lista.refetch()}
-        filtros={enlaza ? [...FILTROS, FILTRO_ENLACE] : FILTROS}
+        filtros={enlaza && filtroEnlaceDisponible ? [...FILTROS, FILTRO_ENLACE] : FILTROS}
         textoBusqueda={(v) => `${v.economico ?? ''} ${v.placas ?? ''}`}
         placeholderBusqueda="Buscar por económico o placas"
       />

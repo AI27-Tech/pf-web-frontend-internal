@@ -54,7 +54,20 @@ export function SeccionCatalogo<T extends { readonly id: string; readonly estado
   placeholderBusqueda,
 }: SeccionCatalogoProps<T>) {
   const [busqueda, setBusqueda] = useState('');
-  const [valores, setValores] = useState<FilterValues>({});
+  // Si cambia el conjunto de filtros disponibles, las selecciones anteriores dejan de aplicar:
+  // no se puede seguir filtrando por un control que ya no está en pantalla.
+  const firmaFiltros = filtros.map((filtro) => filtro.key).join('|');
+  const [filtrosAplicados, setFiltrosAplicados] = useState<{
+    firma: string;
+    valores: FilterValues;
+  }>({
+    firma: firmaFiltros,
+    valores: {},
+  });
+  const valores = useMemo(
+    () => (filtrosAplicados.firma === firmaFiltros ? filtrosAplicados.valores : {}),
+    [filtrosAplicados, firmaFiltros],
+  );
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState(TAMANOS_DE_PAGINA[0] ?? 10);
 
@@ -86,7 +99,7 @@ export function SeccionCatalogo<T extends { readonly id: string; readonly estado
 
   const limpiar = () => {
     setBusqueda('');
-    setValores({});
+    setFiltrosAplicados({ firma: firmaFiltros, valores: {} });
     setPagina(1);
   };
 
@@ -125,7 +138,13 @@ export function SeccionCatalogo<T extends { readonly id: string; readonly estado
         filters={filtros}
         filterValues={valores}
         onFilterChange={(clave, valor) => {
-          setValores((previos) => ({ ...previos, [clave]: valor }));
+          setFiltrosAplicados((previos) => ({
+            firma: firmaFiltros,
+            valores: {
+              ...(previos.firma === firmaFiltros ? previos.valores : {}),
+              [clave]: valor,
+            },
+          }));
           setPagina(1);
         }}
         {...(hayFiltros && { onClear: limpiar })}

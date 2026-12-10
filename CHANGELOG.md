@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 2026:12:10 16:17
+
+**Resumen:** E2-T12, cierre de la revisión del PR #54. El filtro «Enlace» solo se ofrece cuando el estado de los enlaces se conoce; si la consulta falla o queda parcial, se retira y limpia su selección. Se corrigieron las citas a DEC-173 y se verificó por qué beta.3 y los ajustes de pruebas viajan juntos.
+**Cambios:**
+
+- **`SeccionVehiculos` / `SeccionCatalogo`:** el filtro «Enlace» desaparece durante carga, error o recorrido parcial de los enlaces vigentes. Si estaba aplicado, la selección se limpia para que la tabla no quede vacía sin explicación; la tabla muestra «Sin dato» y no ofrece el icono.
+- **DEC-173 #6:** con beta.2 el e2e pasa 4/4, pero 3 pruebas unitarias del filtro fallan porque buscan `role="option"`; con beta.3 esas pruebas pasan 30/30. Beta.3 y los ajustes `button` → `option` se quedan juntos por esa evidencia, no por preferencia.
+- **Trazabilidad:** `BRECHAS.md`, `requirements.md` (R11.8/R11.9), `design.md` (D-10/D-11) y comentarios de `enlacesMotive.ts`, `ContadorSinEnlazar.tsx` y `mensajes.ts` alineados con DEC-173.
+- **Pruebas:** nuevos casos para filtro ausente con error o recorrido parcial y para limpiar una selección previa cuando la consulta pasa a error.
+  **Nota:** las entradas anteriores de E2-T12 son bitácora de estados intermedios de la rama; el estado final es el de esta entrada y el de DEC-163, DEC-169 y DEC-173.
+  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (148 archivos, 2105 pruebas) y `playwright` (70 pruebas) sin errores. `prettier --check` de los archivos tocados sin errores.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionCatalogo.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/` (`ContadorSinEnlazar.tsx`, `mensajes.ts`), `src/lib/api/enlacesMotive.ts`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`BRECHAS.md`, `requirements.md`, `design.md`), `CHANGELOG.md`
+
 ## 2026:12:10 13:00
 
 **Resumen:** E2-T12, cierre del pendiente de DEC-173 sobre el contador. El contador «N sin enlazar» y el aviso de cifra parcial se ven solo en la pestaña «Vehículos».
@@ -22,7 +38,7 @@
 - **Aviso del tope (DEC-173 #5):** `listarSinEnlazar` y `listarEnlacesVigentes` devuelven `{ items, parcial }`. Si el recorrido llega a las 50 páginas con cursor pendiente, el contador muestra «N+ sin enlazar» y un aviso en la página y en el modal dice que hay más pendientes de los cargados y que la cifra es parcial. Con la lista de enlaces vigentes cortada, la tabla muestra «Sin dato».
 - **Spec:** `requirements.md` (R7.1, R7.9, R11.7 a R11.9), `design.md` (D-3, D-10), `tasks.md` (3.11 y 3.12) y `BRECHAS.md` se alinean con DEC-173: el rediseño solo se aparta de DEC-169 #7 y, de forma temporal, de #4 en el contador. Se elimina `DEC-propuesta-rediseno.md`, sustituido por DEC-173.
 - **Pruebas:** filtro «Enlazado» y «Sin enlazar», B2710 fuera del filtro pero en el contador y el selector, contador «50+» con el aviso de cifra parcial, aviso ausente con la lista completa, y el recorrido devuelve `parcial` en el tope y no con un cursor repetido.
-  **Decisiones:** `@ai27-tech/ui` `0.3.0-beta.3` y los ajustes de pruebas de `roster`, `solicitudes` y `viajes` se quedan en este PR, aunque `Select variant="searchable"` no la necesita (DEC-173 #6 pedía separarlos en ese caso): beta.3 corrige errores y se prefirió no abrir un PR `chore/` previo. Pendiente de confirmar: si el contador y su aviso se ven solo en «Vehículos» o en todas las pestañas.
+  **Decisiones:** `@ai27-tech/ui` `0.3.0-beta.3` y los ajustes de pruebas de `roster`, `solicitudes` y `viajes` se quedan juntos porque las pruebas del filtro buscan `role="option"`: con beta.2 fallan 3; con beta.3 pasan 30/30 (DEC-173 #6). El e2e pasa con beta.2 (4/4), así que la diferencia es el marcado del selector que consumen las pruebas. El contador y su aviso se ven solo en «Vehículos» (DEC-173 #4).
   **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2101 pruebas; una prueba de `BandejaConversaciones` falló de forma intermitente y pasa sola (54 de 54, dos corridas). `playwright`: 70 de 70.
   **Archivos modificados:**
 - `src/lib/api/enlacesMotive.ts`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/enlaceMotive/` (`AvisoSinEnlazarParcial.tsx`, `ContadorSinEnlazar.tsx`, `EnlaceMotiveDialog.tsx`, `useEnlaceMotive.ts`)
@@ -35,7 +51,7 @@
 **Cambios:**
 
 - **Tope de páginas:** `MAX_PAGINAS` = 50 en el recorrido de `listarVehiculosMotiveSinEnlazar` y `listarEnlacesMotive`. Se suma al corte por cursor `null` o repetido. No se pide un tamaño de página: el contrato no tiene parámetro de límite y el servidor decide (hasta 100).
-- **Contador:** `ContadorSinEnlazar` vuelve a la cabecera de Catálogos para `administrador`, `coordinador` y `jefe_operativo`: `Badge` neutro «N sin enlazar», sin número mientras carga o si falla, «0 sin enlazar» con la lista vacía. Usa la misma consulta del selector del modal. Cuenta todos los pendientes porque «en reserva» sigue sin criterio.
+- **Contador:** `ContadorSinEnlazar` vuelve a la cabecera de Catálogos para `administrador`, `coordinador` y `jefe_operativo`: `Badge` neutro «N sin enlazar», sin número mientras carga o si falla, «0 sin enlazar» con la lista vacía. Usa la misma consulta del selector del modal. En ese momento «en reserva» seguía sin criterio; DEC-173 #3 lo fijó después y #4 mantiene temporalmente el conteo de todos los pendientes.
 - **Spec:** `requirements.md` (R11.7 y R11.8), `design.md` (D-4, D-10, capas), `tasks.md` (3.10 y 4.3), `BRECHAS.md` y `DEC-propuesta-rediseno.md` ahora solo enmiendan DEC-169 #7.
 - **Pruebas:** prueba del tope de páginas, cuatro del contador (cabecera, baja al enlazar, «0 sin enlazar», falla sin número), no se muestra al monitorista, y vuelve la propiedad «contador coherente». El e2e comprueba «4 sin enlazar».
   **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2096 pruebas. `playwright`: 70 de 70.

@@ -17,6 +17,7 @@ import {
   MENSAJE_SIN_ENLACE_VIGENTE,
 } from '@/features/catalogos/enlaceMotive/mensajes';
 import { TEXTO_LISTA_PARCIAL } from '@/features/catalogos/enlaceMotive/AvisoSinEnlazarParcial';
+import { CLAVE_ENLACES_VIGENTES } from '@/features/catalogos/enlaceMotive/useEnlaceMotive';
 import { API_PREFIX } from '@/lib/constants';
 import { MAX_PAGINAS } from '@/lib/api/enlacesMotive';
 import { mockAccessToken } from '@/mocks/data';
@@ -63,7 +64,7 @@ function renderCatalogos() {
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return render(<Catalogos />, { wrapper: Wrapper });
+  return { ...render(<Catalogos />, { wrapper: Wrapper }), client };
 }
 
 const filaDe = (texto: string) => screen.getByText(texto).closest('tr') as HTMLElement;
@@ -82,10 +83,15 @@ async function elegirOpcion(dialogo: HTMLElement, opcion: RegExp) {
   await userEvent.click(await screen.findByRole('option', { name: opcion }));
 }
 
+/** Abre el panel «Filtros». */
+async function abrirFiltros() {
+  await userEvent.click(screen.getByRole('button', { name: 'Filtros' }));
+  return screen.findByRole('dialog', { name: 'Filtros' });
+}
+
 /** Abre el panel «Filtros» y elige una opción del filtro «Enlace». */
 async function filtrarPorEnlace(opcion: 'Enlazado' | 'Sin enlazar') {
-  await userEvent.click(screen.getByRole('button', { name: 'Filtros' }));
-  const panel = await screen.findByRole('dialog', { name: 'Filtros' });
+  const panel = await abrirFiltros();
   const campo = within(panel).getByText('Enlace').closest('label')?.parentElement as HTMLElement;
   await userEvent.click(within(campo).getByRole('button'));
   // El listbox sale en un portal fuera del panel: un clic con puntero lo cerraría antes de elegir.
@@ -315,7 +321,7 @@ describe('Enlace de Motive — filtro «Enlace» y tope de páginas (DEC-173)', 
   });
 });
 describe('Enlace de Motive — enlaces vigentes que fallan (R11)', () => {
-  it('no presenta «Sin enlazar» cuando no se sabe el estado y no ofrece el icono de enlace', async () => {
+  it('no presenta «Sin enlazar» ni ofrece el filtro o el icono cuando no se sabe el estado', async () => {
     server.use(
       http.get(ruta('/enlaces-motive'), () =>
         HttpResponse.json({ codigo: 'x', mensaje: 'x' }, { status: 500 }),
@@ -329,6 +335,45 @@ describe('Enlace de Motive — enlaces vigentes que fallan (R11)', () => {
     expect(
       screen.queryByRole('button', { name: /con Motive$|^Cambiar o quitar el enlace/ }),
     ).toBeNull();
+    const panel = await abrirFiltros();
+    expect(within(panel).queryByText('Enlace')).toBeNull();
+  });
+
+  it('limpia el filtro aplicado cuando la consulta de enlaces pasa a error', async () => {
+    const { client } = renderCatalogos();
+    await screen.findByText('P-101');
+    await waitFor(() => expect(within(filaDe('P-101')).getByText('Enlazado')).toBeInTheDocument());
+    await filtrarPorEnlace('Sin enlazar');
+    await waitFor(() => expect(screen.queryByText('P-101')).toBeNull());
+    expect(screen.getByText('P-102')).toBeInTheDocument();
+
+    server.use(
+      http.get(ruta('/enlaces-motive'), () =>
+        HttpResponse.json({ codigo: 'x', mensaje: 'x' }, { status: 500 }),
+      ),
+    );
+    await client.invalidateQueries({ queryKey: CLAVE_ENLACES_VIGENTES });
+
+    await waitFor(() => expect(within(filaDe('P-101')).getByText('Sin dato')).toBeInTheDocument());
+    // El filtro desaparece y su selección no deja la tabla vacía.
+    expect(screen.getByText('P-102')).toBeInTheDocument();
+    const panel = screen.queryByRole('dialog', { name: 'Filtros' }) ?? (await abrirFiltros());
+    expect(within(panel).queryByText('Enlace')).toBeNull();
+  });
+
+  it('no ofrece el filtro cuando el recorrido de enlaces vigentes llega al tope', async () => {
+    server.use(
+      http.get(ruta('/enlaces-motive'), ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor');
+        const pagina = cursor ? Number(cursor.slice(1)) : 0;
+        return HttpResponse.json({ items: [], cursor_siguiente: `c${pagina + 1}` });
+      }),
+    );
+    renderCatalogos();
+    await screen.findByText('P-101');
+    await waitFor(() => expect(within(filaDe('P-101')).getByText('Sin dato')).toBeInTheDocument());
+    const panel = await abrirFiltros();
+    expect(within(panel).queryByText('Enlace')).toBeNull();
   });
 });
 describe('Enlace de Motive — enlazar en el modal (R4, R7)', () => {

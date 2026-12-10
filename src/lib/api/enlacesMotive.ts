@@ -16,8 +16,8 @@ import type {
 import { request } from './client';
 
 /**
- * Tope de páginas por recorrido (DEC-169 #8). El servidor decide el tamaño de página (hasta 100):
- * el tope evita un bucle sin fin si el cursor nunca termina. Es una propuesta; DEC-169 no fija el número.
+ * Tope de páginas por recorrido (DEC-173 #5). El servidor decide el tamaño de página (hasta 100):
+ * el tope evita un bucle sin fin si el cursor nunca termina.
  */
 export const MAX_PAGINAS = 50;
 
