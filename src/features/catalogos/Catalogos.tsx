@@ -69,6 +69,8 @@ export function Catalogos() {
   const vehiculos = useVehiculos(ve);
   const custodios = useCustodios(ve);
   const [pestana, setPestana] = useState<Pestana>('vehiculos');
+  // El contador cuenta vehículos de Motive: solo tiene sentido en la pestaña «Vehículos».
+  const verContador = enlaza && pestana === 'vehiculos';
   const [alta, setAlta] = useState(false);
 
   // Si la lista de la pestaña no cargó (p. ej. 403), dar de alta tampoco procede.
@@ -80,9 +82,9 @@ export function Catalogos() {
       <PageHeader
         title="Catálogos"
         actions={
-          (enlaza || puedeAgregar) && (
+          (verContador || puedeAgregar) && (
             <Inline gap={3} align="center">
-              {enlaza && <ContadorSinEnlazar />}
+              {verContador && <ContadorSinEnlazar />}
               {puedeAgregar && (
                 <Button
                   variant="primary"
@@ -142,7 +144,7 @@ function CatalogosAutorizados({
 
   return (
     <>
-      {enlaza && <AvisoSinEnlazarParcial />}
+      {enlaza && pestana === 'vehiculos' && <AvisoSinEnlazarParcial />}
       <Tabs value={pestana} onChange={(valor) => onPestana(valor as Pestana)}>
         <TabList>
           <Tab value="vehiculos" badge={contador(vehiculos)}>

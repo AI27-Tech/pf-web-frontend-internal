@@ -274,6 +274,40 @@ describe('Enlace de Motive — filtro «Enlace» y tope de páginas (DEC-173)', 
     expect(screen.getByText(TEXTO_LISTA_PARCIAL)).toBeInTheDocument();
   });
 
+  it('el contador y el aviso solo se ven en la pestaña «Vehículos»', async () => {
+    renderCatalogos();
+    expect(await screen.findByText('4 sin enlazar')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /Custodios/ }));
+    await waitFor(() => expect(screen.queryByText(/\d+\+? sin enlazar/)).toBeNull());
+    await userEvent.click(screen.getByRole('tab', { name: /Vehículos/ }));
+    expect(await screen.findByText('4 sin enlazar')).toBeInTheDocument();
+  });
+
+  it('el aviso de cifra parcial tampoco aparece en la pestaña «Custodios»', async () => {
+    server.use(
+      http.get(ruta('/vehiculos-motive/sin-enlazar'), ({ request }) => {
+        const pagina = Number(new URL(request.url).searchParams.get('cursor')?.slice(1) ?? 0) + 1;
+        return HttpResponse.json({
+          items: [
+            {
+              fuente: 'motive',
+              vehicle_id: `MTV-P${pagina}`,
+              number: `Z${pagina}`,
+              vin: null,
+              primera_muestra_en: '2026-12-01T08:00:00Z',
+              ultima_muestra_en: '2026-12-08T08:00:00Z',
+              sugerencias: [],
+            },
+          ],
+          cursor_siguiente: `p${pagina}`,
+        });
+      }),
+    );
+    renderCatalogos();
+    expect(await screen.findByText(TEXTO_LISTA_PARCIAL)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /Custodios/ }));
+    await waitFor(() => expect(screen.queryByText(TEXTO_LISTA_PARCIAL)).toBeNull());
+  });
   it('con la lista completa no hay aviso de cifra parcial', async () => {
     renderCatalogos();
     expect(await screen.findByText('4 sin enlazar')).toBeInTheDocument();

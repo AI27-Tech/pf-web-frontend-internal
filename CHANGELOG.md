@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:10 13:00
+
+**Resumen:** E2-T12, cierre del pendiente de DEC-173 sobre el contador. El contador «N sin enlazar» y el aviso de cifra parcial se ven solo en la pestaña «Vehículos».
+**Cambios:**
+
+- **`Catalogos.tsx`:** el contador de la cabecera y el aviso de página se muestran solo con la pestaña «Vehículos» activa y el permiso de enlace. En «Custodios» no aparecen.
+- **Pruebas:** dos nuevas: el contador desaparece al pasar a «Custodios» y vuelve en «Vehículos», y el aviso de cifra parcial tampoco aparece en «Custodios».
+- **Spec:** `requirements.md` (R11.8), `design.md` (D-10) y `BRECHAS.md` registran la decisión; ya no queda pendiente la visibilidad por pestaña.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 17 archivos, 132 pruebas. `playwright`: specs de catálogos y enlace de Motive en verde.
+  **Archivos modificados:**
+- `src/features/catalogos/Catalogos.tsx`, `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `BRECHAS.md`)
+
 ## 2026:12:10 12:00
 
 **Resumen:** E2-T12, respuesta del Lead en DEC-173 (2026-12-10). La tabla de vehículos gana el filtro «Enlace» y el recorrido de «sin enlazar» avisa cuando llega al tope de páginas. Se retira el borrador de la enmienda porque DEC-173 ya está registrada.

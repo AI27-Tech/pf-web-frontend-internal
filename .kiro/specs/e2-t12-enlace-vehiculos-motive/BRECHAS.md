@@ -81,7 +81,7 @@ El Lead respondió a los briefs en **DEC-169** (2026-12-08) y a la revisión del
 
 ## Preguntas abiertas
 
-1. **Enmienda a DEC-169.** Cerrada: DEC-173 (2026-12-10) aprueba el rediseño. Queda abierto confirmar si el contador debe verse solo en la pestaña «Vehículos» o en todas (hoy se ve en todas).
+1. **Enmienda a DEC-169.** Cerrada: DEC-173 (2026-12-10) aprueba el rediseño. El contador y el aviso de cifra parcial se ven solo en la pestaña «Vehículos» (confirmado el 2026-12-10).
 2. **Criterio de orden.** ¿`B2` antes que `B10` (natural) o comparación de texto simple? El Lead no lo precisó.
 3. **Contador en cero.** El spec muestra «0 sin enlazar». ¿Prefieres ocultarlo?
 4. **Ubicación [PROPUESTA].** ¿Diálogo desde una columna «Motive» (D-2) o pestaña de Catálogos? El Lead no se pronunció.
