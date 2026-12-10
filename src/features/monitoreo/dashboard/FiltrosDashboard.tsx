@@ -63,7 +63,7 @@ function CampoEnLinea({
 export function FiltrosDashboard({ filtros, onChange }: FiltrosDashboardProps) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--ui-space-3)' }}>
-      <div style={{ width: '24rem' }}>
+      <div className="filtro-busqueda" style={{ width: '24rem' }}>
         <Input
           type="search"
           aria-label="Buscar viaje"

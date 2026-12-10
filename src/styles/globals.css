@@ -296,3 +296,9 @@ body {
   border: 0 !important;
   box-shadow: none !important;
 }
+
+/* Buscador de viaje del dashboard: el texto de ayuda con el mismo color que los selects. */
+.filtro-busqueda input::placeholder {
+  color: var(--ui-color-text);
+  opacity: 1;
+}
