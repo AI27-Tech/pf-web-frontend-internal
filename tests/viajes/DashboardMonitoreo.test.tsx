@@ -132,7 +132,7 @@ describe('DashboardMonitoreo · vista en curso', () => {
     const user = userEvent.setup();
 
     await user.click(triggerFiltro(0));
-    await user.click(screen.getByRole('button', { name: 'Asignado' }));
+    await user.click(screen.getByRole('option', { name: 'Asignado' }));
 
     const tabla = screen.getByRole('table', { name: 'Viajes del reporte' });
     expect(within(tabla).getByText('VJ-A')).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('DashboardMonitoreo · vista en curso', () => {
     const user = userEvent.setup();
 
     await user.click(triggerFiltro(0));
-    expect(screen.getByRole('button', { name: 'En recorrido' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'En recorrido' })).toBeInTheDocument();
     for (const estado of ['CERRADO', 'CANCELADO_POR_CLIENTE', 'PATRULLA_EN_CAMINO']) {
       expect(screen.queryByRole('button', { name: estado })).not.toBeInTheDocument();
     }

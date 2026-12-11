@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Handlers del bff simulado (MSW).
  *
  * Solo cubren la sesión por ahora. Devuelven forma de contrato (snake_case) y
@@ -73,6 +73,7 @@ import {
   unidadReservadaEnOtroViaje,
 } from './roster';
 import { handlersAdministracion } from './administracion';
+import { handlersEnlacesMotive } from './enlacesMotive';
 import { handlersSolicitudes } from './solicitudes';
 import type { CrearViajeEntrada } from '@/lib/contracts/viajes';
 import type {
@@ -281,6 +282,7 @@ export const handlersConversaciones = [
 
 export const handlers = [
   ...handlersRoster,
+  ...handlersEnlacesMotive,
   ...handlersAdministracion,
   ...handlersSolicitudes,
   ...handlersEmergencias,

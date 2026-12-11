@@ -75,7 +75,7 @@ function renderDetalle() {
 
 async function elegirMotivo(label: string) {
   await userEvent.click(screen.getByRole('button', { name: 'Motivo de cierre' }));
-  await userEvent.click(await screen.findByRole('button', { name: label }));
+  await userEvent.click(await screen.findByRole('option', { name: label }));
 }
 
 describe('E8-T14 · cierre del servicio', () => {

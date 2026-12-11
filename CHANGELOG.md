@@ -1,5 +1,175 @@
 # CHANGELOG
 
+## 2026:12:10 17:51
+
+**Resumen:** E2-T12, cierre de la revisión del PR #54. El filtro «Enlace» solo se ofrece cuando el estado de los enlaces se conoce; si la consulta falla o queda parcial, se retira y limpia su selección. Se corrigieron las citas a DEC-173 y se verificó por qué beta.3 y los ajustes de pruebas viajan juntos.
+**Cambios:**
+
+- **`SeccionVehiculos` / `SeccionCatalogo`:** el filtro «Enlace» desaparece durante carga, error o recorrido parcial de los enlaces vigentes. Si estaba aplicado, se elimina solo esa selección y se conservan las demás; la tabla muestra «Sin dato» y no ofrece el icono.
+- **DEC-173 #6:** con beta.2 el e2e pasa 4/4, pero 3 pruebas unitarias del filtro fallan porque buscan `role="option"`; con beta.3 esas pruebas pasan 30/30. Beta.3 y los ajustes `button` → `option` se quedan juntos por esa evidencia, no por preferencia.
+- **Trazabilidad:** `BRECHAS.md`, `requirements.md` (R11.8/R11.9), `design.md` (D-10/D-11) y comentarios de `enlacesMotive.ts`, `ContadorSinEnlazar.tsx` y `mensajes.ts` alineados con DEC-173.
+- **Pruebas:** nuevos casos para filtro ausente con error o recorrido parcial y para limpiar una selección previa cuando la consulta pasa a error. Se verifica que el filtro de tipo se conserva cuando se retira el de enlace.
+  **Nota:** las entradas anteriores de E2-T12 son bitácora de estados intermedios de la rama; el estado final es el de esta entrada y el de DEC-163, DEC-169 y DEC-173.
+  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (148 archivos, 2105 pruebas) y `playwright` (70 pruebas) sin errores. `prettier --check` de los archivos tocados sin errores.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionCatalogo.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/` (`ContadorSinEnlazar.tsx`, `mensajes.ts`), `src/lib/api/enlacesMotive.ts`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`BRECHAS.md`, `requirements.md`, `design.md`), `CHANGELOG.md`
+
+## 2026:12:10 13:00
+
+**Resumen:** E2-T12, cierre del pendiente de DEC-173 sobre el contador. El contador «N sin enlazar» y el aviso de cifra parcial se ven solo en la pestaña «Vehículos».
+**Cambios:**
+
+- **`Catalogos.tsx`:** el contador de la cabecera y el aviso de página se muestran solo con la pestaña «Vehículos» activa y el permiso de enlace. En «Custodios» no aparecen.
+- **Pruebas:** dos nuevas: el contador desaparece al pasar a «Custodios» y vuelve en «Vehículos», y el aviso de cifra parcial tampoco aparece en «Custodios».
+- **Spec:** `requirements.md` (R11.8), `design.md` (D-10) y `BRECHAS.md` registran la decisión; ya no queda pendiente la visibilidad por pestaña.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 17 archivos, 132 pruebas. `playwright`: specs de catálogos y enlace de Motive en verde.
+  **Archivos modificados:**
+- `src/features/catalogos/Catalogos.tsx`, `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `BRECHAS.md`)
+
+## 2026:12:10 12:00
+
+**Resumen:** E2-T12, respuesta del Lead en DEC-173 (2026-12-10). La tabla de vehículos gana el filtro «Enlace» y el recorrido de «sin enlazar» avisa cuando llega al tope de páginas. Se retira el borrador de la enmienda porque DEC-173 ya está registrada.
+**Cambios:**
+
+- **Filtro «Enlace» (DEC-173 #1):** la tabla de vehículos ofrece «Enlazado» y «Sin enlazar», para los tres roles. «Sin enlazar» deja solo vehículos activos sin enlace vigente; los inactivos y los de estado desconocido no aparecen. Un vehículo de Motive sin par en el catálogo (B2710 y B2711) no está en el filtro: se ve en el selector del modal y en el contador (DEC-173 #2).
+- **Aviso del tope (DEC-173 #5):** `listarSinEnlazar` y `listarEnlacesVigentes` devuelven `{ items, parcial }`. Si el recorrido llega a las 50 páginas con cursor pendiente, el contador muestra «N+ sin enlazar» y un aviso en la página y en el modal dice que hay más pendientes de los cargados y que la cifra es parcial. Con la lista de enlaces vigentes cortada, la tabla muestra «Sin dato».
+- **Spec:** `requirements.md` (R7.1, R7.9, R11.7 a R11.9), `design.md` (D-3, D-10), `tasks.md` (3.11 y 3.12) y `BRECHAS.md` se alinean con DEC-173: el rediseño solo se aparta de DEC-169 #7 y, de forma temporal, de #4 en el contador. Se elimina `DEC-propuesta-rediseno.md`, sustituido por DEC-173.
+- **Pruebas:** filtro «Enlazado» y «Sin enlazar», B2710 fuera del filtro pero en el contador y el selector, contador «50+» con el aviso de cifra parcial, aviso ausente con la lista completa, y el recorrido devuelve `parcial` en el tope y no con un cursor repetido.
+  **Decisiones:** `@ai27-tech/ui` `0.3.0-beta.3` y los ajustes de pruebas de `roster`, `solicitudes` y `viajes` se quedan juntos porque las pruebas del filtro buscan `role="option"`: con beta.2 fallan 3; con beta.3 pasan 30/30 (DEC-173 #6). El e2e pasa con beta.2 (4/4), así que la diferencia es el marcado del selector que consumen las pruebas. El contador y su aviso se ven solo en «Vehículos» (DEC-173 #4).
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2101 pruebas; una prueba de `BandejaConversaciones` falló de forma intermitente y pasa sola (54 de 54, dos corridas). `playwright`: 70 de 70.
+  **Archivos modificados:**
+- `src/lib/api/enlacesMotive.ts`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/enlaceMotive/` (`AvisoSinEnlazarParcial.tsx`, `ContadorSinEnlazar.tsx`, `EnlaceMotiveDialog.tsx`, `useEnlaceMotive.ts`)
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `tests/catalogos/enlaceMotive/enlacesMotiveApi.test.ts`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`; se elimina `DEC-propuesta-rediseno.md`)
+
+## 2026:12:09 00:30
+
+**Resumen:** E2-T12, alineación con DEC-169. Se agrega el tope de páginas (#8) y vuelve el contador «N sin enlazar» de la cabecera (#4). La única diferencia que queda con la decisión es la tarjeta «sin enlazar» sobre la tabla (#7).
+**Cambios:**
+
+- **Tope de páginas:** `MAX_PAGINAS` = 50 en el recorrido de `listarVehiculosMotiveSinEnlazar` y `listarEnlacesMotive`. Se suma al corte por cursor `null` o repetido. No se pide un tamaño de página: el contrato no tiene parámetro de límite y el servidor decide (hasta 100).
+- **Contador:** `ContadorSinEnlazar` vuelve a la cabecera de Catálogos para `administrador`, `coordinador` y `jefe_operativo`: `Badge` neutro «N sin enlazar», sin número mientras carga o si falla, «0 sin enlazar» con la lista vacía. Usa la misma consulta del selector del modal. En ese momento «en reserva» seguía sin criterio; DEC-173 #3 lo fijó después y #4 mantiene temporalmente el conteo de todos los pendientes.
+- **Spec:** `requirements.md` (R11.7 y R11.8), `design.md` (D-4, D-10, capas), `tasks.md` (3.10 y 4.3), `BRECHAS.md` y `DEC-propuesta-rediseno.md` ahora solo enmiendan DEC-169 #7.
+- **Pruebas:** prueba del tope de páginas, cuatro del contador (cabecera, baja al enlazar, «0 sin enlazar», falla sin número), no se muestra al monitorista, y vuelve la propiedad «contador coherente». El e2e comprueba «4 sin enlazar».
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2096 pruebas. `playwright`: 70 de 70.
+  **Archivos modificados:**
+- `src/lib/api/enlacesMotive.ts`, `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/enlaceMotive/ContadorSinEnlazar.tsx`
+- `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`, `DEC-propuesta-rediseno.md`)
+
+## 2026:12:08 23:30
+
+**Resumen:** E2-T12, cierre previo al PR. Si fallan los enlaces vigentes, la tabla ya no dice «Sin enlazar» para todos los vehículos. El spec se actualiza al diseño final y a que DEC-169 ya está registrada.
+**Cambios:**
+
+- **`CeldaMotive`:** nuevo estado «Sin dato» cuando `listarEnlacesMotive` falla. `SeccionVehiculos` oculta entonces el icono de «Acciones». Antes, un error se veía como «Sin enlazar» en todas las filas.
+- **`requirements.md`:** se reescriben R2, R7 y R11 y los escenarios afectados para el diseño final (tabla con estado, icono en «Acciones», modal con sugerencias y confirmación en línea, esqueleto con la forma del modal). Se retiran la lista «sin enlazar» y el contador.
+- **`design.md`:** capas, decisiones D-2, D-3, D-4, D-5, D-7 y D-10, flujo del modal, componentes, mocks, propiedades (la 8 pasa a «estado coherente en la tabla») y estrategia de pruebas.
+- **`tasks.md`:** las tareas 3.3, 4.1, 4.2 y 4.3 quedan marcadas como reemplazadas y se agregan las 3.6 a 3.9.
+- **DEC-169:** ahora está registrada en `ai27-platform-context` (`892108a`). Se corrigen las citas en `requirements.md`, `design.md`, `BRECHAS.md`, `tasks.md` y en `ordenSinEnlazar.ts`.
+- **`DEC-propuesta-rediseno.md` (nuevo):** borrador de DEC-173 que enmienda DEC-169 #4 y #7. No se escribió nada en el repo de contexto.
+- **Pruebas:** nueva prueba de la tabla con los enlaces vigentes en error.
+  **Decisiones:** el rediseño (sin tarjeta «sin enlazar» ni contador) se aparta de DEC-169 #4 y #7, que están registradas. Queda pendiente de confirmar con el Lead antes de abrir el PR.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest` completo: 2088 de 2089 (falló una prueba de `BandejaConversaciones`, ajena a este cambio, que pasa sola: 54 de 54). `playwright`: 70 de 70. Después de los últimos cambios, `vitest` de `tests/catalogos` y `src/lib` (604 pruebas) y los 7 e2e de catálogos y enlace pasan.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`, `src/features/catalogos/enlaceMotive/ordenSinEnlazar.ts`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`, `DEC-propuesta-rediseno.md`)
+
+## 2026:12:08 23:00
+
+**Resumen:** E2-T12, esqueleto de carga del modal «Vehículo en Motive». Ahora repite la estructura del contenido real, así que al llegar los datos nada se mueve.
+**Cambios:**
+
+- **`EsqueletoEnlace.tsx` (nuevo):** `EsqueletoModalEnlace` dibuja el resumen en dos columnas (4 campos con etiqueta y valor), las dos pestañas, el selector con su etiqueta y la fila de botones. `EsqueletoSelector` es el selector solo. Usan `Skeleton`, `Grid`, `Inline` y `Stack` de la librería.
+- **`EnlaceMotiveDialog`:** reemplaza los dos `SkeletonText` genéricos: el esqueleto completo mientras llega el enlace y `EsqueletoSelector` mientras llega la lista de vehículos de Motive. El esqueleto tiene `role="status"`, `aria-busy` y el nombre «Cargando enlace».
+- **Pruebas:** nueva prueba que retiene la respuesta del enlace, comprueba la forma del esqueleto (8 + 2 + 2 + 2 bloques, sin pestañas) y que luego aparece el contenido.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 118 pruebas.
+  **Archivos modificados:**
+- `src/features/catalogos/enlaceMotive/EsqueletoEnlace.tsx`, `src/features/catalogos/enlaceMotive/EnlaceMotiveDialog.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 22:30
+
+**Resumen:** E2-T12, tercer ajuste de la tabla de vehículos. El estado de enlace y el vehículo de Motive al que está enlazado pasan a dos columnas separadas.
+**Cambios:**
+
+- **`SeccionVehiculos`:** la columna «Motive» muestra solo el estado («Enlazado», «Sin enlazar» o «No aplica») y la columna nueva «ID en Motive» muestra el `vehicle_id` al que está enlazado, o «—» si no tiene enlace o está inactivo.
+- **`CeldaMotive.tsx`:** exporta `CeldaMotive` (estado) y `CeldaIdMotive` (`vehicle_id`); ambas son solo informativas y usan el mismo `Skeleton` mientras llegan los enlaces.
+- **Pruebas:** la prueba del estado en la tabla verifica la columna nueva y que el estado y el `vehicle_id` están en celdas distintas.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: 7 de 7 en los specs de enlace de Motive y catálogos.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 22:00
+
+**Resumen:** E2-T12, segundo ajuste de la tabla de vehículos. La columna «Motive» vuelve a ser solo informativa y el icono de enlace va antes que «Editar» en «Acciones».
+**Cambios:**
+
+- **`CeldaMotive`:** se quita el botón. Con enlace muestra «Enlazado» y el `vehicle_id` como texto; sin enlace, «Sin enlazar»; inactivo, «No aplica».
+- **`SeccionVehiculos`:** en «Acciones», el icono de Motive (`AccionMotive`) va primero y «Editar» después, para que la columna se vea igual en todas las filas. El icono es ahora la única entrada al modal de enlace.
+- **Pruebas:** el nombre accesible del icono para un vehículo enlazado es «Cambiar o quitar el enlace de …». Se reemplazan las pruebas del estado pulsable por una que verifica el orden del icono antes de «Editar» y que la celda «Motive» no contiene botones.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: specs de catálogos y de enlace de Motive, todos en verde.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `tests/catalogos/enlaceMotive/tecladoDialogos.test.tsx`, `e2e/enlace-motive.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:08 21:30
+
+**Resumen:** E2-T12, ajuste de la tabla de vehículos. Enlazar se opera desde un icono en la columna «Acciones», y el estado de la columna «Motive» se puede pulsar cuando el vehículo está enlazado.
+**Cambios:**
+
+- **`AccionMotive` (nuevo):** botón de solo icono (`Link2` de `lucide-react`) en «Acciones», con nombre accesible: «Enlazar P-102 · … con Motive» sin enlace y «Cambiar o quitar el enlace de P-101 · …» con enlace. Un vehículo inactivo no lo muestra. Ya no hay botón «Enlazar» o «Gestionar» dentro de la columna «Motive».
+- **`CeldaMotive`:** sin enlace muestra «Sin enlazar» como antes; con enlace, «Enlazado» y el `vehicle_id` forman un botón que abre el mismo modal.
+- **`SeccionVehiculos`:** la columna «Acciones» ahora aparece con `catalogos.escribir` o con `catalogos.enlazarMotive`. «Editar» sigue visible solo con `escribir`, así que el jefe operativo ve el icono sin «Editar».
+- **Pruebas:** se reemplaza la prueba de «Enlazar»/«Gestionar» por dos: el icono de «Acciones» y el estado pulsable abren el mismo modal, y sin enlace el estado no se pulsa.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: 37 de 37 en los specs de catálogos, enlace de Motive y acciones por rol.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/AccionMotive.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 21:00
+
+**Resumen:** E2-T12, rediseño del flujo de enlazar. La tabla de vehículos solo muestra el estado de enlace de cada vehículo y toda la operación (enlazar, cambiar, quitar, historia) pasa a un solo modal. Todo con componentes de `@ai27-tech/ui`.
+**Cambios:**
+
+- **Tabla:** la columna «Motive» muestra «Enlazado» con el `vehicle_id` (verde) o «Sin enlazar» (neutro, sin tono de alerta), o «No aplica» si el vehículo está inactivo, y un botón «Enlazar» o «Gestionar» que abre el modal. El estado sale de un solo `listarEnlacesMotive` con `solo_vigentes=true`.
+- **Modal «Vehículo en Motive»:** resumen del vehículo y su estado, y dos pestañas: «Enlace» (selector y acciones) e «Historia». La confirmación de cambiar y quitar es una alerta dentro del mismo modal, ya no un segundo modal.
+- **Sugerencias:** el modal marca como «Sugerido» y lista primero los vehículos de Motive cuyo número coincide con el económico del vehículo, con un aviso. Nunca se preseleccionan.
+- **Se eliminan:** la lista «Vehículos de Motive sin enlazar» encima de la tabla, el contador «N sin enlazar» de la cabecera y `ConfirmarEnlaceDialog`, con sus componentes de apoyo (`SeccionSinEnlazar`, `FilaSugerencias`, `SelectorVehiculoCatalogo`, `vehiculosSinEnlace`, `ContadorSinEnlazar`).
+- **Nuevos:** `CeldaMotive` y `EstadoEnlace`. `EnlaceVigente` pasa a ser el resumen del modal.
+- **Pruebas:** se reescriben las de componentes, el teclado de diálogos y el e2e. De las propiedades se adaptan la 1, 6, 8 (ahora «estado coherente en la tabla») y 9, y se retira `contadorCoherente`.
+  **Decisiones:** cambio pedido por quien revisa el flujo. Queda fuera de pantalla lo que `requirements.md` pide en R7 (lista con columnas de muestras y VIN) y R11 (contador); los vehículos de Motive sin coincidencia en el catálogo ya solo se ven en el selector del modal. El spec (`requirements.md`, `design.md`) sigue sin actualizarse con este cambio.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 147 archivos, 2087 pruebas. `playwright test`: 70 de 70.
+  **Archivos modificados:**
+- `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/*`
+- `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `.kiro/specs/e2-t12-enlace-vehiculos-motive/tasks.md`, `CHANGELOG.md`
+
+## 2026:12:08 20:00
+
+**Resumen:** E2-T12: enlace de vehículos de Motive en `/catalogos` (DEC-163, E5-HU-039). Cada vehículo tiene una sección «Vehículo en Motive» para enlazar, cambiar y quitar, y la pestaña «Vehículos» muestra la lista «Vehículos de Motive sin enlazar» con sugerencias por económico. Lo operan `jefe_operativo`, `coordinador` y `administrador`.
+**Cambios:**
+
+- **`package.json`:** `@ai27-tech/contracts` sube de `0.1.0-tracer.48` a `0.1.0-tracer.55` (B-4, aprobado por el Lead). Sin cambios de código por la subida.
+- **Permisos:** capacidad `catalogos.enlazarMotive` (`JO`, `COO`, más `ADM`) y `puedeEnlazarMotive`, independiente de `catalogos.escribir`.
+- **`src/lib/contracts/enlacesMotive.ts` y `src/lib/api/enlacesMotive.ts`:** tipos re-exportados del contrato y wrapper de las seis operaciones (el cuerpo de crear y cambiar lleva solo `vehicle_id`).
+- **`src/features/catalogos/enlaceMotive/`:** hooks, mensajes, orden por `number` con vacíos al final (D-9), diálogo «Vehículo en Motive», confirmaciones de cambiar y quitar, lista «sin enlazar» con sugerencias 0, 1 y N, y contador neutro «N sin enlazar» en la cabecera.
+- **`SeccionVehiculos.tsx` y `Catalogos.tsx`:** columna «Motive» visible con la nueva capacidad (el jefe operativo la ve sin «Editar»), lista montada encima de la tabla y contador en la cabecera.
+- **`src/mocks/enlacesMotive.ts`:** las seis rutas con la precedencia de errores del contrato; los `409` sin `codigo`. `src/mocks/roster.ts` suma tres vehículos al catálogo mock (B2474 y B2475, este repetido) para ejercitar las sugerencias, así que el catálogo pasa de 12 a 15 vehículos.
+- **Pruebas:** `tests/catalogos/enlaceMotive/` (unitarias, componentes, nueve propiedades y teclado de diálogos) y `e2e/enlace-motive.spec.ts`. Se actualizan los conteos de vehículos en `tests/catalogos/Catalogos.test.tsx` y `e2e/solicitudes-y-catalogos.spec.ts`.
+  **Decisiones:** el `409` usa un mensaje genérico con prevención en la interfaz (B-1). `ConfirmDialog` se compone con `Modal` y `Button` hasta que la librería lo publique (B-2). B2710 y B2711 no se separan (B-6). Las decisiones del Lead del 2026-12-08 se citan como DEC-169, aún no registrada en el repo de contexto. Pendiente: la tarea 5.6 (e2e con `demo.sh up --gps`) sigue bloqueada hasta que `core` suba los pines.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 147 archivos, 2089 pruebas. `playwright test`: 70 de 70.
+  **Archivos modificados:**
+- `package.json`, `pnpm-lock.yaml`, `CHANGELOG.md`
+- `src/lib/permisos/capacidades.ts`, `src/lib/permisos/permisos.test.ts`, `src/lib/contracts/enlacesMotive.ts`, `src/lib/api/enlacesMotive.ts`
+- `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/afordancias.ts`, `src/features/catalogos/enlaceMotive/*`
+- `src/mocks/enlacesMotive.ts`, `src/mocks/handlers.ts`, `src/mocks/roster.ts`
+- `tests/catalogos/Catalogos.test.tsx`, `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `e2e/solicitudes-y-catalogos.spec.ts`
+
 ## 2026:12:08 19:00
 
 **Resumen:** Ajustes a la revisión del PR #52 (seis comentarios en línea). La matriz y los e2e vuelven a coincidir: la fila de «Pasar a» estaba mal para el administrador y la de histórico prometía más de lo que se probaba. El e2e pasa de 64 a 66 pruebas.
