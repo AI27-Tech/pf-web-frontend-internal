@@ -311,6 +311,14 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
     expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();
   });
 
+  it('muestra Viaje no encontrado cuando el bff responde 404', async () => {
+    server.use(http.get(path('/viajes/:id/detalle'), () => HttpResponse.json({}, { status: 404 })));
+
+    renderDetail();
+
+    expect(await screen.findByText('Viaje no encontrado')).toBeInTheDocument();
+  });
+
   it('muestra una condición desconocida sin romper el detalle', async () => {
     server.use(
       http.get(path('/viajes/:id/detalle'), () =>

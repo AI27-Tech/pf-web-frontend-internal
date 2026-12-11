@@ -8,8 +8,8 @@
 - **`DetalleViaje`:** aviso `Alert` con título «Sin señal» y `abierta_en` formateada con `formatearFechaHora`. Convive con el aviso de `INCIDENCIA` y no se cierra a mano: desaparece cuando el `bff` deja de devolver la condición.
 - **`ViajeShell`:** «Sin incidencias» solo aparece cuando `condiciones_activas` está vacío. Con `SIN_SENAL` u otra condición se muestran los badges y desaparece el neutro.
 - **`useDetalleViaje` / `detailRefresh`:** refresco de 15 s solo en `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA`; se pausa con la pestaña oculta. Un fallo genérico de refresco conserva el último detalle válido; `401`, `403` y `404` conservan su manejo.
-- **Pruebas:** helper de cadencia (12 casos) y `SinSenalDetalle.test.tsx` (12 casos): aviso, fecha, encabezado, incidencia sola, ambas condiciones y sus badges, apertura/cierre por refresco, terminal sin intervalo, `500` con datos conservados, reintento en el ciclo siguiente, `403` sin repetición, pérdida de acceso en un refresco que retira los datos previos y condición desconocida.
-  **Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2129 pruebas) y `pnpm build:mock` sin errores.
+- **Pruebas:** helper de cadencia (12 casos) y `SinSenalDetalle.test.tsx` (13 casos): aviso, fecha, encabezado, incidencia sola, ambas condiciones y sus badges, apertura/cierre por refresco, terminal sin intervalo, `500` con datos conservados, reintento en el ciclo siguiente, `403` sin repetición, pérdida de acceso en un refresco que retira los datos previos, `404` y condición desconocida.
+  **Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2130 pruebas) y `pnpm build:mock` sin errores.
   **Archivos modificados:**
 - `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/detailRefresh.ts`, `src/features/viajes/detalle/detailRefresh.test.ts`, `src/features/viajes/ViajeShell.tsx`
 - `tests/viajes/SinSenalDetalle.test.tsx`

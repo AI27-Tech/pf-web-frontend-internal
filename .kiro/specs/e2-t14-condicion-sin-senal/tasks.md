@@ -10,7 +10,7 @@ El plan se divide en cuatro bloques: **A** cadencia pura, **B** consulta, **C** 
 
 Spec generado el 2026-12-11. Implementación completa el 2026-12-11: tareas 1.1 a 5.1 terminadas. Rama: `feat/e2-t14-condicion-sin-senal` (desde `pf-wfi-d` en `8448682`). Contexto consultado en `caf550d`; contrato en `v0.1.0-tracer.55` (pin y `node_modules`). Sin brechas bloqueantes: no se crea `BRECHAS.md`.
 
-Verificación: `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2129 pruebas) y `pnpm build:mock` sin errores.
+Verificación: `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2130 pruebas) y `pnpm build:mock` sin errores.
 
 Queda una pregunta de alcance para Producto/Lead: si la edición del tiempo de alerta en Catálogos forma parte de esta tarea de Trello. El título y el resultado de panel de E2-T14 solo piden mostrar la condición, así que este plan no la incluye.
 
