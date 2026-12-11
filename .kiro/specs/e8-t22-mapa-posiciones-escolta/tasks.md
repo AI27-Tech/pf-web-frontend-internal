@@ -1,0 +1,74 @@
+# Implementation Plan: Mapa de posiciones de la escolta (E8-T22)
+
+## Overview
+
+El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`), no de una implementación nueva. Las tareas 1 a 10 registran el avance ya existente. Las tareas 11 a 17 cubren integración, correcciones, pruebas y cierre. Una tarea marcada como completada solo acredita su alcance descrito; las validaciones posteriores a una fusión se registran por separado.
+
+**Verificación de fuentes:** contexto `caf550d`; contrato integrado `v0.1.0-tracer.55`; librería integrada `0.3.0-beta.3`. El PR partió de `tracer.51`/`ui beta.2` y adoptó las versiones de `pf-wfi-d` en la fusión `ae76f3e`. El último contrato publicado es `tracer.56` y no se adopta porque agrega `canal` para E2-T15/DEC-170.
+
+## Task Dependency Graph
+
+`1–10 → 11 → 12–14 → 15–16`; `17` depende de la fusión del PR #56 en `pf-wfi-d`. La tarea 18 es un pendiente externo de producción y no bloquea la validación local.
+
+```json
+{
+  "waves": [
+    { "id": 1, "tasks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+    { "id": 2, "tasks": [11], "dependsOn": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+    { "id": 3, "tasks": [12, 13, 14], "dependsOn": [11] },
+    { "id": 4, "tasks": [15, 16], "dependsOn": [12, 13, 14] },
+    { "id": 5, "tasks": [17], "dependsOn": [16, "PR #56 en pf-wfi-d"] },
+    { "id": 6, "tasks": [18], "dependsOn": ["decisión de proveedor productivo"] }
+  ]
+}
+```
+
+## Tasks
+
+### Avance existente del PR #42
+
+- [x] 1. Verificar la tarea y sus fuentes: E8-T22 depende de E2-T9, no de E2-T14/«Sin señal». La operación `listarPosicionesViaje` (`GET /api/v1/viajes/{id}/posiciones`), sus schemas y roles están disponibles en `tracer.51` y se revalidaron en `tracer.55` tras la fusión. El corte C muestra hora/antigüedad sin `Stale` por DEC-159 #16.9; la contradicción con la redacción anterior queda en `BRECHAS.md`.
+- [x] 2. Crear los alias de tipos generados y el wrapper HTTP de posiciones. La UI no declara tipos wire ni solicita `vehicle_id`, `gps_id` o payload crudo (`src/lib/contracts/posiciones.ts`, `src/lib/api/posiciones.ts`).
+- [x] 3. Integrar la capacidad `viaje.posiciones.ver` para `jefe_operativo`, `administrador`, `monitorista`, `supervisor` y `coordinador`; ocultar la sección y evitar la llamada para `reaccion`, `cotizacion` y `ejecutivo`; obedecer el `403` del BFF.
+- [x] 4. Implementar la lectura inicial y el polling con TanStack Query: 30 segundos por defecto, `VITE_POSICIONES_POLLING_MS` con validación, intervalo solo en los cuatro estados en curso y consulta de asignación para resolver nombres del roster.
+- [x] 5. Implementar la configuración de mapa base: Leaflet, WMS de INEGI para prueba, alternativa OSM/XYZ, variables de entorno, atribución y zoom máximo (`configMapaBase.ts`, pruebas unitarias).
+- [x] 6. Implementar `MapaPosiciones` con carga diferida, una marca por posición, coordenadas `lat/lon`, etiqueta escapada, nombre accesible y destrucción de mapa/capas al desmontar.
+- [x] 7. Implementar la lista textual por unidad con nombre del roster o `unidad_id` de respaldo, hora de `located_at`, antigüedad relativa, velocidad y rumbo. `0` se conserva como valor real, `-1` como «sin rumbo» y no se muestra `Stale`.
+- [x] 8. Implementar los estados de carga, lista vacía sin error, aviso `503` degradado, error recuperable con reintento, `403` que oculta la sección y `404` con «Viaje no encontrado». El cliente global mantiene el manejo de `401`.
+- [x] 9. Integrar la sección debajo del detalle del viaje y añadir mocks y manejadores para dos unidades, valores cero, valores ausentes, lista vacía y errores.
+- [x] 10. Añadir y ejecutar las pruebas dirigidas existentes: `PosicionesViaje.test.tsx`, `configMapaBase.test.ts` y `permisos.test.ts`; cubren formatos, cadencia, varias unidades, hora/antigüedad, ausencia de `Stale`, vacío, `503`, error, `403`, roles sin acceso y configuración de teselas. El mapa Leaflet está mockeado.
+
+### Integración y correcciones pendientes
+
+- [x] 11. Fusionar `pf-wfi-d` dentro de `feat/mapa-posiciones-escolta-maqueta`, conservando el mapa y adoptando las versiones ya presentes en la rama destino (`contracts tracer.55`, `ui beta.3`, enlace de vehículos E2-T12). Resueltos `package.json`, lockfile y `CHANGELOG.md` sin reintroducir versiones anteriores ni eliminar Leaflet; el lockfile conserva las versiones de `pf-wfi-d` y solo añade Leaflet. Fusión completada en `ae76f3e`. Typecheck y 494 pruebas dirigidas en verde; la validación completa queda en la tarea 15. Referencias del spec actualizadas al contrato integrado.
+- [ ] 12. Corregir el cumplimiento de `@ai27-tech/ui`: sustituir layout inline por `Grid`/`Stack` o CSS con tokens; retirar hexadecimales y `rgba()` nuevos del marcador; marcar `MapaPosiciones.tsx` con `// BRECHA-UI` y conservar el reporte de la brecha de mapa.
+- [ ] 13. Corregir la coherencia de datos y del mapa: un `404` posterior a una lectura exitosa debe retirar posiciones y marcas anteriores; las actualizaciones del polling no deben restablecer zoom/paneo del usuario; hacer explícita la pausa de TanStack Query en segundo plano.
+- [ ] 14. Ampliar pruebas: ciclo de polling (inicio, parada por estado, pausa en background y desmontaje), delegación de `401`, `404` sin datos previos, conservación de encuadre, coordenadas/marcadores/capas y atribución con una estrategia que no dependa únicamente del mock actual de Leaflet.
+- [x] 15. Ejecutar typecheck, lint, pruebas completas y build sobre la rama integrada; corregir regresiones causadas por la fusión sin ampliar el alcance funcional. **Resultado:** `pnpm run lint` en verde; `pnpm test` con 150 archivos y 2127 pruebas en verde; `pnpm run build` (incluye typecheck) en verde.
+- [ ] 16. Revisar visualmente y con teclado el detalle integrado, incluida la convivencia con otros bloques del viaje. Registrar evidencia y cualquier limitación de accesibilidad; no declarar conformidad WCAG solo con pruebas automatizadas.
+
+### Cierre condicionado o externo
+
+- [ ] 17. Cuando el PR #56 de «Sin señal» esté en `pf-wfi-d`, actualizar nuevamente la rama y ejecutar la regresión conjunta: alerta/badge de condición, polling de detalle y posiciones, estados de error y ausencia de inferencias entre ambas funcionalidades.
+- [ ] 18. Confirmar con Fabricio/Lead el proveedor productivo de teselas y su operación. INEGI queda como origen de prueba configurable; no se cierra este pendiente como si fuera una decisión de frontend.
+
+## Notes
+
+### Estado del avance
+
+El PR #42 ya resuelve la mayor parte de la lectura y presentación: contrato, roles, integración, polling básico, mapa, lista, estados y pruebas dirigidas. No debe marcarse la tarea completa todavía: faltan la fusión con la base actual, correcciones de coherencia, cumplimiento visual de la librería y pruebas del ciclo del polling y del mapa real.
+
+### Decisiones cerradas que no se reabren
+
+- Corte C sin etiqueta `Stale`: hora y antigüedad de `located_at` (DEC-159 #16.9).
+- Una posición por unidad de la escolta; lista vacía cuando no hay posición o el viaje no está en curso.
+- Roles de lectura: `jefe_operativo`, `administrador`, `monitorista`, `supervisor` y `coordinador`; `reaccion`, `cotizacion` y `ejecutivo` reciben `403`.
+- Leaflet con mapa base configurable; INEGI para la prueba (DEC-159 #16.10 y #16.10.1).
+- La UI no infiere «Sin señal» desde posiciones, movimiento o antigüedad.
+
+### Pendientes que no bloquean el desarrollo aislado
+
+- Confirmar si la ubicación definitiva es debajo del detalle o una pestaña propia. La implementación conserva la ubicación actual de la maqueta.
+- Corregir en la fuente la redacción anterior de E8-T22 que todavía menciona `Stale` para el corte C.
+- Adoptar o no `tracer.56` corresponde a E2-T15/canal de GPS, no a esta tarea.
+- La regresión conjunta con «Sin señal» espera la fusión del PR #56; no se copia su rama dentro del mapa.
