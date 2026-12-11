@@ -9,7 +9,7 @@
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 
 /** Intervalo de refresco del detalle mientras el viaje está en curso. */
-export const INTERVALO_REFRESCO_DETALLE_MS = 15_000;
+export const DETAIL_REFRESH_INTERVAL_MS = 15_000;
 
 /** Estados en curso en los que `operacion` puede abrir `SIN_SENAL` (DEC-159, DEC-166). */
 const ESTADOS_EN_CURSO: ReadonlySet<string> = new Set([
@@ -23,7 +23,7 @@ const ESTADOS_EN_CURSO: ReadonlySet<string> = new Set([
  * Intervalo de refresco para un estado del viaje, o `false` si no corresponde.
  * Sin estado (carga inicial o error) tampoco hay intervalo.
  */
-export function intervaloRefrescoDetalle(estado: string | undefined): number | false {
+export function detailRefreshInterval(estado: string | undefined): number | false {
   if (estado === undefined || !ESTADOS_EN_CURSO.has(estado)) return false;
-  return INTERVALO_REFRESCO_DETALLE_MS;
+  return DETAIL_REFRESH_INTERVAL_MS;
 }

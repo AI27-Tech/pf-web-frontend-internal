@@ -13,12 +13,12 @@ import { formatearFechaHora } from '@/lib/fechas';
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
 const server = setupServer();
-let rolActual: Rol = Rol.JefeOperativo;
+let currentRole: Rol = Rol.JefeOperativo;
 
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
     sesion: { accessToken: 'token-de-prueba' },
-    usuario: { id: 'u1', rol: rolActual, audiencia: 'Interno' },
+    usuario: { id: 'u1', rol: currentRole, audiencia: 'Interno' },
     logout: vi.fn(),
   }),
 }));
@@ -35,7 +35,7 @@ vi.mock('@tanstack/react-router', async () => {
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
-  rolActual = Rol.JefeOperativo;
+  currentRole = Rol.JefeOperativo;
   vi.useRealTimers();
 });
 afterAll(() => server.close());
@@ -43,7 +43,7 @@ afterAll(() => server.close());
 const ABIERTA_EN = '2026-12-11T15:00:00.000Z';
 type Condicion = { tipo: string; abierta_en: string };
 
-function detalle(estado: string, condiciones: Condicion[] = []) {
+function tripDetail(estado: string, condiciones: Condicion[] = []) {
   return {
     viaje: {
       id: 'VJ-14',
@@ -57,7 +57,7 @@ function detalle(estado: string, condiciones: Condicion[] = []) {
   };
 }
 
-function renderDetalle() {
+function renderDetail() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -70,7 +70,7 @@ function renderDetalle() {
   );
 }
 
-async function avanzar(ms: number) {
+async function advanceTimers(ms: number) {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
@@ -80,26 +80,30 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
   it('muestra el aviso con la fecha de apertura cuando SIN_SENAL está activa', async () => {
     server.use(
       http.get(path('/viajes/:id/detalle'), () =>
-        HttpResponse.json(detalle('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }])),
+        HttpResponse.json(
+          tripDetail('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
+        ),
       ),
     );
 
-    renderDetalle();
+    renderDetail();
 
-    const alerta = await screen.findByRole('alert');
-    expect(alerta).toHaveTextContent('Sin señal');
-    expect(alerta).toHaveTextContent(formatearFechaHora(ABIERTA_EN));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Sin señal');
+    expect(alert).toHaveTextContent(formatearFechaHora(ABIERTA_EN));
     expect(screen.getByRole('heading')).toHaveTextContent('Sin señal');
   });
 
   it('no muestra «Sin incidencias» cuando SIN_SENAL está activa', async () => {
     server.use(
       http.get(path('/viajes/:id/detalle'), () =>
-        HttpResponse.json(detalle('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }])),
+        HttpResponse.json(
+          tripDetail('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
+        ),
       ),
     );
 
-    renderDetalle();
+    renderDetail();
 
     await screen.findByRole('alert');
     expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();
@@ -108,74 +112,97 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
   it('muestra y retira la condición con el refresco, sin recargar', async () => {
     vi.useFakeTimers();
     let condiciones: Condicion[] = [];
-    let llamadas = 0;
+    let requestCount = 0;
     server.use(
       http.get(path('/viajes/:id/detalle'), () => {
-        llamadas += 1;
-        return HttpResponse.json(detalle('EN_TRANSITO', condiciones));
+        requestCount += 1;
+        return HttpResponse.json(tripDetail('EN_TRANSITO', condiciones));
       }),
     );
 
-    renderDetalle();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
+    renderDetail();
+    await advanceTimers(0);
     expect(screen.getByText('Sin incidencias')).toBeInTheDocument();
 
     condiciones = [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }];
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(15_000);
-    });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(100);
-    });
-    expect(llamadas).toBeGreaterThan(1);
+    await advanceTimers(15_000);
+    await advanceTimers(0);
+    await advanceTimers(100);
+    expect(requestCount).toBeGreaterThan(1);
     expect(screen.getByRole('alert')).toHaveTextContent('Sin señal');
     expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();
 
     condiciones = [];
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(15_000);
-    });
+    await advanceTimers(15_000);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByText('Sin incidencias')).toBeInTheDocument();
   });
 
   it('conserva el detalle cuando falla un refresco', async () => {
     vi.useFakeTimers();
-    let llamadas = 0;
+    let requestCount = 0;
     server.use(
       http.get(path('/viajes/:id/detalle'), () => {
-        llamadas += 1;
-        if (llamadas === 1) {
+        requestCount += 1;
+        if (requestCount === 1) {
           return HttpResponse.json(
-            detalle('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
+            tripDetail('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
           );
         }
         return HttpResponse.json({}, { status: 500 });
       }),
     );
 
-    renderDetalle();
-    await avanzar(0);
+    renderDetail();
+    await advanceTimers(0);
     expect(screen.getByRole('alert')).toHaveTextContent('Sin señal');
 
-    await avanzar(15_000);
-    await avanzar(100);
+    await advanceTimers(15_000);
+    await advanceTimers(100);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Sin señal');
     expect(screen.queryByText('No se pudo cargar el detalle del viaje.')).not.toBeInTheDocument();
   });
 
-  it('muestra «Sin incidencias» cuando no hay condiciones', async () => {
+  it('reintenta en el ciclo siguiente después de un fallo', async () => {
+    vi.useFakeTimers();
+    let requestCount = 0;
     server.use(
-      http.get(path('/viajes/:id/detalle'), () => HttpResponse.json(detalle('EN_TRANSITO'))),
+      http.get(path('/viajes/:id/detalle'), () => {
+        requestCount += 1;
+        if (requestCount === 1) {
+          return HttpResponse.json(
+            tripDetail('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
+          );
+        }
+        if (requestCount === 2) {
+          return HttpResponse.json({}, { status: 500 });
+        }
+        return HttpResponse.json(tripDetail('EN_TRANSITO'));
+      }),
     );
 
-    renderDetalle();
+    renderDetail();
+    await advanceTimers(0);
+    expect(screen.getByRole('alert')).toHaveTextContent('Sin señal');
+
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+    expect(screen.getByRole('alert')).toHaveTextContent('Sin señal');
+
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Sin incidencias')).toBeInTheDocument();
+    expect(requestCount).toBeGreaterThanOrEqual(3);
+  });
+
+  it('muestra «Sin incidencias» cuando no hay condiciones', async () => {
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () => HttpResponse.json(tripDetail('EN_TRANSITO'))),
+    );
+
+    renderDetail();
 
     expect(await screen.findByText('Sin incidencias')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -185,7 +212,7 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
     server.use(
       http.get(path('/viajes/:id/detalle'), () =>
         HttpResponse.json(
-          detalle('EN_TRANSITO', [
+          tripDetail('EN_TRANSITO', [
             { tipo: 'INCIDENCIA', abierta_en: ABIERTA_EN },
             { tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN },
           ]),
@@ -193,60 +220,107 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
       ),
     );
 
-    renderDetalle();
+    renderDetail();
 
-    const alertas = await screen.findAllByRole('alert');
-    expect(alertas).toHaveLength(2);
-    const texto = alertas.map((alerta) => alerta.textContent).join(' ');
-    expect(texto).toContain('Incidencia abierta');
-    expect(texto).toContain('Sin señal');
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(2);
+    const text = alerts.map((alert) => alert.textContent).join(' ');
+    expect(text).toContain('Incidencia abierta');
+    expect(text).toContain('Sin señal');
     expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();
+    const heading = screen.getByRole('heading');
+    expect(heading).toHaveTextContent('Incidencia');
+    expect(heading).toHaveTextContent('Sin señal');
+  });
+
+  it('muestra la incidencia sin el aviso de sin señal', async () => {
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () =>
+        HttpResponse.json(
+          tripDetail('EN_TRANSITO', [{ tipo: 'INCIDENCIA', abierta_en: ABIERTA_EN }]),
+        ),
+      ),
+    );
+
+    renderDetail();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Incidencia abierta');
+    expect(screen.queryByText('Sin señal')).not.toBeInTheDocument();
   });
 
   it('no refresca un viaje terminal', async () => {
     vi.useFakeTimers();
-    let llamadas = 0;
+    let requestCount = 0;
     server.use(
       http.get(path('/viajes/:id/detalle'), () => {
-        llamadas += 1;
-        return HttpResponse.json(detalle('CERRADO'));
+        requestCount += 1;
+        return HttpResponse.json(tripDetail('CERRADO'));
       }),
     );
 
-    renderDetalle();
-    await avanzar(0);
-    expect(llamadas).toBe(1);
+    renderDetail();
+    await advanceTimers(0);
+    expect(requestCount).toBe(1);
 
-    await avanzar(30_000);
-    expect(llamadas).toBe(1);
+    await advanceTimers(30_000);
+    expect(requestCount).toBe(1);
   });
 
   it('conserva SinPermiso y no repite la consulta cuando el bff responde 403', async () => {
-    rolActual = Rol.Ejecutivo;
-    let llamadas = 0;
+    currentRole = Rol.Ejecutivo;
+    let requestCount = 0;
     server.use(
       http.get(path('/viajes/:id/detalle'), () => {
-        llamadas += 1;
+        requestCount += 1;
         return HttpResponse.json({}, { status: 403 });
       }),
     );
 
-    renderDetalle();
+    renderDetail();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No tienes permiso');
-    expect(llamadas).toBe(1);
+    expect(requestCount).toBe(1);
+  });
+
+  it('oculta los datos previos si el bff retira el acceso en un refresco', async () => {
+    vi.useFakeTimers();
+    currentRole = Rol.Ejecutivo;
+    let requestCount = 0;
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () => {
+        requestCount += 1;
+        if (requestCount === 1) {
+          return HttpResponse.json(
+            tripDetail('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
+          );
+        }
+        return HttpResponse.json({}, { status: 403 });
+      }),
+    );
+
+    renderDetail();
+    await advanceTimers(0);
+    expect(screen.getByRole('heading')).toHaveTextContent('Sin señal');
+
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso');
+    expect(screen.getByRole('heading')).not.toHaveTextContent('Sin señal');
+    expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();
   });
 
   it('muestra una condición desconocida sin romper el detalle', async () => {
     server.use(
       http.get(path('/viajes/:id/detalle'), () =>
         HttpResponse.json(
-          detalle('EN_TRANSITO', [{ tipo: 'CONDICION_FUTURA', abierta_en: ABIERTA_EN }]),
+          tripDetail('EN_TRANSITO', [{ tipo: 'CONDICION_FUTURA', abierta_en: ABIERTA_EN }]),
         ),
       ),
     );
 
-    renderDetalle();
+    renderDetail();
 
     expect(await screen.findByText('CONDICION_FUTURA')).toBeInTheDocument();
     expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();

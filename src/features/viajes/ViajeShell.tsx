@@ -45,6 +45,9 @@ export function ViajeShell({ id, seccion, children }: ViajeShellProps) {
   const [avisoEmergencia, setAvisoEmergencia] = useState<AvisoEmergencia | null>(null);
 
   const viaje = d.viaje;
+  // Si una lectura posterior pierde acceso, no se conservan en el encabezado el
+  // estado ni las condiciones de la respuesta anterior (E2-T14, R4).
+  const viajeVisible = d.esNoAutorizado || d.esProhibido || d.esNoEncontrado ? null : viaje;
 
   const titulo =
     seccion === 'detalle'
@@ -77,27 +80,30 @@ export function ViajeShell({ id, seccion, children }: ViajeShellProps) {
           title={
             <Inline gap={2} align="center">
               <span>{titulo}</span>
-              {viaje && <EstadoViajeBadge data-testid="estado-viaje" estado={viaje.estado} />}
-              {viaje && d.condicionesActivas.length === 0 && (
+              {viajeVisible && (
+                <EstadoViajeBadge data-testid="estado-viaje" estado={viajeVisible.estado} />
+              )}
+              {viajeVisible && d.condicionesActivas.length === 0 && (
                 <Badge variant="neutral">Sin incidencias</Badge>
               )}
-              {d.condicionesActivas.map((c) => (
-                <Badge key={c.tipo} variant={varianteCondicion(c.tipo)} dot>
-                  {etiquetaCondicion(c.tipo)}
-                </Badge>
-              ))}
+              {viajeVisible &&
+                d.condicionesActivas.map((c) => (
+                  <Badge key={c.tipo} variant={varianteCondicion(c.tipo)} dot>
+                    {etiquetaCondicion(c.tipo)}
+                  </Badge>
+                ))}
             </Inline>
           }
           breadcrumb={<Breadcrumb items={migas} />}
           actions={
-            viaje && usuario && puedeMostrarActivacion(usuario.rol, viaje.estado) ? (
+            viajeVisible && usuario && puedeMostrarActivacion(usuario.rol, viajeVisible.estado) ? (
               <AccionEmergencia
                 viajeId={id}
                 onActivada={setCasoActivado}
                 onAviso={setAvisoEmergencia}
                 onViajeTerminal={() => void d.reintentar()}
                 motivoDeshabilitada={
-                  puedeActivar(usuario.rol, viaje.estado)
+                  puedeActivar(usuario.rol, viajeVisible.estado)
                     ? null
                     : MOTIVO_ACTIVACION_FUERA_DE_RECORRIDO
                 }

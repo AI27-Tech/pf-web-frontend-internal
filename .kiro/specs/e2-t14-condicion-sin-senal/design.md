@@ -30,7 +30,7 @@ No se agrega estado local de condiciones, detección, temporizadores por unidad 
 
 | Bloque              | Qué incluye                                                                                                             | Requisitos |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------- |
-| **A. Cadencia**     | Helper puro `intervaloRefrescoDetalle` y sus pruebas                                                                    | R2         |
+| **A. Cadencia**     | Helper puro `detailRefreshInterval` y sus pruebas                                                                       | R2         |
 | **B. Datos**        | `useDetalleViaje`: `refetchInterval`, pausa en segundo plano y conservación del detalle ante fallo genérico de refresco | R2         |
 | **C. Presentación** | Aviso `SIN_SENAL` en `DetalleViaje`; corrección de «Sin incidencias» en `ViajeShell`                                    | R1, R3, R4 |
 | **D. Verificación** | Pruebas de integración con handlers locales de MSW, CHANGELOG y validaciones del repo                                   | R1 a R4    |
@@ -47,9 +47,9 @@ features/viajes/
   etiquetas.ts                   sin cambios: SIN_SENAL -> «Sin señal» / warning
   detalle/
     DetalleViaje.tsx             + aviso SIN_SENAL junto al de INCIDENCIA
-    useDetalleViaje.ts           + refetchInterval con refrescoDetalle.ts;
+    useDetalleViaje.ts           + refetchInterval con detailRefresh.ts;
                                  error genérico solo si no hay datos previos
-    refrescoDetalle.ts           INTERVALO_REFRESCO_DETALLE_MS y intervaloRefrescoDetalle(estado)
+    detailRefresh.ts           DETAIL_REFRESH_INTERVAL_MS y detailRefreshInterval(estado)
         │  usan
         ▼
 lib/api/viajeDetalle.ts          sin cambios: obtenerDetalle y wrapper existentes
@@ -66,16 +66,16 @@ tests/viajes/                    handlers locales de MSW; no cambian las semilla
 
 **D-3. Orden de avisos.** Dentro del `Stack` del detalle: `INCIDENCIA`, `SIN_SENAL`, emergencias y avisos de activación. [PROPUESTA] No se reordena por gravedad ni por fecha; cada condición conserva su lugar estable para no mover la pantalla durante el refresco.
 
-**D-4. «Sin incidencias» significa «sin condiciones».** `ViajeShell` cambia la condición de `!incidenciaAbierta` a `condicionesActivas.length === 0`. Con cualquier condición se muestran los badges y desaparece el neutro. Esto evita el estado contradictorio «Sin incidencias» + «Sin señal». Se elimina la variable `incidenciaAbierta`, que queda sin uso. Los badges se siguen pintando con `etiquetaCondicion` y `varianteCondicion`, sin filtro de rol.
+**D-4. «Sin incidencias» significa «sin condiciones».** `ViajeShell` cambia la condición de `!incidenciaAbierta` a `condicionesActivas.length === 0`. Con cualquier condición se muestran los badges y desaparece el neutro. Esto evita el estado contradictorio «Sin incidencias» + «Sin señal». Se elimina la variable `incidenciaAbierta`, que queda sin uso. Los badges se siguen pintando con `etiquetaCondicion` y `varianteCondicion`, sin filtro de rol. `viajeVisible` es `null` cuando `esNoAutorizado`, `esProhibido` o `esNoEncontrado` es verdadero, de modo que una pérdida de acceso en un refresco tampoco deja el estado o las condiciones anteriores en el encabezado.
 
 **D-5. Refresco solo en curso y con la consulta compartida.** `useDetalleViaje` agrega a la consulta `['viaje', id]`:
 
 ```ts
-refetchInterval: (query) => intervaloRefrescoDetalle(query.state.data?.viaje.estado),
+refetchInterval: (query) => detailRefreshInterval(query.state.data?.viaje.estado),
 refetchIntervalInBackground: false,
 ```
 
-`intervaloRefrescoDetalle` devuelve `INTERVALO_REFRESCO_DETALLE_MS` (15 000) solo para `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA`; devuelve `false` para cualquier otro estado o cuando no hay datos. Es una función pura para probar los cuatro estados sin montar React Query. `ViajeShell` y `DetalleViaje` usan la misma clave; TanStack Query deduplica la petición. No se usa `setInterval` propio.
+`detailRefreshInterval` devuelve `DETAIL_REFRESH_INTERVAL_MS` (15 000) solo para `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA`; devuelve `false` para cualquier otro estado o cuando no hay datos. Es una función pura para probar los cuatro estados sin montar React Query. `ViajeShell` y `DetalleViaje` usan la misma clave; TanStack Query deduplica la petición. No se usa `setInterval` propio.
 
 **D-6. Un fallo genérico de refresco no borra el detalle.** Hoy `error = query.isError ? ... : null` hace que un `500` de una lectura posterior reemplace el detalle por `EstadoError`. Para que el sondeo no vuelva frágil la pantalla, `error` se expone solo cuando `query.isError && query.data === undefined`. `esNoAutorizado`, `esProhibido` y `esNoEncontrado` se siguen calculando desde `query.error`, de modo que `401`, `403` y `404` conservan el manejo actual incluso si llega a haber datos previos. Un fallo de red o `500` con datos conserva el detalle y el siguiente ciclo reintenta.
 
@@ -115,10 +115,10 @@ flowchart TD
 
 ### Helper nuevo
 
-`src/features/viajes/detalle/refrescoDetalle.ts`:
+`src/features/viajes/detalle/detailRefresh.ts`:
 
-- `INTERVALO_REFRESCO_DETALLE_MS = 15_000`.
-- `intervaloRefrescoDetalle(estado: string | undefined): number | false`.
+- `DETAIL_REFRESH_INTERVAL_MS = 15_000`.
+- `detailRefreshInterval(estado: string | undefined): number | false`.
 - Usa el enum generado `EstadoViaje` para los cuatro estados en curso; no declara strings de dominio nuevos fuera de ese enum.
 
 No se crean componentes de UI locales ni archivos con `BRECHA-UI`: `Alert` y `Badge` cubren la necesidad.
@@ -128,7 +128,7 @@ No se crean componentes de UI locales ni archivos con `BRECHA-UI`: `Alert` y `Ba
 1. **Una sola fuente.** El aviso, los badges y «Sin incidencias» se derivan del mismo `condiciones_activas` de la consulta `['viaje', id]`; no hay otra petición ni estado duplicado.
 2. **Sin cierres locales.** Ningún control modifica, oculta ni cierra `SIN_SENAL`; su desaparición solo proviene de una respuesta sin esa condición.
 3. **Encabezado coherente.** Si `condiciones_activas.length > 0`, «Sin incidencias» no se renderiza; si está vacío y hay viaje, sí.
-4. **Cadencia acotada.** `intervaloRefrescoDetalle` devuelve `15_000` solo en los cuatro estados en curso y `false` en el resto; con la pestaña oculta no hay peticiones de intervalo.
+4. **Cadencia acotada.** `detailRefreshInterval` devuelve `15_000` solo en los cuatro estados en curso y `false` en el resto; con la pestaña oculta no hay peticiones de intervalo.
 5. **Fallo sin pérdida visual.** Un error genérico de refresco con datos previos no cambia `error` a no nulo; un `401`, `403` o `404` sí conserva su clasificación actual.
 6. **Sin inferencia.** La UI no consulta `listarPosicionesViaje` ni inspecciona `movimiento` para decidir si hay pérdida de señal.
 
@@ -145,7 +145,7 @@ No se crean componentes de UI locales ni archivos con `BRECHA-UI`: `Alert` y `Ba
 
 ## Testing Strategy
 
-- **Unitarias** (`src/features/viajes/detalle/refrescoDetalle.test.ts`): los cuatro estados en curso devuelven `15_000`; `APROBADO`, `ASIGNADO`, `APTO_PARA_SALIDA`, `PATRULLA_EN_CAMINO`, `CERRADO`, `CANCELADO_POR_CLIENTE`, un token desconocido y `undefined` devuelven `false`.
+- **Unitarias** (`src/features/viajes/detalle/detailRefresh.test.ts`): los cuatro estados en curso devuelven `15_000`; `APROBADO`, `ASIGNADO`, `APTO_PARA_SALIDA`, `PATRULLA_EN_CAMINO`, `CERRADO`, `CANCELADO_POR_CLIENTE`, un token desconocido y `undefined` devuelven `false`.
 - **Integración** (`tests/viajes/SinSenalDetalle.test.tsx`): se monta `ViajeShell` + `DetalleViaje` con MSW, siguiendo el helper de `CierreViaje.test.tsx`. Se usa una secuencia de respuestas para simular apertura y cierre y temporizadores falsos para avanzar el intervalo.
   - sin condiciones: «Sin incidencias», sin aviso de «Sin señal»;
   - `SIN_SENAL`: badge y aviso con `formatearFechaHora`, sin «Sin incidencias»;

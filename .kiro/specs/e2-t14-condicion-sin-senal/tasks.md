@@ -10,7 +10,7 @@ El plan se divide en cuatro bloques: **A** cadencia pura, **B** consulta, **C** 
 
 Spec generado el 2026-12-11. Implementación completa el 2026-12-11: tareas 1.1 a 5.1 terminadas. Rama: `feat/e2-t14-condicion-sin-senal` (desde `pf-wfi-d` en `8448682`). Contexto consultado en `caf550d`; contrato en `v0.1.0-tracer.55` (pin y `node_modules`). Sin brechas bloqueantes: no se crea `BRECHAS.md`.
 
-Verificación: `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2126 pruebas) y `pnpm build:mock` sin errores.
+Verificación: `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2129 pruebas) y `pnpm build:mock` sin errores.
 
 Queda una pregunta de alcance para Producto/Lead: si la edición del tiempo de alerta en Catálogos forma parte de esta tarea de Trello. El título y el resultado de panel de E2-T14 solo piden mostrar la condición, así que este plan no la incluye.
 
@@ -36,19 +36,19 @@ Las tareas 3.1 y 3.2 tocan archivos distintos y pueden ir en paralelo. La 4.1 de
 
 ### Bloque A: cadencia
 
-- [x] 1.1 Crear `src/features/viajes/detalle/refrescoDetalle.ts` con `INTERVALO_REFRESCO_DETALLE_MS = 15_000` e `intervaloRefrescoDetalle(estado)`: devuelve el intervalo solo para `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA` (enum generado `EstadoViaje`) y `false` para el resto o `undefined`. Crear `refrescoDetalle.test.ts` con los cuatro estados en curso y los demás, incluido un token desconocido. No usar `setInterval`.
+- [x] 1.1 Crear `src/features/viajes/detalle/detailRefresh.ts` con `DETAIL_REFRESH_INTERVAL_MS = 15_000` e `detailRefreshInterval(estado)`: devuelve el intervalo solo para `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA` (enum generado `EstadoViaje`) y `false` para el resto o `undefined`. Crear `detailRefresh.test.ts` con los cuatro estados en curso y los demás, incluido un token desconocido. No usar `setInterval`.
   - _Requirements: R2.1, R2.4, R2.5; D-5_
 
 ### Bloque B: consulta
 
-- [x] 2.1 Actualizar `useDetalleViaje` (consulta `['viaje', id]`): `refetchInterval` con `intervaloRefrescoDetalle(query.state.data?.viaje.estado)` y `refetchIntervalInBackground: false`. Exponer `error` solo cuando `query.isError && query.data === undefined`, para que un fallo genérico de refresco conserve el detalle; dejar `esNoAutorizado`, `esProhibido` y `esNoEncontrado` calculados desde `query.error`. No agregar otra consulta ni invalidar en cada ciclo.
+- [x] 2.1 Actualizar `useDetalleViaje` (consulta `['viaje', id]`): `refetchInterval` con `detailRefreshInterval(query.state.data?.viaje.estado)` y `refetchIntervalInBackground: false`. Exponer `error` solo cuando `query.isError && query.data === undefined`, para que un fallo genérico de refresco conserve el detalle; dejar `esNoAutorizado`, `esProhibido` y `esNoEncontrado` calculados desde `query.error`. No agregar otra consulta ni invalidar en cada ciclo.
   - _Requirements: R2.1 a R2.8; D-5, D-6_
 
 ### Bloque C: presentación
 
 - [x] 3.1 En `DetalleViaje.tsx`, derivar `sinSenalAbierta` con `condicionesActivas.find((c) => c.tipo === 'SIN_SENAL')` y renderizar, después del aviso de `INCIDENCIA`, un `Alert variant="warning" title="Sin señal"` con `abierta_en` formateada por `formatearFechaHora` y el texto propuesto en el diseño. Sin botón de cierre, sin enlace a histórico y sin deducir la condición de posiciones o `movimiento`.
   - _Requirements: R1.1 a R1.8, R4.1; D-1, D-2, D-3_
-- [x] 3.2 En `ViajeShell.tsx`, mostrar «Sin incidencias» solo cuando `viaje` existe y `condicionesActivas.length === 0`; retirar la variable `incidenciaAbierta`, que queda sin uso. Conservar el badge de estado y el mapeo de condiciones con `etiquetaCondicion`/`varianteCondicion`, sin filtro por rol.
+- [x] 3.2 En `ViajeShell.tsx`, mostrar «Sin incidencias» solo cuando `viaje` existe y `condicionesActivas.length === 0`; retirar la variable `incidenciaAbierta`, que queda sin uso. Conservar el badge de estado y el mapeo de condiciones con `etiquetaCondicion`/`varianteCondicion`, sin filtro por rol. Con `viajeVisible` (`null` si `esNoAutorizado`, `esProhibido` o `esNoEncontrado`) no se conservan en el encabezado el estado ni las condiciones de una respuesta anterior cuando se pierde el acceso.
   - _Requirements: R3.1 a R3.4, R4.1; D-4_
 
 ### Bloque D: verificación
