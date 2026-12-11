@@ -9,7 +9,16 @@
  */
 
 import { lazy, Suspense, useMemo } from 'react';
-import { Alert, Card, CardBody, CardHeader, EmptyState, Skeleton, Stack } from '@ai27-tech/ui';
+import {
+  Alert,
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  Grid,
+  Skeleton,
+  Stack,
+} from '@ai27-tech/ui';
 
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { ApiError, esNoEncontrado, esProhibido } from '@/lib/api/errors';
@@ -84,19 +93,12 @@ export function SeccionPosicionesViaje({ viajeId, rol, estado }: SeccionPosicion
               />
             )
           ) : (
-            <div
-              style={{
-                display: 'grid',
-                gap: 'var(--ui-space-4)',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(18rem, 1fr))',
-                alignItems: 'start',
-              }}
-            >
+            <Grid minItemWidth="18rem" gap={4}>
               <Suspense fallback={<Skeleton width="100%" height="20rem" />}>
                 <MapaPosiciones marcas={marcas} />
               </Suspense>
               <ListaPosiciones posiciones={datos.posiciones} etiquetas={etiquetas} />
-            </div>
+            </Grid>
           )}
         </Stack>
       </CardBody>
@@ -137,16 +139,11 @@ function ListaPosiciones({
 }) {
   const ahora = new Date();
   return (
-    <ul
+    <Stack
+      as="ul"
       aria-label="Unidades de la escolta"
-      style={{
-        listStyle: 'none',
-        margin: 0,
-        padding: 0,
-        display: 'grid',
-        gap: 'var(--ui-space-3)',
-        alignContent: 'start',
-      }}
+      gap={3}
+      style={{ listStyle: 'none', margin: 0, padding: 0 }}
     >
       {posiciones.map((p) => (
         <li key={p.unidad_id}>
@@ -161,7 +158,7 @@ function ListaPosiciones({
           </p>
         </li>
       ))}
-    </ul>
+    </Stack>
   );
 }
 

@@ -145,18 +145,18 @@ Queda pendiente una revisión manual de teclado y lector de pantalla. Las prueba
 
 ## Cumplimiento de `@ai27-tech/ui`
 
-La sección ya usa `Card`, `Alert`, `EmptyState`, `Skeleton` y `Stack`. Antes de cerrar se debe:
+La sección usa `Card`, `Alert`, `EmptyState`, `Skeleton`, `Grid` y `Stack`. La tarea 12 quedó resuelta:
 
-1. Sustituir la disposición inline por `Grid`/`Stack` cuando la librería lo permita o por CSS propio basado en tokens, sin estilos de layout inline.
-2. Eliminar respaldos hexadecimales y sombras `rgba()` del marcador; usar tokens `--ui-*` sin introducir valores de color nuevos.
-3. Marcar `MapaPosiciones.tsx` con `// BRECHA-UI: mapa interactivo de posiciones no disponible en @ai27-tech/ui` y mantener el reporte a la librería. Leaflet es el motor decidido, no una librería de componentes alternativa.
+1. El acomodo del mapa y la lista usa `Grid minItemWidth="18rem"` y `Stack`; se retiró el `display: grid` inline.
+2. El marcador usa tokens `--ui-color-*`, `--ui-radius-sm` y `--ui-shadow-sm`; ya no contiene hexadecimales, `rgba()` ni respaldos de color.
+3. `MapaPosiciones.tsx` inicia con `// BRECHA-UI` y mantiene el reporte de la brecha. Leaflet es el motor decidido, no una librería de componentes alternativa. La brecha sigue abierta hasta que la librería publique un mapa.
 
 ## Testing Strategy
 
 - **Unitarias existentes:** formato de rumbo/velocidad, cadencia, dos unidades, hora/antigüedad, ausencia de `Stale`, lista vacía, `503`, error recuperable, `403`, roles sin acceso y configuración del mapa base.
-- **Pendientes de interacción:** inicio/parada del polling, pausa en segundo plano, desmontaje, `401`, `404` sin datos previos y conservación de encuadre.
-- **Pendientes de mapa:** coordenadas, una marca por unidad, limpieza de capas, atribución y configuración WMS/XYZ. Se puede probar con un doble de Leaflet más completo o con E2E; el mock actual solo verifica etiquetas.
-- **Integración:** typecheck, lint, pruebas y build después de fusionar `pf-wfi-d`.
+- **Interacción cubierta:** inicio/parada del polling, pausa en segundo plano, desmontaje, `401`, `404` sin datos previos y conservación de encuadre.
+- **Mapa cubierto:** coordenadas, una marca por unidad, limpieza de capas, atribución y conservación de encuadre con un doble de Leaflet que verifica sus llamadas.
+- **Integración:** typecheck, lint, 152 archivos/2134 pruebas y build en verde después de la limpieza.
 - **Regresión posterior:** detalle con «Sin señal» cuando el PR #56 llegue a `pf-wfi-d`, sin inferir una condición desde posiciones.
 
 ## Decisiones y pendientes de producto

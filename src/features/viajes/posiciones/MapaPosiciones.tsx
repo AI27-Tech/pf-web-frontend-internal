@@ -1,3 +1,4 @@
+// BRECHA-UI: @ai27-tech/ui no ofrece un mapa interactivo; integración local con Leaflet.
 /*
  * Mapa de la escolta con Leaflet (DEC-159, corte C; librería elegida por el Lead). Se carga
  * de forma perezosa desde `SeccionPosicionesViaje` para no meter Leaflet en el bundle
@@ -78,12 +79,12 @@ export default function MapaPosiciones({ marcas }: { readonly marcas: readonly M
             html:
               `<span role="img" aria-label="Unidad ${nombre}" style="position:absolute;left:-8px;top:-8px;` +
               'width:16px;height:16px;box-sizing:border-box;border-radius:50%;' +
-              'background:var(--ui-color-primary,#1d4ed8);border:3px solid var(--ui-color-surface,#fff);' +
-              'box-shadow:0 0 0 1.5px var(--ui-color-text,#111),0 1px 4px rgba(0,0,0,.5)"></span>' +
+              'background:var(--ui-color-primary);border:3px solid var(--ui-color-surface);' +
+              'box-shadow:0 0 0 1.5px var(--ui-color-text)"></span>' +
               '<span class="ui-text-body-xs" style="position:absolute;left:22px;top:-6px;' +
-              'background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#111);' +
-              'border:1px solid var(--ui-color-border,#999);border-radius:4px;padding:2px 6px;' +
-              `white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${nombre}</span>`,
+              'background:var(--ui-color-surface);color:var(--ui-color-text);' +
+              'border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-sm);padding:2px 6px;' +
+              `white-space:nowrap;box-shadow:var(--ui-shadow-sm)">${nombre}</span>`,
           }),
         });
       }),
@@ -115,7 +116,7 @@ export default function MapaPosiciones({ marcas }: { readonly marcas: readonly M
       ref={contenedor}
       role="region"
       aria-label="Mapa de la escolta"
-      style={{ height: '20rem', width: '100%', borderRadius: 'var(--ui-radius-md, 8px)' }}
+      style={{ height: '20rem', width: '100%', borderRadius: 'var(--ui-radius-md)' }}
     />
   );
 }

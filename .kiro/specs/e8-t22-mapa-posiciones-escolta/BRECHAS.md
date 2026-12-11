@@ -32,6 +32,8 @@ Este documento separa las brechas reales del avance ya implementado. Ninguna obl
 
 **Resolución propuesta.** Mantener `MapaPosiciones` como integración especializada de Leaflet, añadir `// BRECHA-UI: mapa interactivo de posiciones no disponible en @ai27-tech/ui` en la primera línea y reportar la necesidad al equipo de librería. Las primitivas de alrededor sí deben seguir saliendo de `@ai27-tech/ui`.
 
+**Estado de la tarea 12.** `MapaPosiciones.tsx` ya inicia con la marca `BRECHA-UI`; el acomodo usa `Grid`/`Stack`, y los marcadores consumen tokens de color, radio y sombra. El detalle está en `CAMBIOS-UI.md`. La brecha de librería sigue abierta hasta que exista un componente de mapa publicable.
+
 ## 4. Versiones que no deben confundirse
 
 | Elemento               | PR #42 antes de fusionar | `pf-wfi-d`        | Rama integrada    | Último publicado                  |
