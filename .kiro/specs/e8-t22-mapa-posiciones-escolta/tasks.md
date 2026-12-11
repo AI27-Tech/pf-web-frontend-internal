@@ -42,9 +42,9 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
 
 - [x] 11. Fusionar `pf-wfi-d` dentro de `feat/mapa-posiciones-escolta-maqueta`, conservando el mapa y adoptando las versiones ya presentes en la rama destino (`contracts tracer.55`, `ui beta.3`, enlace de vehículos E2-T12). Resueltos `package.json`, lockfile y `CHANGELOG.md` sin reintroducir versiones anteriores ni eliminar Leaflet; el lockfile conserva las versiones de `pf-wfi-d` y solo añade Leaflet. Fusión completada en `ae76f3e`. Typecheck y 494 pruebas dirigidas en verde; la validación completa queda en la tarea 15. Referencias del spec actualizadas al contrato integrado.
 - [ ] 12. Corregir el cumplimiento de `@ai27-tech/ui`: sustituir layout inline por `Grid`/`Stack` o CSS con tokens; retirar hexadecimales y `rgba()` nuevos del marcador; marcar `MapaPosiciones.tsx` con `// BRECHA-UI` y conservar el reporte de la brecha de mapa.
-- [ ] 13. Corregir la coherencia de datos y del mapa: un `404` posterior a una lectura exitosa debe retirar posiciones y marcas anteriores; las actualizaciones del polling no deben restablecer zoom/paneo del usuario; hacer explícita la pausa de TanStack Query en segundo plano.
-- [ ] 14. Ampliar pruebas: ciclo de polling (inicio, parada por estado, pausa en background y desmontaje), delegación de `401`, `404` sin datos previos, conservación de encuadre, coordenadas/marcadores/capas y atribución con una estrategia que no dependa únicamente del mock actual de Leaflet.
-- [x] 15. Ejecutar typecheck, lint, pruebas completas y build sobre la rama integrada; corregir regresiones causadas por la fusión sin ampliar el alcance funcional. **Resultado:** `pnpm run lint` en verde; `pnpm test` con 150 archivos y 2127 pruebas en verde; `pnpm run build` (incluye typecheck) en verde.
+- [x] 13. Corregir la coherencia de datos y del mapa: un `404` posterior a una lectura exitosa retira posiciones y marcas anteriores; `403` también invalida datos locales; las actualizaciones del polling conservan zoom/paneo y solo reencuadran cuando cambia el conjunto de unidades; `refetchIntervalInBackground: false` quedó explícito.
+- [x] 14. Ampliar pruebas: ciclo de polling (inicio, parada por estado, pausa en background y desmontaje), delegación de `401`, `404` sin datos previos, conservación de encuadre, coordenadas/marcadores/capas y atribución con un doble de Leaflet que verifica las llamadas del mapa. Pruebas nuevas: `PosicionesPolling.test.tsx` y `MapaPosiciones.test.tsx`; las 20 pruebas dirigidas pasan.
+- [x] 15. Ejecutar typecheck, lint, pruebas completas y build sobre la rama integrada; corregir regresiones causadas por la fusión sin ampliar el alcance funcional. **Resultado final:** `pnpm run lint` en verde; `pnpm test` con 152 archivos y 2134 pruebas en verde; `pnpm run build` (incluye typecheck) en verde.
 - [ ] 16. Revisar visualmente y con teclado el detalle integrado, incluida la convivencia con otros bloques del viaje. Registrar evidencia y cualquier limitación de accesibilidad; no declarar conformidad WCAG solo con pruebas automatizadas.
 
 ### Cierre condicionado o externo
@@ -56,7 +56,7 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
 
 ### Estado del avance
 
-El PR #42 ya resuelve la mayor parte de la lectura y presentación: contrato, roles, integración, polling básico, mapa, lista, estados y pruebas dirigidas. No debe marcarse la tarea completa todavía: faltan la fusión con la base actual, correcciones de coherencia, cumplimiento visual de la librería y pruebas del ciclo del polling y del mapa real.
+El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación, permisos, polling, mapa, estados y pruebas dirigidas. También están corregidas la coherencia ante `403/404` y la conservación del encuadre. Quedan pendientes el cumplimiento visual de `@ai27-tech/ui` (tarea 12), la revisión visual/de teclado (16), la regresión con «Sin señal» (17) y el proveedor productivo de teselas (18).
 
 ### Decisiones cerradas que no se reabren
 

@@ -8,6 +8,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
+import { esNoEncontrado, esProhibido } from '@/lib/api/errors';
 import { listarPosicionesViaje } from '@/lib/api/posiciones';
 import { obtenerAsignacion } from '@/lib/api/viajeDetalle';
 import { POSICIONES_POLLING_MS } from '@/lib/constants';
@@ -36,6 +37,7 @@ export function usePosicionesViaje(
     retry: false,
     enabled: habilitado,
     refetchInterval: opciones.enCurso ? POSICIONES_POLLING_MS : false,
+    refetchIntervalInBackground: false,
   });
 
   // Misma clave que la ficha técnica: la escolta de ESTE viaje, para el nombre legible.
@@ -46,11 +48,15 @@ export function usePosicionesViaje(
     enabled: habilitado,
   });
 
+  const error = posicionesQuery.isError ? (posicionesQuery.error as Error) : null;
+  // Un 403 o 404 invalida el recurso: no se conservan posiciones de una lectura anterior.
+  const errorInvalidaDatos = esNoEncontrado(error) || esProhibido(error);
+
   return {
-    posiciones: posicionesQuery.data?.posiciones ?? [],
+    posiciones: errorInvalidaDatos ? [] : (posicionesQuery.data?.posiciones ?? []),
     escolta: escoltaQuery.data ?? [],
     cargando: posicionesQuery.isPending,
-    error: posicionesQuery.isError ? (posicionesQuery.error as Error) : null,
+    error,
     reintentar: () => void posicionesQuery.refetch(),
   };
 }

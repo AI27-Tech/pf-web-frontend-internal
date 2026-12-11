@@ -32,6 +32,7 @@ function escaparHtml(texto: string): string {
 export default function MapaPosiciones({ marcas }: { readonly marcas: readonly MarcaUnidad[] }) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
+  const unidadesEncuadradas = useRef<string | null>(null);
 
   useEffect(() => {
     if (!contenedor.current) return;
@@ -56,7 +57,11 @@ export default function MapaPosiciones({ marcas }: { readonly marcas: readonly M
 
   useEffect(() => {
     const instancia = mapa.current;
-    if (!instancia || marcas.length === 0) return;
+    if (!instancia) return;
+    if (marcas.length === 0) {
+      unidadesEncuadradas.current = null;
+      return;
+    }
     // Sin interpolación: cada vuelta del polling reemplaza las marcas en su posición reportada.
     // `divIcon` evita los PNG por defecto, que el bundler no resuelve. El punto queda en el
     // anclaje exacto (centro del ícono de 16 px); la etiqueta se desplaza a su derecha.
@@ -84,16 +89,22 @@ export default function MapaPosiciones({ marcas }: { readonly marcas: readonly M
       }),
     ).addTo(instancia);
     const limites = L.latLngBounds(marcas.map((m) => [m.lat, m.lon] as [number, number]));
-    // Margen amplio, sobre todo a la derecha, para que ninguna etiqueta quede cortada.
-    // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom fijo.
-    if (marcas.length === 1) instancia.setView(limites.getCenter(), 15, { animate: false });
-    else
-      instancia.fitBounds(limites, {
-        paddingTopLeft: [60, 60],
-        paddingBottomRight: [200, 60],
-        maxZoom: 17,
-        animate: false,
-      });
+    // El polling actualiza coordenadas, pero no debe deshacer el zoom o paneo del usuario.
+    // Solo se reencuadra cuando cambia el conjunto de unidades de la escolta.
+    const firmaUnidades = [...new Set(marcas.map((m) => m.unidadId))].sort().join('|');
+    if (unidadesEncuadradas.current !== firmaUnidades) {
+      // Margen amplio, sobre todo a la derecha, para que ninguna etiqueta quede cortada.
+      // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom fijo.
+      if (marcas.length === 1) instancia.setView(limites.getCenter(), 15, { animate: false });
+      else
+        instancia.fitBounds(limites, {
+          paddingTopLeft: [60, 60],
+          paddingBottomRight: [200, 60],
+          maxZoom: 17,
+          animate: false,
+        });
+      unidadesEncuadradas.current = firmaUnidades;
+    }
     return () => {
       capa.remove();
     };

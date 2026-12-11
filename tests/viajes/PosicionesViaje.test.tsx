@@ -1,19 +1,22 @@
 /*
- * Posición de la escolta en el detalle del viaje (DEC-159, corte C, tracer.51).
+ * Posición de la escolta en el detalle del viaje (DEC-159, corte C).
  *
  * Cubren: dos unidades con hora y antigüedad, rumbo -1 ("sin rumbo") y 0, velocidad 0,
- * lista vacía como estado vacío, 503 como aviso, 403 que oculta la sección, y roles sin
- * acceso (REA, COT, EJE) que no ven la sección ni llaman al BFF. El mapa (Leaflet) se
- * sustituye: aquí se prueba la lógica, no el canvas.
+ * lista vacía como estado vacío, 503 como aviso, 403 que oculta la sección, 404 sin datos
+ * anteriores, delegación de 401 y roles sin acceso (REA, COT, EJE). El mapa (Leaflet) se
+ * sustituye aquí; sus marcadores y encuadre se prueban en MapaPosiciones.test.tsx y el
+ * ciclo del polling en PosicionesPolling.test.tsx.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import { SeccionPosicionesViaje } from '@/features/viajes/posiciones/SeccionPosicionesViaje';
 import { textoRumbo, textoVelocidad } from '@/features/viajes/posiciones/formatoPosicion';
+import { onCut, restablecerCorte } from '@/lib/api/sessionCut';
+import { tokenStore } from '@/lib/api/tokenStore';
 import { API_PREFIX, leerCadenciaPolling, POSICIONES_POLLING_MS_DEFECTO } from '@/lib/constants';
 import { posicionesDemo } from '@/mocks/posiciones';
 
@@ -35,6 +38,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   llamadas.posiciones = 0;
+  restablecerCorte();
 });
 afterAll(() => server.close());
 
@@ -62,11 +66,12 @@ function servir(posiciones: () => Response) {
 
 function pintar(rol: string, estado = 'EN_TRANSITO') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const vista = render(
     <QueryClientProvider client={queryClient}>
       <SeccionPosicionesViaje viajeId="VJ-1" rol={rol} estado={estado} />
     </QueryClientProvider>,
   );
+  return { ...vista, queryClient };
 }
 
 describe('formato de una posición', () => {
@@ -140,6 +145,40 @@ describe('SeccionPosicionesViaje', () => {
     await waitFor(() =>
       expect(screen.queryByText('Posición de la escolta')).not.toBeInTheDocument(),
     );
+  });
+
+  it('404 posterior a una lectura exitosa retira las marcas y la lista anteriores', async () => {
+    let responder = () => HttpResponse.json({ viaje_id: 'VJ-1', posiciones: posicionesDemo() });
+    servir(() => responder());
+    const { queryClient } = pintar('monitorista');
+
+    expect(await screen.findByTestId('mapa')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Unidades de la escolta' })).toBeInTheDocument();
+
+    responder = () => HttpResponse.json({ mensaje: 'no existe' }, { status: 404 });
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['viaje', 'VJ-1', 'posiciones'] });
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('mapa')).not.toBeInTheDocument());
+    expect(screen.queryByRole('list', { name: 'Unidades de la escolta' })).not.toBeInTheDocument();
+    expect(screen.getByText('Viaje no encontrado')).toBeInTheDocument();
+  });
+
+  it('401 delega el corte al flujo de sesión', async () => {
+    restablecerCorte();
+    tokenStore.limpiar();
+    const motivos: string[] = [];
+    const desuscribir = onCut((motivo) => motivos.push(motivo));
+    try {
+      servir(() => HttpResponse.json({ mensaje: 'no autorizado' }, { status: 401 }));
+      pintar('monitorista');
+
+      await waitFor(() => expect(motivos).toEqual(['sesion_finalizada']));
+    } finally {
+      desuscribir();
+      restablecerCorte();
+    }
   });
 
   it.each(['reaccion', 'cotizacion', 'ejecutivo'])(

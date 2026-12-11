@@ -1,5 +1,5 @@
 /*
- * Contratos de la posición de la escolta (corte C de DEC-159, tracer.51).
+ * Contratos de la posición de la escolta (corte C de DEC-159).
  *
  * Alias estables sobre los tipos generados de `@ai27-tech/contracts`.
  */

@@ -1,5 +1,5 @@
 /*
- * Wrapper de dominio para la posición de la escolta (corte C de DEC-159, tracer.51).
+ * Wrapper de dominio para la posición de la escolta (corte C de DEC-159).
  *
  * La lista llega vacía si el viaje no está en curso o no hay posición: no es un error.
  */
