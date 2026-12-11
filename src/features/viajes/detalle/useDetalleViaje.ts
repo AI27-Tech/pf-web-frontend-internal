@@ -29,6 +29,7 @@ import type { EstadoViaje, ViajeDetalle, ViajeInterno } from '@/lib/contracts/vi
 
 import { fechaHoraAISO } from '../crear/adaptadorCrearViaje';
 import { accionesDesde } from './accionesTransicion';
+import { detailRefreshInterval } from './detailRefresh';
 
 export interface UseDetalleViajeOptions {
   /** Habilita la lectura del roster cuando el formulario de asignación está abierto. */
@@ -45,7 +46,10 @@ export interface DetalleViajeHook {
   readonly acciones: EstadoViaje[];
   /** true mientras la petición de lectura está en curso y no hay datos. */
   readonly cargando: boolean;
-  /** Error de la petición de lectura, o null si no hubo. */
+  /**
+   * Error de la carga inicial, o null si no hubo. Un fallo de un refresco con datos
+   * previos no aparece aquí: el detalle se conserva (E2-T14).
+   */
   readonly error: Error | null;
   /** true si cualquier operación activa requiere delegar la sesión. */
   readonly esNoAutorizado: boolean;
@@ -94,6 +98,11 @@ export function useDetalleViaje(
     queryKey: ['viaje', id],
     queryFn: () => obtenerDetalle(id, accessToken),
     retry: false,
+    // La condición SIN_SENAL se abre y se cierra en el servidor: el detalle se
+    // refresca solo mientras el viaje está en curso (E2-T14).
+    refetchInterval: (queryState) => detailRefreshInterval(queryState.state.data?.viaje.estado),
+    // Con la pestaña oculta no se consulta; al volver, TanStack Query reanuda.
+    refetchIntervalInBackground: false,
   });
 
   const rosterQuery = useQuery({
@@ -114,7 +123,10 @@ export function useDetalleViaje(
 
   const viajeInterno = query.data?.viaje ?? null;
   const condicionesActivas = query.data?.condiciones_activas ?? [];
-  const error = query.isError ? (query.error as Error) : null;
+  // Un fallo de refresco con datos previos no reemplaza el detalle por el error:
+  // la condición puede cambiar en el siguiente ciclo. 401/403/404 se clasifican
+  // aparte desde query.error y conservan su pantalla (E2-T14).
+  const initialError = query.isError && query.data === undefined ? (query.error as Error) : null;
   const errorUnidades = rosterQuery.isError ? (rosterQuery.error as Error) : null;
 
   const acciones =
@@ -244,7 +256,7 @@ export function useDetalleViaje(
     condicionesActivas,
     acciones,
     cargando: query.isPending,
-    error,
+    error: initialError,
     esNoAutorizado,
     esProhibido: esProhibidoDetalle,
     esNoEncontrado: esNoEncontrado(query.error),
