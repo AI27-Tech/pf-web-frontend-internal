@@ -43,8 +43,9 @@ function flushAnimationFrame() {
   for (const callback of pending) callback(0);
 }
 
-function completeNavigation() {
+function completeNavigation({ userInitiated = true }: { userInitiated?: boolean } = {}) {
   act(() => {
+    if (userInitiated) window.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     router.emitRendered();
     flushAnimationFrame();
   });
@@ -97,6 +98,35 @@ describe('ScreenAccessibility', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('no mueve el foco en la redirección automática de la carga inicial', () => {
+    router.pathname = '/';
+    const view = render(<View title="Cargando" />);
+    router.pathname = '/monitoreo/dashboard';
+    view.rerender(<View title="Dashboard de Monitoreo" />);
+
+    completeNavigation({ userInitiated: false });
+
+    expect(screen.getByRole('heading', { name: 'Dashboard de Monitoreo' })).not.toHaveFocus();
+
+    router.pathname = '/catalogos';
+    view.rerender(<View title="Catálogos" />);
+    completeNavigation();
+
+    expect(screen.getByRole('heading', { name: 'Catálogos' })).toHaveFocus();
+  });
+
+  it('conserva el contador del título cuando cambia un query param sin cambiar el título', () => {
+    router.pathname = '/emergencias';
+    const view = render(<View title="Emergencias" />);
+    document.title = '(2) Emergencias · AI27 · Panel interno';
+    router.search = { filtro: 'abiertas' };
+
+    view.rerender(<View title="Emergencias" />);
+    completeNavigation();
+
+    expect(document.title).toBe('(2) Emergencias · AI27 · Panel interno');
+  });
+
   it('mueve el foco al h1 cuando cambia la pantalla', () => {
     const view = render(<View title="Viajes" />);
     router.pathname = '/catalogos';
@@ -113,11 +143,28 @@ describe('ScreenAccessibility', () => {
     expect(heading).toHaveFocus();
   });
 
+  it('mueve el foco cuando la navegación viene de atrás o adelante', () => {
+    const view = render(<View title="Viajes" />);
+    router.pathname = '/catalogos';
+
+    view.rerender(<View title="Catálogos" />);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      router.emitRendered();
+      flushAnimationFrame();
+    });
+
+    expect(screen.getByRole('heading', { name: 'Catálogos' })).toHaveFocus();
+  });
+
   it('solo enfoca el destino final si llegan navegaciones antes del cuadro', () => {
     const view = render(<View title="Viajes" />);
     router.pathname = '/catalogos';
     view.rerender(<View title="Catálogos" />);
-    act(() => router.emitRendered());
+    act(() => {
+      window.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      router.emitRendered();
+    });
     expect(frames.size).toBe(1);
 
     router.pathname = '/emergencias';

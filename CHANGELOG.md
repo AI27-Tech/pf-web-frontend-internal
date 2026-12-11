@@ -11,10 +11,10 @@
 - **`BandejaEmergencias.tsx`:** el contador de casos abiertos se compone con el título institucional completo. Al salir ya no restaura un título capturado que podría pisar el de la pantalla destino.
 - **Pruebas:** `screen-metadata.test.ts`, `screen-accessibility.test.tsx` y `e2e/screen-navigation.spec.ts`; se amplía `BandejaEmergencias.test.tsx` con el contador y la salida de la bandeja.
   **Decisiones:** sin cambios de contrato ni de `@ai27-tech/ui`; no se declara `BRECHA-UI` porque el foco es responsabilidad del portal. `/solicitudes?id=` sí cambia la identidad de pantalla; `vista`, `conversacion`, `seccion`, filtros y paginación no.
-  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (150 archivos, 2143 pruebas) y `playwright e2e/screen-navigation.spec.ts` (1/1) sin errores. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG.
+  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (150 archivos, 2147 pruebas) y `playwright e2e/screen-navigation.spec.ts` (1/1) sin errores. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG.
   **Archivos modificados:**
 - `src/app/shell/ScreenAccessibility.tsx`, `src/lib/navigation/screenMetadata.ts`, `src/routes/__root.tsx`, `src/features/emergencias/BandejaEmergencias.tsx`
-- `tests/layout/screen-metadata.test.ts`, `tests/layout/screen-accessibility.test.tsx`, `tests/emergencias/BandejaEmergencias.test.tsx`, `e2e/screen-navigation.spec.ts`
+- `tests/layout/screen-metadata.test.ts`, `tests/layout/screen-accessibility.test.tsx`, `tests/emergencias/BandejaEmergencias.test.tsx`, `tests/emergencias/polling.test.tsx`, `e2e/screen-navigation.spec.ts`
 - `.kiro/specs/titulo-pestana-foco-navegacion/`, `CHANGELOG.md`
 
 ## 2026:12:10 17:51

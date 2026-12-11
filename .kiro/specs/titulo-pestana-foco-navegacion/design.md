@@ -1,6 +1,6 @@
-# Design Document
+# Documento de diseño
 
-## Overview
+## Panorama general
 
 Se agrega una pieza transversal, sin cambios de contrato ni de UI visual: un resolvedor puro de metadatos de pantalla y un componente `ScreenAccessibility` montado en la ruta raíz. El primero decide **qué título corresponde** y **si cambió la pantalla**; el segundo aplica `document.title` y mueve el foco cuando esa identidad cambia.
 
@@ -15,7 +15,7 @@ La solución no modifica `PageHeader`. La versión instalada de `@ai27-tech/ui` 
 - **Contrato:** no aplica; no hay lectura ni escritura HTTP nueva.
 - **Base:** rama `feat/titulo-pestana-foco-navegacion` desde `pf-wfi-d` en `8448682` (PR #54 integrado). Independiente del PR #42 del mapa.
 
-## Architecture
+## Arquitectura
 
 ### Archivos
 
@@ -50,13 +50,13 @@ La separación de efectos es intencional: un cambio de query params puede actual
 **D-2. [PROPUESTA] Formato del título.** `buildScreenTitle(title)` produce:
 
 ```ts
-const SUFIJO = 'AI27 · Panel interno';
-const tituloCompleto = title ? `${title} · ${SUFIJO}` : SUFIJO;
+const TITLE_SUFFIX = 'AI27 · Panel interno';
+const fullTitle = title ? `${title} · ${TITLE_SUFFIX}` : TITLE_SUFFIX;
 ```
 
 El título propio va primero para que la parte útil no se trunce al inicio. El `index.html` conserva `AI27 · Panel interno` como título previo a JavaScript. Los textos se toman de los `h1` vigentes; si la tarjeta de Trello trae otra redacción, solo cambia esta tabla.
 
-**D-3. Foco después del render confirmado, sin robarlo en carga inicial.** El componente se suscribe a `onRendered` del router en lugar de reaccionar solo a `pathname`: con rutas de carga diferida, el `h1` nuevo puede no existir todavía cuando cambia la URL. Una referencia guarda la última identidad enfocada; el primer montaje no mueve foco porque la identidad ya es la de la ruta inicial. El `requestAnimationFrame` posterior al evento espera al pintado. No se usa `preventScroll`: enfocar el encabezado también lo acerca cuando el `main` conservaba desplazamiento. No se agrega restauración de scroll propia.
+**D-3. Foco después del render confirmado y solo tras navegación de la persona.** El componente se suscribe a `onRendered` del router en lugar de reaccionar solo a `pathname`: con rutas de carga diferida, el `h1` nuevo puede no existir todavía cuando cambia la URL. Una referencia guarda la última identidad enfocada y otra marca si hubo interacción (`pointerdown`, `keydown`, `click` o `popstate`). Así, una redirección automática de la carga inicial (`/` hacia la ruta del rol) o un corte de sesión no roban foco. El `requestAnimationFrame` posterior al evento espera al pintado. No se usa `preventScroll`: enfocar el encabezado también lo acerca cuando el `main` conservaba desplazamiento. No se agrega restauración de scroll propia.
 
 **D-4. Identidad de pantalla.** `resolveScreenIdentity` normaliza la diagonal final y devuelve el `pathname`. La única excepción actual es `/solicitudes`: con `id` no vacío devuelve `/solicitudes?id=<id>`; sin `id`, devuelve `/solicitudes`. Los cambios de `vista`, `conversacion`, `seccion`, filtros o paginación no cambian la identidad. Abrir una conversación dentro de `/conversaciones` es una selección local, no un cambio de pantalla; abrir una solicitud sí reemplaza la bandeja por su detalle.
 
@@ -64,7 +64,7 @@ El título propio va primero para que la parte útil no se trunce al inicio. El 
 
 **D-6. Contador de emergencias.** `BandejaEmergencias` deja de capturar y restaurar `document.title`. En su efecto compone `buildScreenTitle('Emergencias')` y antepone `(n) ` o `(n+) ` cuando corresponde. Si no hay casos abiertos, escribe el título base. Al desmontarse no hace nada: la nueva pantalla ya es dueña del título y una limpieza restaurando el valor anterior podría pisarlo.
 
-**D-7. Sin foco en controles locales.** El foco depende únicamente de la identidad, no del objeto `search` completo. Cambiar una pestaña, un filtro o una conversación no ejecuta el efecto. El manejo de foco de `Modal`, formularios y menús sigue siendo de esos componentes.
+**D-7. Sin foco ni reescritura de título en controles locales.** El foco depende únicamente de la identidad, no del objeto `search` completo: cambiar una pestaña, un filtro o una conversación no lo mueve. El efecto del título depende del título ya resuelto, no de `search`, así un query param que no cambia el título tampoco borra el contador de emergencias. El manejo de foco de `Modal`, formularios y menús sigue siendo de esos componentes.
 
 **D-8. Accesibilidad verificable, sin declarar conformidad.** Las pruebas unitarias y de integración comprueban título y `activeElement`; el e2e recorre el router real con teclado. La revisión manual cubre lector de pantalla y comportamiento visual. Las pruebas automatizadas no sustituyen esa revisión ni certifican WCAG.
 
@@ -112,13 +112,15 @@ Las diagonales finales se normalizan: `/viajes` y `/viajes/` producen el mismo r
 `screen-accessibility.test.tsx` monta un arnés con un `main` y un `h1` cambiantes. Se controla `useRouterState` para cambiar ubicación y se usa `requestAnimationFrame` determinista:
 
 - carga inicial: título correcto y foco intacto;
+- redirección automática de `/`: título final correcto y foco intacto; la siguiente navegación de la persona sí enfoca;
 - navegación: `document.activeElement` es el nuevo `h1`, con `tabIndex = -1`;
 - navegación consecutiva: solo se enfoca el destino final;
 - regreso del navegador: mismo comportamiento;
 - query params de filtros o conversación: título base y foco intactos;
 - `/solicitudes?id=A`: título y foco de detalle;
+- ruta desconocida: título institucional, sin conservar el anterior;
 - pantalla sin `h1`: foco en `main`;
-- emergencia: el contador antepone `(n) ` o `(n+) ` sin perder el sufijo.
+- emergencia: el contador antepone `(n) ` o `(n+) ` sin perder el sufijo, se actualiza sin mover el foco y sobrevive a cambios de query param que no cambian el título.
 
 ### E2E y manual
 
