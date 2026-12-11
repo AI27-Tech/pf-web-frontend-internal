@@ -1,14 +1,14 @@
 # CHANGELOG
 
-## 2026:12:10 16:17
+## 2026:12:10 17:51
 
 **Resumen:** E2-T12, cierre de la revisión del PR #54. El filtro «Enlace» solo se ofrece cuando el estado de los enlaces se conoce; si la consulta falla o queda parcial, se retira y limpia su selección. Se corrigieron las citas a DEC-173 y se verificó por qué beta.3 y los ajustes de pruebas viajan juntos.
 **Cambios:**
 
-- **`SeccionVehiculos` / `SeccionCatalogo`:** el filtro «Enlace» desaparece durante carga, error o recorrido parcial de los enlaces vigentes. Si estaba aplicado, la selección se limpia para que la tabla no quede vacía sin explicación; la tabla muestra «Sin dato» y no ofrece el icono.
+- **`SeccionVehiculos` / `SeccionCatalogo`:** el filtro «Enlace» desaparece durante carga, error o recorrido parcial de los enlaces vigentes. Si estaba aplicado, se elimina solo esa selección y se conservan las demás; la tabla muestra «Sin dato» y no ofrece el icono.
 - **DEC-173 #6:** con beta.2 el e2e pasa 4/4, pero 3 pruebas unitarias del filtro fallan porque buscan `role="option"`; con beta.3 esas pruebas pasan 30/30. Beta.3 y los ajustes `button` → `option` se quedan juntos por esa evidencia, no por preferencia.
 - **Trazabilidad:** `BRECHAS.md`, `requirements.md` (R11.8/R11.9), `design.md` (D-10/D-11) y comentarios de `enlacesMotive.ts`, `ContadorSinEnlazar.tsx` y `mensajes.ts` alineados con DEC-173.
-- **Pruebas:** nuevos casos para filtro ausente con error o recorrido parcial y para limpiar una selección previa cuando la consulta pasa a error.
+- **Pruebas:** nuevos casos para filtro ausente con error o recorrido parcial y para limpiar una selección previa cuando la consulta pasa a error. Se verifica que el filtro de tipo se conserva cuando se retira el de enlace.
   **Nota:** las entradas anteriores de E2-T12 son bitácora de estados intermedios de la rama; el estado final es el de esta entrada y el de DEC-163, DEC-169 y DEC-173.
   **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (148 archivos, 2105 pruebas) y `playwright` (70 pruebas) sin errores. `prettier --check` de los archivos tocados sin errores.
   **Archivos modificados:**

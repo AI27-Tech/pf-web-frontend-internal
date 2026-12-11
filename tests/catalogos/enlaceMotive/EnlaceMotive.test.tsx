@@ -89,13 +89,18 @@ async function abrirFiltros() {
   return screen.findByRole('dialog', { name: 'Filtros' });
 }
 
-/** Abre el panel «Filtros» y elige una opción del filtro «Enlace». */
-async function filtrarPorEnlace(opcion: 'Enlazado' | 'Sin enlazar') {
-  const panel = await abrirFiltros();
-  const campo = within(panel).getByText('Enlace').closest('label')?.parentElement as HTMLElement;
+/** Abre el panel «Filtros» y elige una opción de un filtro por su etiqueta. */
+async function elegirFiltro(etiqueta: string, opcion: string) {
+  const panel = screen.queryByRole('dialog', { name: 'Filtros' }) ?? (await abrirFiltros());
+  const campo = within(panel).getByText(etiqueta).closest('label')?.parentElement as HTMLElement;
   await userEvent.click(within(campo).getByRole('button'));
   // El listbox sale en un portal fuera del panel: un clic con puntero lo cerraría antes de elegir.
   fireEvent.click(await screen.findByRole('option', { name: opcion }));
+}
+
+/** Elige una opción del filtro «Enlace». */
+async function filtrarPorEnlace(opcion: 'Enlazado' | 'Sin enlazar') {
+  await elegirFiltro('Enlace', opcion);
 }
 describe('Enlace de Motive — acceso por rol (R1)', () => {
   it('el jefe operativo ve la columna «Motive», sin «Editar» ni alta', async () => {
@@ -339,10 +344,12 @@ describe('Enlace de Motive — enlaces vigentes que fallan (R11)', () => {
     expect(within(panel).queryByText('Enlace')).toBeNull();
   });
 
-  it('limpia el filtro aplicado cuando la consulta de enlaces pasa a error', async () => {
+  it('limpia solo el filtro retirado y conserva los demás cuando los enlaces pasan a error', async () => {
     const { client } = renderCatalogos();
     await screen.findByText('P-101');
     await waitFor(() => expect(within(filaDe('P-101')).getByText('Enlazado')).toBeInTheDocument());
+    await elegirFiltro('Tipo', 'Coche');
+    await waitFor(() => expect(screen.queryByText('M-07')).toBeNull());
     await filtrarPorEnlace('Sin enlazar');
     await waitFor(() => expect(screen.queryByText('P-101')).toBeNull());
     expect(screen.getByText('P-102')).toBeInTheDocument();
@@ -355,8 +362,9 @@ describe('Enlace de Motive — enlaces vigentes que fallan (R11)', () => {
     await client.invalidateQueries({ queryKey: CLAVE_ENLACES_VIGENTES });
 
     await waitFor(() => expect(within(filaDe('P-101')).getByText('Sin dato')).toBeInTheDocument());
-    // El filtro desaparece y su selección no deja la tabla vacía.
+    // El filtro de enlace desaparece sin borrar el filtro de tipo.
     expect(screen.getByText('P-102')).toBeInTheDocument();
+    expect(screen.queryByText('M-07')).toBeNull();
     const panel = screen.queryByRole('dialog', { name: 'Filtros' }) ?? (await abrirFiltros());
     expect(within(panel).queryByText('Enlace')).toBeNull();
   });

@@ -5,7 +5,7 @@
  * la búsqueda, los filtros y la paginación se resuelven aquí, en la UI.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 
 import { Button, EmptyState, FilterTable, Pagination, Stack } from '@ai27-tech/ui';
 import type { Column, FilterDefinition, FilterValues } from '@ai27-tech/ui';
@@ -22,6 +22,21 @@ function normalizar(texto: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+}
+
+type AccionFiltros =
+  | { readonly tipo: 'sincronizar'; readonly claves: ReadonlySet<string> }
+  | { readonly tipo: 'establecer'; readonly valores: FilterValues }
+  | { readonly tipo: 'limpiar' };
+
+/** La selección solo conserva filtros que siguen disponibles. */
+function reducerFiltros(valores: FilterValues, accion: AccionFiltros): FilterValues {
+  if (accion.tipo === 'limpiar') return {};
+  if (accion.tipo === 'establecer') return accion.valores;
+  const siguientes = Object.fromEntries(
+    Object.entries(valores).filter(([clave]) => accion.claves.has(clave)),
+  );
+  return Object.keys(siguientes).length === Object.keys(valores).length ? valores : siguientes;
 }
 
 export interface SeccionCatalogoProps<T extends { readonly id: string; readonly estado: string }> {
@@ -54,20 +69,23 @@ export function SeccionCatalogo<T extends { readonly id: string; readonly estado
   placeholderBusqueda,
 }: SeccionCatalogoProps<T>) {
   const [busqueda, setBusqueda] = useState('');
-  // Si cambia el conjunto de filtros disponibles, las selecciones anteriores dejan de aplicar:
-  // no se puede seguir filtrando por un control que ya no está en pantalla.
+  // Si el padre retira un filtro, solo se elimina esa clave; las demás selecciones se conservan.
   const firmaFiltros = filtros.map((filtro) => filtro.key).join('|');
-  const [filtrosAplicados, setFiltrosAplicados] = useState<{
-    firma: string;
-    valores: FilterValues;
-  }>({
-    firma: firmaFiltros,
-    valores: {},
-  });
-  const valores = useMemo(
-    () => (filtrosAplicados.firma === firmaFiltros ? filtrosAplicados.valores : {}),
-    [filtrosAplicados, firmaFiltros],
+  const clavesFiltros = useMemo(
+    () => new Set(firmaFiltros ? firmaFiltros.split('|') : []),
+    [firmaFiltros],
   );
+  const [filtrosAplicados, dispatchFiltros] = useReducer(reducerFiltros, {});
+  const valores = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(filtrosAplicados).filter(([clave]) => clavesFiltros.has(clave)),
+      ),
+    [clavesFiltros, filtrosAplicados],
+  );
+  useEffect(() => {
+    dispatchFiltros({ tipo: 'sincronizar', claves: clavesFiltros });
+  }, [clavesFiltros]);
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState(TAMANOS_DE_PAGINA[0] ?? 10);
 
@@ -99,7 +117,7 @@ export function SeccionCatalogo<T extends { readonly id: string; readonly estado
 
   const limpiar = () => {
     setBusqueda('');
-    setFiltrosAplicados({ firma: firmaFiltros, valores: {} });
+    dispatchFiltros({ tipo: 'limpiar' });
     setPagina(1);
   };
 
@@ -138,13 +156,7 @@ export function SeccionCatalogo<T extends { readonly id: string; readonly estado
         filters={filtros}
         filterValues={valores}
         onFilterChange={(clave, valor) => {
-          setFiltrosAplicados((previos) => ({
-            firma: firmaFiltros,
-            valores: {
-              ...(previos.firma === firmaFiltros ? previos.valores : {}),
-              [clave]: valor,
-            },
-          }));
+          dispatchFiltros({ tipo: 'establecer', valores: { ...valores, [clave]: valor } });
           setPagina(1);
         }}
         {...(hayFiltros && { onClear: limpiar })}
