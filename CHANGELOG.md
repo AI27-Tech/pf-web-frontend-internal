@@ -494,6 +494,18 @@
 - `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
 - `CHANGELOG.md`
 
+## 2026:12:04 11:00
+
+**Resumen:** El mapa de posiciones de la escolta deja su formateador propio de hora y antigüedad y usa `src/lib/fechas.ts` (DEC-156 #6-#7), el único módulo de fechas del panel. Se funde `pf-wfi-d` con el PR 43, que ya corrigió la fecha de la tarjeta de servicio.
+
+**Cambios:**
+
+- **Posiciones:** la hora usa `formatearFechaHora` y la antigüedad `formatearRelativo`. Se borran `formatearHoraPosicion` y `antiguedadPosicion` de `formatoPosicion.ts`; quedan `textoRumbo` y `textoVelocidad`, que no son fechas.
+- **Formato visible:** la hora no cambia (`30 nov 2026, 14:05`). La antigüedad pasa de "hace 45 s" a "hace un momento" (menos de 1 min), y a partir de 24 h ya no se repite entre paréntesis.
+- **Pruebas:** `PosicionesViaje.test.tsx` ajustada. La prueba de formato del detalle en `FechaHoraYEta.test.tsx` se conserva: `pf-wfi-d` no prueba el detalle renderizado.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:03 19:00
 
 **Resumen:** El Lead decidió quitar «Últimos 7 días» del dashboard (DEC-160, enmienda DEC-136 #3, según la revisión del PR 43). Se vuelve al dashboard de una sola vista. Los cambios del commit `bc7463f` en el dashboard quedan sin efecto; la selección de la escolta y las sugerencias pequeñas se conservan.
