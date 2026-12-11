@@ -66,7 +66,7 @@ async function seleccionarEstado(etiquetaOpcion: string) {
   const trigger = triggers.find((b) => b.className.includes('_trigger_'));
   if (!trigger) throw new Error('no se encontró el trigger del select de estado');
   await userEvent.click(trigger);
-  await userEvent.click(screen.getByRole('button', { name: etiquetaOpcion }));
+  await userEvent.click(screen.getByRole('option', { name: etiquetaOpcion }));
 }
 
 /** El botón trigger del filtro de estado (afordancia visible del FilterBar). */
@@ -240,7 +240,7 @@ describe('E8-T7 · BandejaViajes — filtro y paginación (9.3)', () => {
     );
     renderBandeja();
     await userEvent.click(triggerFiltroEstado());
-    expect(screen.getByRole('button', { name: 'En recorrido' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'En recorrido' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /patrulla en camino/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'PATRULLA_EN_CAMINO' })).not.toBeInTheDocument();
   });

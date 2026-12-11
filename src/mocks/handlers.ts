@@ -74,6 +74,7 @@ import {
   unidadReservadaEnOtroViaje,
 } from './roster';
 import { handlersAdministracion } from './administracion';
+import { handlersEnlacesMotive } from './enlacesMotive';
 import { handlersSolicitudes } from './solicitudes';
 import type { CrearViajeEntrada } from '@/lib/contracts/viajes';
 import type {
@@ -85,6 +86,10 @@ import type { FichaTecnicaEntrada } from '@/lib/contracts/fichaTecnica';
 import type { IntencionSubidaAdjuntoEntrada } from '@/lib/contracts/adjuntos';
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
+
+/** Error con la forma del contrato (_comunes.yaml, Error): siempre `{ codigo, mensaje }`. */
+const respuestaError = (status: number, codigo: string, mensaje: string) =>
+  HttpResponse.json({ codigo, mensaje }, { status });
 
 /**
  * Viajes que cuenta un reporte: todos para quien no tiene alcance por cliente; para el resto,
@@ -278,6 +283,7 @@ export const handlersConversaciones = [
 
 export const handlers = [
   ...handlersRoster,
+  ...handlersEnlacesMotive,
   ...handlersAdministracion,
   ...handlersSolicitudes,
   ...handlersEmergencias,
@@ -310,7 +316,7 @@ export const handlers = [
       request.headers.get('x-mock-session-cut') === '1' ||
       request.headers.get('cookie')?.includes('ai27-mock-session-cut=1')
     ) {
-      return HttpResponse.json({ mensaje: 'Sesi├│n finalizada' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Sesión finalizada');
     }
     // Como el BFF: ejecutivo y reacción reciben 403; monitoreo ve solo los clientes de su alcance.
     const denegado = autorizarMock(request, 'viajes.listar');
@@ -399,7 +405,7 @@ export const handlers = [
     const detalle = obtenerDetalleViajeMock(id);
 
     if (!detalle) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
     return HttpResponse.json(detalle, { status: 200 });
@@ -421,22 +427,14 @@ export const handlers = [
     const detalle = obtenerDetalleViajeMock(id);
 
     if (!detalle) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
-    }
-
-    const rolSinFacultad = request.headers.get('x-mock-rol-sin-facultad');
-    if (rolSinFacultad === 'true' || rolSinFacultad === '1') {
-      return HttpResponse.json({ mensaje: 'Autorización insuficiente' }, { status: 403 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
     if (a_estado === EstadoViaje.Cerrado) {
       const motivoValido =
         body.motivo_cierre === 'normal' || body.motivo_cierre === 'por_incidencia';
       if (!motivoValido) {
-        return HttpResponse.json(
-          { mensaje: 'El motivo de cierre es obligatorio.' },
-          { status: 400 },
-        );
+        return respuestaError(400, 'validacion', 'El motivo de cierre es obligatorio.');
       }
 
       // Simula la carrera entre la lectura del detalle y la confirmación.
@@ -450,7 +448,11 @@ export const handlers = [
       const codigo409 = request.headers.get('x-mock-409-generico');
       const codigoConflicto = codigo409 === 'true' || codigo409 === '1' ? 'conflicto' : undefined;
       const conflicto = (codigo: string) =>
-        HttpResponse.json({ error: { codigo: codigoConflicto ?? codigo } }, { status: 409 });
+        respuestaError(
+          409,
+          codigoConflicto ?? codigo,
+          'La operación no es válida para el estado actual del viaje.',
+        );
 
       if (detalle.viaje.estado === EstadoViaje.EnTransito) {
         if (body.motivo_cierre !== 'por_incidencia') {
@@ -470,10 +472,15 @@ export const handlers = [
     const exito = transicionarViajeMock(id, a_estado);
 
     if (!exito) {
-      // Como `operacion` -m (internal/viajes/transicion.go): 409 `conflicto` genérico.
-      // BRECHA-CONTRATO: bff.yaml declara `transicion_no_permitida`, que el backend no emite.
+      // Código del contrato (bff.yaml tracer.53, `transicion_no_permitida`).
+      // BRECHA-CONTRATO (tracer.53): `operacion` (internal/viajes/transicion.go) responde hoy 409
+      // `conflicto`. Es un defecto del backend ya decidido: emitirá `transicion_no_permitida`.
+      // Al llegar, se retira esta marca.
       return HttpResponse.json(
-        { codigo: 'conflicto', mensaje: 'La transición no es válida desde el estado actual.' },
+        {
+          codigo: 'transicion_no_permitida',
+          mensaje: 'La transición no es válida desde el estado actual.',
+        },
         { status: 409 },
       );
     }
@@ -495,7 +502,11 @@ export const handlers = [
     const exito = fijarEtaMock(id, eta_estimado);
 
     if (!exito) {
-      return HttpResponse.json({ error: { codigo: 'viaje_en_estado_terminal' } }, { status: 409 });
+      return respuestaError(
+        409,
+        'viaje_en_estado_terminal',
+        'El viaje está en un estado terminal.',
+      );
     }
 
     // Devolver el detalle completo actualizado
@@ -516,7 +527,7 @@ export const handlers = [
     const fecha_hora_servicio = body.fecha_hora_servicio ?? '';
 
     if (!obtenerDetalleViajeMock(id)) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
     const exito = completarFechaHoraMock(id, fecha_hora_servicio);
@@ -566,12 +577,16 @@ export const handlers = [
 
     const detalleAsignacion = obtenerDetalleViajeMock(id);
     if (!detalleAsignacion) {
-      return HttpResponse.json({ mensaje: 'Viaje no encontrado' }, { status: 404 });
+      return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
     }
 
-    // Mismo orden y códigos que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
-    // `{ codigo, mensaje }` (_comunes.yaml `Error`). BRECHA-CONTRATO: el backend responde 409
-    // `conflicto`, no el `recurso_no_disponible` que declara bff.yaml.
+    // Mismo orden de validación que `operacion` -m (internal/asignacion/servicio.go). Cuerpo plano
+    // `{ codigo, mensaje }` (_comunes.yaml `Error`). Unidad desactivada o reservada: el único 409
+    // que declara bff.yaml (tracer.53) es `recurso_no_disponible`.
+    // BRECHA-CONTRATO (tracer.53): `operacion` responde hoy 409 `conflicto`. Es un defecto del
+    // backend ya decidido: emitirá `recurso_no_disponible`. Al llegar, se retira esta marca.
+    // El viaje fuera de APROBADO no tiene código definido (ni en el contrato ni en `operacion`):
+    // el mock sigue emitiendo `conflicto`, como el backend, hasta que se defina.
     const rechazo = (status: 400 | 409, codigo: string, mensaje: string) =>
       HttpResponse.json({ codigo, mensaje }, { status });
     if (detalleAsignacion.viaje.estado !== EstadoViaje.Aprobado) {
@@ -588,7 +603,7 @@ export const handlers = [
       (unidad_id) => unidadDelRosterMock(unidad_id)?.activa !== true,
     );
     if (unidadInactiva) {
-      return rechazo(409, 'conflicto', `La unidad ${unidadInactiva} está desactivada.`);
+      return rechazo(409, 'recurso_no_disponible', `La unidad ${unidadInactiva} está desactivada.`);
     }
 
     const url = new URL(request.url);
@@ -599,7 +614,7 @@ export const handlers = [
       unidadReservadaEnOtroViaje(unidad_id, id),
     );
     if (conflictoForzado || unidadReservada) {
-      return rechazo(409, 'conflicto', 'Una unidad ya está reservada en esa ventana.');
+      return rechazo(409, 'recurso_no_disponible', 'Una unidad ya está reservada en esa ventana.');
     }
 
     const asignacion = asignarEscoltaMock(id, unidades_ids, unidadDelRosterMock);
@@ -614,15 +629,6 @@ export const handlers = [
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-expediente') === 'prohibido') {
-      return HttpResponse.json(
-        {
-          codigo: 'prohibido',
-          mensaje: 'No tienes autorización para descargar este expediente.',
-        },
-        { status: 403 },
-      );
-    }
     const expediente =
       request.headers.get('x-mock-expediente') === 'inexistente'
         ? null
@@ -637,15 +643,12 @@ export const handlers = [
   }),
 
   // --- E8-T17 · Bloque B: dashboard (reportes del bff, datos demo) ---
-  // Variantes por cabecera: `x-mock-frescura` (fresca | atrasada | no_informada | sin_datos)
-  // y `x-mock-reportes: prohibido` para el 403.
+  // Variante por cabecera: `x-mock-frescura` (fresca | atrasada | no_informada | sin_datos).
+  // El 401 y el 403 salen del rol del token (`reportes.ver`).
 
   // GET /reportes/viajes — `en_curso=true` sin rango, o `desde` + `hasta` sin `en_curso`.
   http.get(path('/reportes/viajes'), ({ request }) => {
-    if (request.headers.get('x-mock-reportes') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
-    }
-    const denegado = autorizarMock(request, 'reportes.ver', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'reportes.ver');
     if (denegado) return denegado;
     const url = new URL(request.url);
     const enCurso = url.searchParams.get('en_curso') === 'true';
@@ -664,10 +667,7 @@ export const handlers = [
 
   // GET /reportes/estados — exige `desde` y `hasta`.
   http.get(path('/reportes/estados'), ({ request }) => {
-    if (request.headers.get('x-mock-reportes') === 'prohibido') {
-      return HttpResponse.json({ mensaje: 'Sin autorización.' }, { status: 403 });
-    }
-    const denegado = autorizarMock(request, 'reportes.ver', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'reportes.ver');
     if (denegado) return denegado;
     const url = new URL(request.url);
     if (!url.searchParams.has('desde') || !url.searchParams.has('hasta')) {
@@ -689,12 +689,6 @@ export const handlers = [
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
-        { status: 403 },
-      );
-    }
     return HttpResponse.json(listarAdjuntosMock(id), { status: 200 });
   }),
 
@@ -703,12 +697,6 @@ export const handlers = [
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
-        { status: 403 },
-      );
-    }
     const rechazo = request.headers.get('x-mock-adjunto-rechazo');
     if (rechazo === 'formato' || rechazo === 'tamano') {
       // El contrato no define códigos de máquina para estos rechazos: solo `400` genérico.
@@ -726,12 +714,6 @@ export const handlers = [
     const { id, aid } = params as { id: string; aid: string };
     const denegado = denegarAccesoViaje(request, id, 'monitoreo.consultar');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-adjuntos') === 'prohibido') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Sin autorización.' },
-        { status: 403 },
-      );
-    }
     const autorizacion = descargarAdjuntoMock(id, aid);
     if (autorizacion === null) {
       return HttpResponse.json({ codigo: 'no_encontrado', mensaje: 'No existe.' }, { status: 404 });
@@ -801,18 +783,12 @@ export const handlers = [
   }),
 
   // PATCH /viajes/{id}/incidencias/{iid} — resuelve una incidencia. Resolver es
-  // facultad de Supervisor/Coordinador: el header `x-mock-rol-sin-correccion`
-  // fuerza el 403 que impone el `bff` para un rol sin facultad.
+  // facultad de Supervisor/Coordinador: el 403 de un rol sin ella sale del token
+  // (`viaje.incidencia.resolver`), como lo impone el `bff`.
   http.patch(path('/viajes/:id/incidencias/:iid'), ({ params, request }) => {
     const { id, iid } = params as { id: string; iid: string };
     const denegado = denegarAccesoViaje(request, id, 'viaje.incidencia.resolver');
     if (denegado) return denegado;
-    if (request.headers.get('x-mock-rol-sin-correccion') === '1') {
-      return HttpResponse.json(
-        { codigo: 'prohibido', mensaje: 'Autorización insuficiente' },
-        { status: 403 },
-      );
-    }
     // BRECHA-CONTRATO: operacion (rama pf-op-m, internal/viajes/incidencia.go) responde
     // 404 al resolver una incidencia ya resuelta; el mock reproduce ese 404.
     let cursor: string | null = null;
@@ -895,7 +871,7 @@ export const handlers = [
         : undefined;
 
     if (!cuenta) {
-      return HttpResponse.json({ mensaje: 'Credenciales inválidas' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Credenciales inválidas');
     }
     reiniciarConversacionesMock({ sujetoId: sujetoDeCuenta(cuenta) });
     return HttpResponse.json(createSessionWire(cuenta), { status: 201 });
@@ -908,7 +884,7 @@ export const handlers = [
       request.headers.get('x-mock-session-cut') === '1' ||
       request.headers.get('cookie')?.includes('ai27-mock-session-cut=1')
     ) {
-      return HttpResponse.json({ mensaje: 'Sesión revocada' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Sesión revocada');
     }
     // Un cuerpo que no es JSON se trata como refresh_token ausente.
     let cuerpo: unknown = null;
@@ -924,7 +900,7 @@ export const handlers = [
       typeof refresh_token === 'string' ? cuentaPorRefreshToken(refresh_token) : undefined;
 
     if (!cuenta) {
-      return HttpResponse.json({ mensaje: 'Refresh token inválido' }, { status: 401 });
+      return respuestaError(401, 'no_autorizado', 'Refresh token inválido');
     }
     return HttpResponse.json(createSessionWire(cuenta), { status: 200 });
   }),

@@ -58,7 +58,7 @@ export async function iniciarSesion(credenciales: CredencialesEntrada): Promise<
     if (error instanceof ApiError && error.kind === 'noAutorizado') {
       throw new ApiError(
         'invalidCredentials',
-        'Correo, contraseña o código incorrectos',
+        'Usuario, contraseña o código incorrectos',
         error.status,
       );
     }

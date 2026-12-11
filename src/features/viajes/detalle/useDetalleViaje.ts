@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Hook de datos del detalle del viaje (E8-T8, E8-T10).
  *
  * Conecta la lectura del detalle, el roster y las mutaciones con TanStack Query,
@@ -130,8 +130,9 @@ export function useDetalleViaje(
     },
     onError: (mutationError) => {
       // Un 409 dice que el viaje ya no está donde la pantalla creía: se relee el detalle.
-      // BRECHA-CONTRATO: `operacion` -m responde `conflicto` genérico, no
-      // `transicion_no_permitida` (internal/viajes/transicion.go).
+      // BRECHA-CONTRATO (bff.yaml tracer.53): `operacion` responde `conflicto` genérico, no
+      // `transicion_no_permitida` (internal/viajes/transicion.go). Defecto del backend ya
+      // decidido: al corregirse, se retira esta marca.
       if (mutationError instanceof ApiError && mutationError.status === 409) {
         void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
       }

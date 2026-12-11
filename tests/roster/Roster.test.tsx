@@ -646,7 +646,7 @@ describe('Roster — cliente al que sirve una unidad', () => {
     await elegirVehiculo('P-102 · DEF-5678 (coche)');
     await alternarCustodio('María Torres');
     await abrirSelectorDeCliente();
-    await userEvent.click(await screen.findByRole('button', { name: 'Cliente Centro' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Cliente Centro' }));
     await userEvent.click(screen.getByRole('button', { name: 'Crear unidad' }));
     await screen.findByText('Unidad creada.');
     expect(cuerpos).toEqual([
@@ -690,7 +690,7 @@ describe('Roster — cliente al que sirve una unidad', () => {
     );
     expect(await screen.findByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
     await abrirSelectorDeCliente();
-    const opciones = await screen.findAllByRole('button', { name: 'Sin cliente' });
+    const opciones = await screen.findAllByRole('option', { name: 'Sin cliente' });
     await userEvent.click(opciones[opciones.length - 1]!);
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await screen.findByText('Unidad actualizada.');

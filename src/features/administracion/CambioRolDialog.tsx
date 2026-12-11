@@ -13,7 +13,8 @@ import {
   reducirDialogoConfirmacion,
   estaPendienteConfirmacion,
 } from './dialogoConfirmacionReducer';
-import { ETIQUETAS_ROL, mensajesDeExito, TEXTOS_ADMINISTRACION as TEXTOS } from './mensajes';
+import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
+import { mensajesDeExito, TEXTOS_ADMINISTRACION as TEXTOS } from './mensajes';
 import type { RelacionConSesion } from './relacionConSesion';
 import { claveEnvio, type EnvioUnico } from './useEnvioUnico';
 import { useAlAbrir } from './useAlAbrir';

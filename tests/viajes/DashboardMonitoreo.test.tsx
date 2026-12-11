@@ -17,7 +17,7 @@ const sesionFalsa = vi.hoisted(() => ({ rol: 'monitorista' as string }));
 
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
-    sesion: { accessToken: 'token-de-prueba' },
+    sesion: { accessToken: 'token-de-prueba', usuario: { id: 'u-1', rol: sesionFalsa.rol } },
     usuario: { rol: sesionFalsa.rol },
   }),
 }));
@@ -132,7 +132,7 @@ describe('DashboardMonitoreo · vista en curso', () => {
     const user = userEvent.setup();
 
     await user.click(triggerFiltro(0));
-    await user.click(screen.getByRole('button', { name: 'ASIGNADO' }));
+    await user.click(screen.getByRole('option', { name: 'Asignado' }));
 
     const tabla = screen.getByRole('table', { name: 'Viajes del reporte' });
     expect(within(tabla).getByText('VJ-A')).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('DashboardMonitoreo · vista en curso', () => {
     const user = userEvent.setup();
 
     await user.click(triggerFiltro(0));
-    expect(screen.getByRole('button', { name: 'EN_TRANSITO' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'En recorrido' })).toBeInTheDocument();
     for (const estado of ['CERRADO', 'CANCELADO_POR_CLIENTE', 'PATRULLA_EN_CAMINO']) {
       expect(screen.queryByRole('button', { name: estado })).not.toBeInTheDocument();
     }

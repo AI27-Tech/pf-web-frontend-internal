@@ -1,5 +1,4 @@
-﻿import {
-  Badge,
+import {
   Card,
   CardBody,
   CardFooter,
@@ -16,7 +15,7 @@ import type { ReactNode } from 'react';
 import type { FilaViaje } from '@/lib/contracts/reportes';
 import { formatearFechaHora } from '@/lib/fechas';
 
-import { badgeDeEstado } from './estadoBadge';
+import { EstadoViajeBadge } from '@/features/viajes/EstadoViajeBadge';
 import { TAMANOS_PAGINA, paginar } from './paginar';
 
 export interface TarjetaViajesProps {
@@ -43,19 +42,7 @@ function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Colum
     {
       key: 'estado',
       header: 'Estado',
-      cell: (fila) => {
-        const descriptor = badgeDeEstado(fila.estado);
-        return (
-          <Badge
-            dot={descriptor.dot}
-            variant={descriptor.variant}
-            appearance={descriptor.appearance}
-            pulse={descriptor.pulse}
-          >
-            {fila.estado}
-          </Badge>
-        );
-      },
+      cell: (fila) => <EstadoViajeBadge estado={fila.estado} />,
     },
     {
       key: 'cliente',

@@ -5,6 +5,7 @@ import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import LoginForm from '@/features/sesion/LoginForm';
 import type { SessionCutReason } from '@/lib/api/sessionCut';
 import { tokenStore } from '@/lib/api/tokenStore';
+import { DESTINO_POR_DEFECTO, destinoRedirectSeguro } from '@/lib/redireccion';
 
 type LoginSearch = {
   redirect?: string;
@@ -16,20 +17,30 @@ const AVISO_POR_MOTIVO: Record<SessionCutReason, string> = {
   sesion_finalizada: 'Tu sesión finalizó. Inicia sesión de nuevo para continuar.',
   // El refresco devolvió un rol de audiencia Cliente (DEC-054, DEC-141 #2).
   cuenta_de_cliente: 'Esta cuenta es del portal de clientes.',
+  cierre_no_confirmado:
+    'Saliste de este equipo, pero el servidor no confirmó el cierre. Tu sesión caducará sola.',
 };
 
 function esMotivo(valor: unknown): valor is SessionCutReason {
-  return valor === 'sesion_finalizada' || valor === 'cuenta_de_cliente';
+  return (
+    valor === 'sesion_finalizada' ||
+    valor === 'cuenta_de_cliente' ||
+    valor === 'cierre_no_confirmado'
+  );
 }
 
 export const Route = createFileRoute('/(auth)/login')({
-  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
-    ...(typeof search['redirect'] === 'string' ? { redirect: search['redirect'] } : {}),
-    ...(esMotivo(search['motivo']) ? { motivo: search['motivo'] } : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>): LoginSearch => {
+    // `redirect` llega de la URL: solo se conserva una ruta interna (ver `lib/redireccion.ts`).
+    const destino = destinoRedirectSeguro(search['redirect']);
+    return {
+      ...(destino !== undefined ? { redirect: destino } : {}),
+      ...(esMotivo(search['motivo']) ? { motivo: search['motivo'] } : {}),
+    };
+  },
   beforeLoad: ({ search }) => {
     if (tokenStore.cargar()) {
-      throw redirect({ to: search.redirect ?? '/' });
+      throw redirect({ to: search.redirect ?? DESTINO_POR_DEFECTO });
     }
   },
   component: LoginPage,
@@ -40,7 +51,7 @@ function LoginPage() {
   const search = Route.useSearch();
 
   function handleSuccess() {
-    void navigate({ to: search.redirect ?? '/' });
+    void navigate({ to: search.redirect ?? DESTINO_POR_DEFECTO });
   }
 
   return (
@@ -68,7 +79,7 @@ function LoginPage() {
         {search.motivo !== undefined && (
           <ToastContainer position="top-right">
             <Toast
-              variant={search.motivo === 'cuenta_de_cliente' ? 'warning' : 'info'}
+              variant={search.motivo === 'sesion_finalizada' ? 'info' : 'warning'}
               title={AVISO_POR_MOTIVO[search.motivo]}
             />
           </ToastContainer>

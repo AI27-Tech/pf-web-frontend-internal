@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Wrapper de dominio para detalle del viaje.
  *
  * Endpoints del BFF (contrato generado, tracer.15):
@@ -86,11 +86,15 @@ export const MENSAJE_CONFLICTO_ASIGNACION =
 /**
  * Rechazo 409 al reservar la escolta. Conserva el `codigo` real del cuerpo.
  *
- * BRECHA-CONTRATO: el contrato (bff.yaml `asignarRecursos`, tracer.48) declara un
- * único 409 `recurso_no_disponible`, pero `operacion` -m responde `conflicto`
+ * BRECHA-CONTRATO: el contrato (bff.yaml `asignarRecursos`, tracer.53) declara un
+ * único 409 `recurso_no_disponible`, pero `operacion` responde `conflicto`
  * genérico en tres casos distintos: el viaje ya no está en APROBADO, una unidad
  * está reservada en la ventana o una unidad está desactivada
  * (`internal/asignacion/servicio.go`). Por eso el texto no culpa a otro operador.
+ *
+ * Es un defecto del backend ya decidido: `operacion` emitirá `recurso_no_disponible` para
+ * la unidad reservada o desactivada. El viaje fuera de APROBADO sigue sin código definido.
+ * Cuando llegue, ramificar por `codigo` aquí y retirar esta marca.
  */
 export class ErrorAsignacion extends ApiError {
   constructor(codigo?: string) {
@@ -154,9 +158,10 @@ export async function transicionar(
   } catch (err) {
     // Clasifica el 409 por el `codigo` REAL del cuerpo. El respaldo solo aplica
     // si el `bff` no serializó código interpretable.
-    // BRECHA-CONTRATO: `operacion` -m responde `conflicto` genérico ante una
-    // transición inválida (`internal/viajes/transicion.go`), no el
-    // `transicion_no_permitida` que declara bff.yaml; cae en el respaldo.
+    // BRECHA-CONTRATO (bff.yaml tracer.53): `operacion` responde `conflicto` genérico ante
+    // una transición inválida (`internal/viajes/transicion.go`), no el
+    // `transicion_no_permitida` que declara el contrato; cae en el respaldo. Es un defecto
+    // del backend ya decidido: al corregirse, ramificar por `codigo` y retirar esta marca.
     clasificarConflicto(err, 'transicion_no_permitida');
   }
 }

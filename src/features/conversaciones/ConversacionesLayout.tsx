@@ -5,7 +5,10 @@ import { Badge, Button } from '@ai27-tech/ui';
 import estilos from './conversaciones.module.css';
 
 interface ConversacionesLayoutProps {
-  /** Título de la lista (el de la página: aquí no hay `PageHeader`). */
+  /**
+   * Título de la lista. Sin `bajoEncabezado` es el de la página (aquí no hay `PageHeader`) y va como
+   * `h1`; con encabezado encima es el de una sección y va como `h2`.
+   */
   titulo: string;
   /** Conversaciones cargadas en la lista; `hayMas` agrega el "+". Sin valor (cargando) no se muestra. */
   total: number | undefined;
@@ -34,6 +37,7 @@ export function ConversacionesLayout({
   lista,
   detalle,
 }: ConversacionesLayoutProps) {
+  const Titulo = bajoEncabezado ? 'h2' : 'h1';
   return (
     <div
       className={`${estilos.paneles} ${bajoEncabezado ? estilos.bajoEncabezado : estilos.sangrado}`}
@@ -41,7 +45,7 @@ export function ConversacionesLayout({
     >
       <section className={estilos.lista} aria-label="Lista de conversaciones">
         <header className={estilos.listaCabecera}>
-          <h2 className={estilos.listaTitulo}>{titulo}</h2>
+          <Titulo className={estilos.listaTitulo}>{titulo}</Titulo>
           {total !== undefined && <Badge variant="neutral">{hayMas ? `${total}+` : total}</Badge>}
         </header>
         {lista}

@@ -21,19 +21,6 @@ import {
 } from 'lucide-react';
 import { puede, type Capacidad } from '@/lib/permisos';
 
-/** Forma legible en español de cada rol. */
-export const rolLabels: Record<Rol, string> = {
-  cliente: 'Cliente',
-  jefe_operativo: 'Jefe Operativo',
-  monitorista: 'Monitorista',
-  supervisor: 'Supervisor',
-  coordinador: 'Coordinador',
-  ejecutivo: 'Ejecutivo',
-  reaccion: 'Reacción',
-  administrador: 'Administrador',
-  cotizacion: 'Cotización',
-};
-
 /** Identificador de un grupo de la barra lateral. */
 export type GrupoNavegacionId = 'inicio' | 'operacion' | 'gestion';
 
@@ -53,7 +40,16 @@ export interface NavItem {
   readonly capacidad: Capacidad;
   /** Grupo de la barra lateral al que pertenece la entrada. */
   readonly grupo: GrupoNavegacionId;
+  /**
+   * Si existe, la pantalla aún no está disponible: la entrada se muestra sin enlace y con este
+   * texto para el usuario (sin códigos de historia). Quien la tenga visible por rol la sigue
+   * viendo; solo cambia que no navega.
+   */
+  readonly noDisponible?: string;
 }
+
+/** Texto para el usuario mientras la sección de reportes no está disponible. */
+export const TEXTO_REPORTES_NO_DISPONIBLE = 'Reportes en proceso de construcción';
 
 /** Catálogo de navegación en el orden de la pantalla. */
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -128,6 +124,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/reportes',
     capacidad: 'reportes.ver',
     grupo: 'gestion',
+    // Mientras los reportes sean un stub, la entrada se ve pero no navega (tarjeta #40).
+    noDisponible: TEXTO_REPORTES_NO_DISPONIBLE,
   },
   {
     id: 'administracion',
@@ -174,4 +172,11 @@ export function gruposVisiblesPara(rol: Rol): readonly GrupoVisible[] {
     ...grupo,
     items: visibles.filter((item) => item.grupo === grupo.id),
   })).filter((grupo) => grupo.items.length > 0);
+}
+/**
+ * La entrada está activa si la ruta actual es la suya o una subruta (`/viajes/12`). No basta con
+ * compartir prefijo: `/viajes-archivo` no activa `/viajes`.
+ */
+export function rutaActiva(pathname: string, path: string): boolean {
+  return pathname === path || pathname.startsWith(path + '/');
 }

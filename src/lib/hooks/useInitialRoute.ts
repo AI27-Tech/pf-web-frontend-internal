@@ -38,7 +38,7 @@ export function getInitialRouteForRole(rol: Rol): string {
     cotizacion: '/solicitudes',
 
     // Cliente: no entra al panel (DEC-054, DEC-141 #2). `lib/api/sesion.ts` rechaza su sesión al
-    // iniciar o refrescar y el TokenStore descarta una persistida; si aun así llegara, va al login.
+    // iniciar o refrescar y el TokenStore no persiste la sesión; si aun así llegara, va al login.
     cliente: '/login',
   };
 

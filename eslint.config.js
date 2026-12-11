@@ -60,7 +60,7 @@ export default tseslint.config(
       'src/routeTree.gen.ts',
       'src/lib/api/generated/**',
       // Worker vendido por msw: no es nuestro codigo.
-      'public/mockServiceWorker.js',
+      'public-mock/mockServiceWorker.js',
     ],
   },
   js.configs.recommended,

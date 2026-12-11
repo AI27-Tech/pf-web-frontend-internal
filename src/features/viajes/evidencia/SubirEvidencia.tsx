@@ -6,6 +6,7 @@ import {
   ErrorSubidaRechazada,
 } from '@/lib/api/adjuntos';
 import { ErrorViajeInexistente } from '@/lib/api/expediente';
+import { validarArchivoEvidencia } from './validarArchivo';
 
 export interface SubirEvidenciaProps {
   readonly subiendo: boolean;
@@ -62,8 +63,9 @@ export function SubirEvidencia({ subiendo, error, onSubir }: SubirEvidenciaProps
 
   const onEnviar = () => {
     if (!archivo) return;
-    if (archivo.name === '' || archivo.type === '') {
-      setAviso('No se pudo determinar el nombre o el tipo del archivo; no se envió la subida.');
+    const rechazo = validarArchivoEvidencia(archivo);
+    if (rechazo !== null) {
+      setAviso(rechazo);
       return;
     }
     setAviso(null);

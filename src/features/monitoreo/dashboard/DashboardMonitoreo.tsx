@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Dashboard de monitoreo (E8-T17, Bloque B). Solo viajes y estatus en V1 (DT-09, DEC-136 #1;
  * incidencias y alertas quedan fuera). Los rótulos son de trabajo, pendientes de aprobación de
  * Producto.
@@ -26,6 +26,7 @@ import { BloqueError } from '@/components/feedback/BloqueError';
 import { RequiereCapacidad } from '@/components/permisos/RequiereCapacidad';
 import { useSession } from '@/context/SessionContext';
 import { useNombresCliente } from '@/features/conversaciones/useNombresCliente';
+import { nombreEstado } from '@/features/viajes/detalle/seguimiento';
 import { useMiAlcance } from '@/features/viajes/useMiAlcance';
 import { esTerminal } from '@/lib/contracts/viajeDetalle';
 import { ESTADOS_VIAJE, EstadoViaje } from '@/lib/contracts/viajes';
@@ -82,7 +83,7 @@ function filtrosDashboard(clientes: readonly OpcionCliente[]): FilterDefinition[
       label: 'Estado',
       options: [
         OPCION_TODOS,
-        ...ESTADOS_EN_CURSO.map((estado) => ({ value: estado, label: estado })),
+        ...ESTADOS_EN_CURSO.map((estado) => ({ value: estado, label: nombreEstado(estado) })),
       ],
     },
   ];

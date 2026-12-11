@@ -13,6 +13,7 @@ import { puede } from '@/lib/permisos';
 
 import { ListaAdjuntos } from './ListaAdjuntos';
 import { SubirEvidencia } from './SubirEvidencia';
+import { ErrorUrlDescargaInsegura } from './urlDescarga';
 import { useEvidenciaViaje } from './useEvidenciaViaje';
 
 export interface EvidenciaViajeProps {
@@ -35,6 +36,9 @@ function mensajeErrorDescarga(error: Error): string {
     return 'No tienes permiso para descargar este adjunto.';
   }
   if (error instanceof ErrorViajeInexistente) return 'Viaje no encontrado.';
+  if (error instanceof ErrorUrlDescargaInsegura) {
+    return 'El enlace de descarga no es seguro, por eso no se abrió. Avisa a soporte.';
+  }
   return 'No se pudo descargar el adjunto. Vuelve a intentarlo.';
 }
 

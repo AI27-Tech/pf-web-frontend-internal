@@ -32,7 +32,7 @@ function PrivateIndexPage() {
 
   // Mientras se procesa la redirección, mostrar un esqueleto
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="flex items-center justify-center py-16">
       <div className="text-center">
         <div className="border-primary inline-block h-8 w-8 animate-spin rounded-full border-b-2" />
         <p className="mt-4 text-gray-500">Cargando...</p>

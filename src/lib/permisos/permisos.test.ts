@@ -84,6 +84,7 @@ const ESPERADO: Record<Capacidad, string> = {
   'solicitud.transferir': 'COT ADM',
   'catalogos.ver': 'JO COO ADM',
   'catalogos.escribir': 'COO ADM',
+  'catalogos.enlazarMotive': 'JO COO ADM',
 };
 
 const esperados = (capacidad: Capacidad): string[] =>

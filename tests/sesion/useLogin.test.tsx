@@ -20,10 +20,10 @@ describe('useLogin', () => {
   });
 
   it.each([
-    ['invalidCredentials', 'Correo, contraseña o código incorrectos.'],
+    ['invalidCredentials', 'Usuario, contraseña o código incorrectos'],
     ['invalido', 'Revisa los datos capturados e inténtalo de nuevo.'],
-    ['red', 'El servicio de identidad no está disponible ahora mismo. Inténtalo más tarde.'],
-    ['degradado', 'El servicio de identidad no está disponible ahora mismo. Inténtalo más tarde.'],
+    ['red', 'No pudimos verificar tu identidad. Intenta en unos minutos'],
+    ['degradado', 'No pudimos verificar tu identidad. Intenta en unos minutos'],
     ['noEncontrado', 'No se pudo iniciar sesión. Inténtalo de nuevo.'],
   ] as const)('mapea %s al mensaje de UI correspondiente', async (kind, message) => {
     loginSessionMock.mockRejectedValue(new ApiError(kind, 'fallo'));

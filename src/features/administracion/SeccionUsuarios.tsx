@@ -20,7 +20,8 @@ import { OPCIONES_ROL } from '@/lib/contracts/administracion';
 
 import { avisoDeEstado, estadoConsulta } from './estadoConsulta';
 import { etiquetaIdentificador, etiquetaUsuario } from './etiquetas';
-import { ETIQUETAS_ROL, TEXTOS_ADMINISTRACION as TEXTOS } from './mensajes';
+import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
+import { TEXTOS_ADMINISTRACION as TEXTOS } from './mensajes';
 import { cursorDePagina, PAGINACION_INICIAL, reducirPaginacion } from './paginacionCursor';
 import { useUsuarios } from './consultasAdministracion';
 

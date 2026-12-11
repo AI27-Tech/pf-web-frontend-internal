@@ -66,7 +66,7 @@ type Usuario = ReturnType<typeof userEvent.setup>;
 
 async function elegirOpcion(user: Usuario, etiqueta: string, opcion: string) {
   await user.click(screen.getByRole('button', { name: etiqueta }));
-  await user.click(screen.getByRole('button', { name: opcion }));
+  await user.click(screen.getByRole('option', { name: opcion }));
 }
 
 /** Completa todos los obligatorios con el primer cliente del catálogo demo. */
@@ -94,7 +94,7 @@ describe('crear viaje: feliz', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar creación' }));
 
     expect(await screen.findByText('Viaje creado correctamente.')).toBeInTheDocument();
-    expect(screen.getByText('APROBADO')).toBeInTheDocument();
+    expect(screen.getByText('Aprobado')).toBeInTheDocument();
   });
 });
 
