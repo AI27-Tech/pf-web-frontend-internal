@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:11 10:00
+
+**Resumen:** E2-T14: condición «Sin señal» en el detalle del viaje. El panel muestra el aviso con su hora de apertura, retira el falso «Sin incidencias» y refresca el detalle mientras el viaje está en curso para reflejar la apertura y el cierre automáticos.
+**Cambios:**
+
+- **`DetalleViaje`:** aviso `Alert` con título «Sin señal» y `abierta_en` formateada con `formatearFechaHora`. Convive con el aviso de `INCIDENCIA` y no se cierra a mano: desaparece cuando el `bff` deja de devolver la condición.
+- **`ViajeShell`:** «Sin incidencias» solo aparece cuando `condiciones_activas` está vacío. Con `SIN_SENAL` u otra condición se muestran los badges y desaparece el neutro.
+- **`useDetalleViaje` / `refrescoDetalle`:** refresco de 15 s solo en `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA`; se pausa con la pestaña oculta. Un fallo genérico de refresco conserva el último detalle válido; `401`, `403` y `404` conservan su manejo.
+- **Pruebas:** helper de cadencia (12 casos) y `SinSenalDetalle.test.tsx` (9 casos): aviso, fecha, encabezado, ambas condiciones, apertura/cierre por refresco, terminal sin intervalo, `500` con datos conservados, `403` sin repetición y condición desconocida.
+  **Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2126 pruebas) y `pnpm build:mock` sin errores.
+  **Archivos modificados:**
+- `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/refrescoDetalle.ts`, `src/features/viajes/detalle/refrescoDetalle.test.ts`, `src/features/viajes/ViajeShell.tsx`
+- `tests/viajes/SinSenalDetalle.test.tsx`
+- `.kiro/specs/e2-t14-condicion-sin-senal/tasks.md`, `CHANGELOG.md`
+
 ## 2026:12:10 17:51
 
 **Resumen:** E2-T12, cierre de la revisión del PR #54. El filtro «Enlace» solo se ofrece cuando el estado de los enlaces se conoce; si la consulta falla o queda parcial, se retira y limpia su selección. Se corrigieron las citas a DEC-173 y se verificó por qué beta.3 y los ajustes de pruebas viajan juntos.

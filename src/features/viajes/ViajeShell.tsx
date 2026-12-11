@@ -45,7 +45,6 @@ export function ViajeShell({ id, seccion, children }: ViajeShellProps) {
   const [avisoEmergencia, setAvisoEmergencia] = useState<AvisoEmergencia | null>(null);
 
   const viaje = d.viaje;
-  const incidenciaAbierta = d.condicionesActivas.find((c) => c.tipo === 'INCIDENCIA');
 
   const titulo =
     seccion === 'detalle'
@@ -79,7 +78,9 @@ export function ViajeShell({ id, seccion, children }: ViajeShellProps) {
             <Inline gap={2} align="center">
               <span>{titulo}</span>
               {viaje && <EstadoViajeBadge data-testid="estado-viaje" estado={viaje.estado} />}
-              {viaje && !incidenciaAbierta && <Badge variant="neutral">Sin incidencias</Badge>}
+              {viaje && d.condicionesActivas.length === 0 && (
+                <Badge variant="neutral">Sin incidencias</Badge>
+              )}
               {d.condicionesActivas.map((c) => (
                 <Badge key={c.tipo} variant={varianteCondicion(c.tipo)} dot>
                   {etiquetaCondicion(c.tipo)}

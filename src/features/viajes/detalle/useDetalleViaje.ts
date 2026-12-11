@@ -29,6 +29,7 @@ import type { EstadoViaje, ViajeDetalle, ViajeInterno } from '@/lib/contracts/vi
 
 import { fechaHoraAISO } from '../crear/adaptadorCrearViaje';
 import { accionesDesde } from './accionesTransicion';
+import { intervaloRefrescoDetalle } from './refrescoDetalle';
 
 export interface UseDetalleViajeOptions {
   /** Habilita la lectura del roster cuando el formulario de asignación está abierto. */
@@ -94,6 +95,11 @@ export function useDetalleViaje(
     queryKey: ['viaje', id],
     queryFn: () => obtenerDetalle(id, accessToken),
     retry: false,
+    // La condición SIN_SENAL se abre y se cierra en el servidor: el detalle se
+    // refresca solo mientras el viaje está en curso (E2-T14).
+    refetchInterval: (consulta) => intervaloRefrescoDetalle(consulta.state.data?.viaje.estado),
+    // Con la pestaña oculta no se consulta; al volver, TanStack Query reanuda.
+    refetchIntervalInBackground: false,
   });
 
   const rosterQuery = useQuery({
@@ -114,7 +120,10 @@ export function useDetalleViaje(
 
   const viajeInterno = query.data?.viaje ?? null;
   const condicionesActivas = query.data?.condiciones_activas ?? [];
-  const error = query.isError ? (query.error as Error) : null;
+  // Un fallo de refresco con datos previos no reemplaza el detalle por el error:
+  // la condición puede cambiar en el siguiente ciclo. 401/403/404 se clasifican
+  // aparte desde query.error y conservan su pantalla (E2-T14).
+  const error = query.isError && query.data === undefined ? (query.error as Error) : null;
   const errorUnidades = rosterQuery.isError ? (rosterQuery.error as Error) : null;
 
   const acciones =

@@ -8,7 +8,9 @@ El plan se divide en cuatro bloques: **A** cadencia pura, **B** consulta, **C** 
 
 ## Estado de avance
 
-Spec generado el 2026-12-11. Ninguna tarea iniciada. Rama: `feat/e2-t14-condicion-sin-senal` (desde `pf-wfi-d` en `8448682`). Contexto consultado en `caf550d`; contrato en `v0.1.0-tracer.55` (pin y `node_modules`). Sin brechas bloqueantes: no se crea `BRECHAS.md`.
+Spec generado el 2026-12-11. Implementación completa el 2026-12-11: tareas 1.1 a 5.1 terminadas. Rama: `feat/e2-t14-condicion-sin-senal` (desde `pf-wfi-d` en `8448682`). Contexto consultado en `caf550d`; contrato en `v0.1.0-tracer.55` (pin y `node_modules`). Sin brechas bloqueantes: no se crea `BRECHAS.md`.
+
+Verificación: `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2126 pruebas) y `pnpm build:mock` sin errores.
 
 Queda una pregunta de alcance para Producto/Lead: si la edición del tiempo de alerta en Catálogos forma parte de esta tarea de Trello. El título y el resultado de panel de E2-T14 solo piden mostrar la condición, así que este plan no la incluye.
 
@@ -34,27 +36,27 @@ Las tareas 3.1 y 3.2 tocan archivos distintos y pueden ir en paralelo. La 4.1 de
 
 ### Bloque A: cadencia
 
-- [ ] 1.1 Crear `src/features/viajes/detalle/refrescoDetalle.ts` con `INTERVALO_REFRESCO_DETALLE_MS = 15_000` e `intervaloRefrescoDetalle(estado)`: devuelve el intervalo solo para `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA` (enum generado `EstadoViaje`) y `false` para el resto o `undefined`. Crear `refrescoDetalle.test.ts` con los cuatro estados en curso y los demás, incluido un token desconocido. No usar `setInterval`.
+- [x] 1.1 Crear `src/features/viajes/detalle/refrescoDetalle.ts` con `INTERVALO_REFRESCO_DETALLE_MS = 15_000` e `intervaloRefrescoDetalle(estado)`: devuelve el intervalo solo para `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA` (enum generado `EstadoViaje`) y `false` para el resto o `undefined`. Crear `refrescoDetalle.test.ts` con los cuatro estados en curso y los demás, incluido un token desconocido. No usar `setInterval`.
   - _Requirements: R2.1, R2.4, R2.5; D-5_
 
 ### Bloque B: consulta
 
-- [ ] 2.1 Actualizar `useDetalleViaje` (consulta `['viaje', id]`): `refetchInterval` con `intervaloRefrescoDetalle(query.state.data?.viaje.estado)` y `refetchIntervalInBackground: false`. Exponer `error` solo cuando `query.isError && query.data === undefined`, para que un fallo genérico de refresco conserve el detalle; dejar `esNoAutorizado`, `esProhibido` y `esNoEncontrado` calculados desde `query.error`. No agregar otra consulta ni invalidar en cada ciclo.
+- [x] 2.1 Actualizar `useDetalleViaje` (consulta `['viaje', id]`): `refetchInterval` con `intervaloRefrescoDetalle(query.state.data?.viaje.estado)` y `refetchIntervalInBackground: false`. Exponer `error` solo cuando `query.isError && query.data === undefined`, para que un fallo genérico de refresco conserve el detalle; dejar `esNoAutorizado`, `esProhibido` y `esNoEncontrado` calculados desde `query.error`. No agregar otra consulta ni invalidar en cada ciclo.
   - _Requirements: R2.1 a R2.8; D-5, D-6_
 
 ### Bloque C: presentación
 
-- [ ] 3.1 En `DetalleViaje.tsx`, derivar `sinSenalAbierta` con `condicionesActivas.find((c) => c.tipo === 'SIN_SENAL')` y renderizar, después del aviso de `INCIDENCIA`, un `Alert variant="warning" title="Sin señal"` con `abierta_en` formateada por `formatearFechaHora` y el texto propuesto en el diseño. Sin botón de cierre, sin enlace a histórico y sin deducir la condición de posiciones o `movimiento`.
+- [x] 3.1 En `DetalleViaje.tsx`, derivar `sinSenalAbierta` con `condicionesActivas.find((c) => c.tipo === 'SIN_SENAL')` y renderizar, después del aviso de `INCIDENCIA`, un `Alert variant="warning" title="Sin señal"` con `abierta_en` formateada por `formatearFechaHora` y el texto propuesto en el diseño. Sin botón de cierre, sin enlace a histórico y sin deducir la condición de posiciones o `movimiento`.
   - _Requirements: R1.1 a R1.8, R4.1; D-1, D-2, D-3_
-- [ ] 3.2 En `ViajeShell.tsx`, mostrar «Sin incidencias» solo cuando `viaje` existe y `condicionesActivas.length === 0`; retirar la variable `incidenciaAbierta`, que queda sin uso. Conservar el badge de estado y el mapeo de condiciones con `etiquetaCondicion`/`varianteCondicion`, sin filtro por rol.
+- [x] 3.2 En `ViajeShell.tsx`, mostrar «Sin incidencias» solo cuando `viaje` existe y `condicionesActivas.length === 0`; retirar la variable `incidenciaAbierta`, que queda sin uso. Conservar el badge de estado y el mapeo de condiciones con `etiquetaCondicion`/`varianteCondicion`, sin filtro por rol.
   - _Requirements: R3.1 a R3.4, R4.1; D-4_
 
 ### Bloque D: verificación
 
-- [ ] 4.1 Crear `tests/viajes/SinSenalDetalle.test.tsx` con `ViajeShell` + `DetalleViaje`, QueryClient y handlers locales de MSW (patrón de `CierreViaje.test.tsx`; no modificar semillas de `src/mocks/`). Cubrir: sin condiciones; `SIN_SENAL`; `INCIDENCIA`; ambas; apertura y cierre por refresco con temporizadores falsos; viaje terminal sin intervalo; `500` con datos que conserva el detalle; `403` con `SinPermiso`; condición desconocida con badge neutral. Verificar también que el badge y el aviso usan la misma respuesta.
+- [x] 4.1 Crear `tests/viajes/SinSenalDetalle.test.tsx` con `ViajeShell` + `DetalleViaje`, QueryClient y handlers locales de MSW (patrón de `CierreViaje.test.tsx`; no modificar semillas de `src/mocks/`). Cubrir: sin condiciones; `SIN_SENAL`; `INCIDENCIA`; ambas; apertura y cierre por refresco con temporizadores falsos; viaje terminal sin intervalo; `500` con datos que conserva el detalle; `403` con `SinPermiso`; condición desconocida con badge neutral. Verificar también que el badge y el aviso usan la misma respuesta.
   - _Requirements: R1, R2, R3, R4; escenarios 1 a 9; propiedades 1 a 6_
 
-- [ ] 5.1 Agregar la entrada de CHANGELOG en español y correr `pnpm typecheck`, `pnpm lint`, `pnpm test` y `pnpm build:mock`, corrigiendo regresiones. Revisar que no haya `<svg>`, colores hexadecimales, `<input type="date">` ni componentes locales nuevos en los archivos tocados.
+- [x] 5.1 Agregar la entrada de CHANGELOG en español y correr `pnpm typecheck`, `pnpm lint`, `pnpm test` y `pnpm build:mock`, corrigiendo regresiones. Revisar que no haya `<svg>`, colores hexadecimales, `<input type="date">` ni componentes locales nuevos en los archivos tocados.
   - _Requirements: R1 a R4_
 
 ## Fuera de este plan
