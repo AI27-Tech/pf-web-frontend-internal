@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Alert, Badge, Inline, PageHeader, Stack } from '@ai27-tech/ui';
 import { useSession } from '@/context/SessionContext';
 import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
+import { buildScreenTitle } from '@/lib/navigation/screenMetadata';
 import { EstadisticasBandeja } from './EstadisticasBandeja';
 import { ListaCasos } from './ListaCasos';
 import { useBandejaEmergencias } from './useBandejaEmergencias';
@@ -27,12 +28,10 @@ export function BandejaEmergencias() {
   const abiertas = visibles.filter((caso) => caso.estado === 'abierta').length;
 
   // El título de la pestaña del navegador avisa de casos abiertos aunque no se esté mirando.
+  // No se restaura el título anterior al salir: la pantalla destino ya escribe el suyo.
   useEffect(() => {
-    const previo = document.title;
-    if (abiertas > 0) document.title = `(${abiertas}${hayMas ? '+' : ''}) Emergencias`;
-    return () => {
-      document.title = previo;
-    };
+    const title = buildScreenTitle('Emergencias');
+    document.title = abiertas > 0 ? `(${abiertas}${hayMas ? '+' : ''}) ${title}` : title;
   }, [abiertas, hayMas]);
 
   return (

@@ -117,6 +117,24 @@ describe('bandeja de Reacción: visibilidad y gestos por rol', () => {
     expect(screen.getAllByRole('row', { name: /Abierta|Cerrada/ })).toHaveLength(1);
   });
 
+  it('conserva el contador en el título completo y no restaura el título anterior al salir', async () => {
+    document.title = 'Título previo';
+    server.use(
+      http.get(path('/panel/emergencias'), () =>
+        HttpResponse.json({
+          items: [caso({ id: 'em-1' }), caso({ id: 'em-2' })],
+          cursor_siguiente: null,
+        }),
+      ),
+    );
+
+    const view = render(<BandejaEmergencias />);
+    await waitFor(() => expect(document.title).toBe('(2) Emergencias · AI27 · Panel interno'));
+
+    view.unmount();
+    expect(document.title).toBe('(2) Emergencias · AI27 · Panel interno');
+  });
+
   it('una emergencia abierta sin responsable ofrece Reclamar', async () => {
     servirCaso(caso());
     render(<DetalleEmergencia />);
