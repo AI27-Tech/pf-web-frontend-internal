@@ -10,7 +10,7 @@ La solución no modifica `PageHeader`. La versión instalada de `@ai27-tech/ui` 
 
 - **Contexto:** `ai27-platform-context` en `caf550d`, sincronizado con `origin/main`. No se encontró una DEC específica para títulos o foco de navegación.
 - **Tarea:** `.scratch/sprint-7-plan-angel.md` y entrada del `CHANGELOG.md` del shell del 2026-12-08.
-- **Router:** `@tanstack/react-router@1.170.33`; se usa `useRouterState` para observar ubicación, sin depender de APIs de SSR.
+- **Router:** `@tanstack/react-router@1.170.33`; se usa `useRouterState` para observar ubicación y `useRouter().subscribe('onRendered')` para mover el foco cuando la ruta diferida ya está pintada, sin depender de APIs de SSR.
 - **UI:** `@ai27-tech/ui@0.3.0-beta.3`; implementación de `PageHeader` verificada en `node_modules`.
 - **Contrato:** no aplica; no hay lectura ni escritura HTTP nueva.
 - **Base:** rama `feat/titulo-pestana-foco-navegacion` desde `pf-wfi-d` en `8448682` (PR #54 integrado). Independiente del PR #42 del mapa.
@@ -37,8 +37,8 @@ e2e/screen-navigation.spec.ts               Navegación privada con teclado
 1. `useRouterState` entrega `pathname` y `search`.
 2. `resolveScreenTitle(pathname, search)` devuelve el título propio; `buildScreenTitle(title)` agrega el sufijo.
 3. Un efecto con dependencia del título completo actualiza `document.title`.
-4. `resolveScreenIdentity(pathname, search)` produce una clave estable. Otro efecto compara la clave anterior con la nueva.
-5. Si la clave cambió y no es la carga inicial, se agenda un `requestAnimationFrame`. En ese cuadro se busca `main`, luego su primer `h1`; se enfoca el `h1` o, si no existe, el `main`.
+4. `resolveScreenIdentity(pathname, search)` produce una clave estable. Una suscripción a `onRendered` del router avisa cuándo la nueva ruta ya quedó renderizada, incluidas las rutas con carga diferida.
+5. Si la clave actual difiere de la última enfocada, se agenda un `requestAnimationFrame`. En ese cuadro se busca `main`, luego su primer `h1`; se enfoca el `h1` o, si no existe, el `main`.
 6. Si llega otra navegación antes del cuadro, se cancela el trabajo pendiente. Así una cadena de redirecciones no enfoca pantallas intermedias.
 
 La separación de efectos es intencional: un cambio de query params puede actualizar el título sin ejecutar el efecto de foco.
@@ -56,7 +56,7 @@ const tituloCompleto = title ? `${title} · ${SUFIJO}` : SUFIJO;
 
 El título propio va primero para que la parte útil no se trunce al inicio. El `index.html` conserva `AI27 · Panel interno` como título previo a JavaScript. Los textos se toman de los `h1` vigentes; si la tarjeta de Trello trae otra redacción, solo cambia esta tabla.
 
-**D-3. Foco después del commit, sin robarlo en carga inicial.** El efecto compara una referencia con la identidad actual. En el primer montaje solo registra la identidad; en montajes dobles de desarrollo tampoco enfoca porque la identidad no cambió. El `requestAnimationFrame` espera al pintado de la ruta ya confirmada. No se usa `preventScroll`: enfocar el encabezado también lo acerca cuando el `main` conservaba desplazamiento. No se agrega restauración de scroll propia.
+**D-3. Foco después del render confirmado, sin robarlo en carga inicial.** El componente se suscribe a `onRendered` del router en lugar de reaccionar solo a `pathname`: con rutas de carga diferida, el `h1` nuevo puede no existir todavía cuando cambia la URL. Una referencia guarda la última identidad enfocada; el primer montaje no mueve foco porque la identidad ya es la de la ruta inicial. El `requestAnimationFrame` posterior al evento espera al pintado. No se usa `preventScroll`: enfocar el encabezado también lo acerca cuando el `main` conservaba desplazamiento. No se agrega restauración de scroll propia.
 
 **D-4. Identidad de pantalla.** `resolveScreenIdentity` normaliza la diagonal final y devuelve el `pathname`. La única excepción actual es `/solicitudes`: con `id` no vacío devuelve `/solicitudes?id=<id>`; sin `id`, devuelve `/solicitudes`. Los cambios de `vista`, `conversacion`, `seccion`, filtros o paginación no cambian la identidad. Abrir una conversación dentro de `/conversaciones` es una selección local, no un cambio de pantalla; abrir una solicitud sí reemplaza la bandeja por su detalle.
 

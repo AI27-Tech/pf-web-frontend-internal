@@ -4,7 +4,7 @@
 
 Implementa el título por ruta y el foco al `h1` con una pieza transversal en la raíz del router. No depende del PR #42 de Mapa de Posiciones ni modifica sus archivos. El plan tiene cuatro bloques: metadatos puros, componente de navegación accesible, integración con emergencias y cierre con pruebas.
 
-**Estado de avance:** spec creado el 2026-12-11. Rama `feat/titulo-pestana-foco-navegacion` creada desde `pf-wfi-d` en `8448682`. Ninguna tarea de implementación iniciada. Contexto verificado en `caf550d`; sin consumo de contrato.
+**Estado de avance:** implementado el 2026-12-11. Rama `feat/titulo-pestana-foco-navegacion` desde `pf-wfi-d` en `8448682`. Tareas 1.1 a 4.1 completadas; 3.2 queda parcial por la revisión manual exhaustiva. Contexto verificado en `caf550d`; sin consumo de contrato.
 
 ## Task Dependency Graph
 
@@ -34,29 +34,31 @@ Implementa el título por ruta y el foco al `h1` con una pieza transversal en la
 
 ### Bloque 1: metadatos y comportamiento transversal
 
-- [ ] 1.1 Crear `src/lib/navigation/screenMetadata.ts` con `resolveScreenTitle`, `buildScreenTitle` y `resolveScreenIdentity`. Cubrir la matriz del diseño, diagonales finales, rutas dinámicas, identificadores codificados, `id` de `/solicitudes` y fallback institucional. Agregar `tests/layout/screen-metadata.test.ts`; no declarar tipos de wire ni tocar rutas de API.
+- [x] 1.1 Crear `src/lib/navigation/screenMetadata.ts` con `resolveScreenTitle`, `buildScreenTitle` y `resolveScreenIdentity`. Cubrir la matriz del diseño, diagonales finales, rutas dinámicas, identificadores codificados, `id` de `/solicitudes` y fallback institucional. Agregar `tests/layout/screen-metadata.test.ts`; no declarar tipos de wire ni tocar rutas de API.
   - _Requirements: R1.1 a R1.6, R3.1 a R3.5_
-- [ ] 1.2 Crear `src/app/shell/ScreenAccessibility.tsx` sin salida visual. Separar el efecto de título del efecto de foco; omitir foco en carga inicial, cancelar cuadros pendientes, comparar identidad y enfocar `main h1` o `main` de respaldo. Agregar `tests/layout/screen-accessibility.test.tsx` para carga directa, navegación, regreso, redirecciones, query params, ausencia de `h1` y `tabIndex`.
+- [x] 1.2 Crear `src/app/shell/ScreenAccessibility.tsx` sin salida visual. Separar el efecto de título del efecto de foco; omitir foco en carga inicial, cancelar cuadros pendientes, comparar identidad y enfocar `main h1` o `main` de respaldo. Agregar `tests/layout/screen-accessibility.test.tsx` para carga directa, navegación, regreso, redirecciones, query params, ausencia de `h1` y `tabIndex`.
   - _Requirements: R2.1 a R2.7, R3.1 a R3.5, R5.2 a R5.4_
 
 ### Bloque 2: integración
 
-- [ ] 2.1 Montar `ScreenAccessibility` en `src/routes/__root.tsx` antes de `Outlet`. Conservar `PageProgress`, el `Outlet`, el enlace de salto y el `main` existentes. Verificar que una ruta desconocida no conserve el título anterior y que no se enfoque nada en la carga inicial.
+- [x] 2.1 Montar `ScreenAccessibility` en `src/routes/__root.tsx` antes de `Outlet`. Conservar `PageProgress`, el `Outlet`, el enlace de salto y el `main` existentes. Verificar que una ruta desconocida no conserve el título anterior y que no se enfoque nada en la carga inicial.
   - _Requirements: R1.1, R1.5, R2.3, R5.1 a R5.3_
-- [ ] 2.2 Actualizar `BandejaEmergencias.tsx` para componer `(n) ` o `(n+) ` con `buildScreenTitle('Emergencias')`, sin capturar ni restaurar el título previo. Agregar o ajustar pruebas del contador, del sufijo y de la salida de la bandeja. No mover el foco cuando cambia el número de casos.
+- [x] 2.2 Actualizar `BandejaEmergencias.tsx` para componer `(n) ` o `(n+) ` con `buildScreenTitle('Emergencias')`, sin capturar ni restaurar el título previo. Agregar o ajustar pruebas del contador, del sufijo y de la salida de la bandeja. No mover el foco cuando cambia el número de casos.
   - _Requirements: R4.1 a R4.4_
 
 ### Bloque 3: rutas reales
 
-- [ ] 3.1 Agregar `e2e/screen-navigation.spec.ts`: iniciar sesión, navegar con Tab y Enter entre dos pantallas privadas, comprobar título y foco en el `h1`, y repetir con atrás del navegador. Mantener la prueba independiente de datos del mapa de posiciones.
+- [x] 3.1 Agregar `e2e/screen-navigation.spec.ts`: iniciar sesión, navegar con Tab y Enter entre dos pantallas privadas, comprobar título y foco en el `h1`, y repetir con atrás del navegador. Mantener la prueba independiente de datos del mapa de posiciones.
   - _Requirements: R2.1, R2.4, R6.3_
-- [ ] 3.2 Revisar en modo mock las rutas de la matriz con rol autorizado y al menos una ruta sin `h1` (`SinPermiso`). Corregir únicamente problemas de esta funcionalidad; si una pantalla necesita rediseñar su jerarquía de encabezados, registrarlo como hallazgo y no ampliar el alcance en silencio.
+- [~] 3.2 Revisar en modo mock las rutas de la matriz con rol autorizado y al menos una ruta sin `h1` (`SinPermiso`). Corregir únicamente problemas de esta funcionalidad; si una pantalla necesita rediseñar su jerarquía de encabezados, registrarlo como hallazgo y no ampliar el alcance en silencio.
   - _Requirements: R2.6, R5.2, R6.5_
+  - _Avance: recorrido temporal de las rutas principales con títulos correctos; e2e dirigido verifica foco en `h1` y el caso sin `h1` verifica respaldo a `main`. Pendiente revisión manual exhaustiva de rutas dinámicas de emergencia y lector de pantalla._
 
 ### Bloque 4: cierre
 
-- [ ] 4.1 Ejecutar `pnpm run typecheck`, `pnpm run lint`, `pnpm run test`, `pnpm run build:mock` y la prueba e2e dirigida. Actualizar `CHANGELOG.md` con el comportamiento, archivos y verificación. Dejar constancia aquí de resultados y de cualquier revisión manual pendiente; no declarar conformidad WCAG solo con pruebas automatizadas.
+- [x] 4.1 Ejecutar `pnpm run typecheck`, `pnpm run lint`, `pnpm run test`, `pnpm run build:mock` y la prueba e2e dirigida. Actualizar `CHANGELOG.md` con el comportamiento, archivos y verificación. Dejar constancia aquí de resultados y de cualquier revisión manual pendiente; no declarar conformidad WCAG solo con pruebas automatizadas.
   - _Requirements: R6.1 a R6.5_
+  - _Resultado: `typecheck` ✓, `lint` ✓, `build:mock` ✓, `vitest` 150 archivos / 2129 pruebas ✓ y `playwright e2e/screen-navigation.spec.ts` 1/1 ✓. Una primera corrida completa en paralelo con el build falló por tiempo en tres archivos ajenos; aislados pasaron 71/71 y la suite completa repetida sola quedó 2129/2129. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG._
 
 ## Notes
 

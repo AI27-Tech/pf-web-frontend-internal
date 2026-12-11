@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026:12:11 04:30
+
+**Resumen:** Título de la pestaña y foco al cambiar de pantalla. Cada ruta conocida actualiza `document.title` con su nombre y el sufijo institucional; al terminar una navegación, el foco llega al `h1` de la nueva pantalla. Los cambios de filtros, pestañas y conversación seleccionada no roban el foco.
+**Cambios:**
+
+- **`src/lib/navigation/screenMetadata.ts` (nuevo):** resolvedor puro de títulos por ruta, rutas dinámicas con identificador, detalle de solicitud por `?id=` e identidad de pantalla. Rutas desconocidas conservan `AI27 · Panel interno`.
+- **`src/app/shell/ScreenAccessibility.tsx` (nuevo):** mantiene el título y se suscribe a `onRendered` del router para enfocar después de rutas con carga diferida. Enfoca `main h1` o `main` como respaldo; no agrega UI ni regiones vivas.
+- **`src/routes/__root.tsx`:** monta `ScreenAccessibility` antes de `Outlet`.
+- **`BandejaEmergencias.tsx`:** el contador de casos abiertos se compone con el título institucional completo. Al salir ya no restaura un título capturado que podría pisar el de la pantalla destino.
+- **Pruebas:** `screen-metadata.test.ts`, `screen-accessibility.test.tsx` y `e2e/screen-navigation.spec.ts`; se amplía `BandejaEmergencias.test.tsx` con el contador y la salida de la bandeja.
+  **Decisiones:** sin cambios de contrato ni de `@ai27-tech/ui`; no se declara `BRECHA-UI` porque el foco es responsabilidad del portal. `/solicitudes?id=` sí cambia la identidad de pantalla; `vista`, `conversacion`, `seccion`, filtros y paginación no.
+  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (150 archivos, 2129 pruebas) y `playwright e2e/screen-navigation.spec.ts` (1/1) sin errores. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG.
+  **Archivos modificados:**
+- `src/app/shell/ScreenAccessibility.tsx`, `src/lib/navigation/screenMetadata.ts`, `src/routes/__root.tsx`, `src/features/emergencias/BandejaEmergencias.tsx`
+- `tests/layout/screen-metadata.test.ts`, `tests/layout/screen-accessibility.test.tsx`, `tests/emergencias/BandejaEmergencias.test.tsx`, `e2e/screen-navigation.spec.ts`
+- `.kiro/specs/titulo-pestana-foco-navegacion/`, `CHANGELOG.md`
+
 ## 2026:12:10 17:51
 
 **Resumen:** E2-T12, cierre de la revisión del PR #54. El filtro «Enlace» solo se ofrece cuando el estado de los enlaces se conoce; si la consulta falla o queda parcial, se retira y limpia su selección. Se corrigieron las citas a DEC-173 y se verificó por qué beta.3 y los ajustes de pruebas viajan juntos.
