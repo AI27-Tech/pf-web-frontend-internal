@@ -20,6 +20,7 @@ import { Plus } from 'lucide-react';
 import {
   Alert,
   Button,
+  Inline,
   PageHeader,
   Stack,
   Tab,
@@ -35,6 +36,9 @@ import { useSession } from '@/context/SessionContext';
 import type { Custodio, Vehiculo } from '@/lib/contracts/catalogos';
 import { puede } from '@/lib/permisos';
 
+import { puedeEnlazarMotive } from './afordancias';
+import { AvisoSinEnlazarParcial } from './enlaceMotive/AvisoSinEnlazarParcial';
+import { ContadorSinEnlazar } from './enlaceMotive/ContadorSinEnlazar';
 import { SeccionCustodios } from './SeccionCustodios';
 import { SeccionVehiculos } from './SeccionVehiculos';
 import { useCustodios, useVehiculos } from './useCatalogos';
@@ -60,10 +64,13 @@ export function Catalogos() {
   const { usuario } = useSession();
   const ve = puede(usuario?.rol, 'catalogos.ver');
   const escribe = ve && puede(usuario?.rol, 'catalogos.escribir');
+  const enlaza = ve && puedeEnlazarMotive(usuario?.rol);
   // Sin `catalogos.ver` no se pide nada: los hooks quedan deshabilitados.
   const vehiculos = useVehiculos(ve);
   const custodios = useCustodios(ve);
   const [pestana, setPestana] = useState<Pestana>('vehiculos');
+  // El contador cuenta vehículos de Motive: solo tiene sentido en la pestaña «Vehículos».
+  const verContador = enlaza && pestana === 'vehiculos';
   const [alta, setAlta] = useState(false);
 
   // Si la lista de la pestaña no cargó (p. ej. 403), dar de alta tampoco procede.
@@ -75,14 +82,19 @@ export function Catalogos() {
       <PageHeader
         title="Catálogos"
         actions={
-          puedeAgregar && (
-            <Button
-              variant="primary"
-              startIcon={<Plus aria-hidden="true" size={16} />}
-              onClick={() => setAlta(true)}
-            >
-              {TEXTO_NUEVO[pestana]}
-            </Button>
+          (verContador || puedeAgregar) && (
+            <Inline gap={3} align="center">
+              {verContador && <ContadorSinEnlazar />}
+              {puedeAgregar && (
+                <Button
+                  variant="primary"
+                  startIcon={<Plus aria-hidden="true" size={16} />}
+                  onClick={() => setAlta(true)}
+                >
+                  {TEXTO_NUEVO[pestana]}
+                </Button>
+              )}
+            </Inline>
           )
         }
       />
@@ -91,6 +103,7 @@ export function Catalogos() {
           vehiculos={vehiculos}
           custodios={custodios}
           escribe={escribe}
+          enlaza={enlaza}
           pestana={pestana}
           onPestana={setPestana}
           alta={alta}
@@ -105,6 +118,7 @@ function CatalogosAutorizados({
   vehiculos,
   custodios,
   escribe,
+  enlaza,
   pestana,
   onPestana,
   alta,
@@ -113,6 +127,7 @@ function CatalogosAutorizados({
   readonly vehiculos: UseQueryResult<Vehiculo[], Error>;
   readonly custodios: UseQueryResult<Custodio[], Error>;
   readonly escribe: boolean;
+  readonly enlaza: boolean;
   readonly pestana: Pestana;
   readonly onPestana: (pestana: Pestana) => void;
   readonly alta: boolean;
@@ -129,6 +144,7 @@ function CatalogosAutorizados({
 
   return (
     <>
+      {enlaza && pestana === 'vehiculos' && <AvisoSinEnlazarParcial />}
       <Tabs value={pestana} onChange={(valor) => onPestana(valor as Pestana)}>
         <TabList>
           <Tab value="vehiculos" badge={contador(vehiculos)}>
@@ -142,6 +158,7 @@ function CatalogosAutorizados({
           <SeccionVehiculos
             lista={vehiculos}
             escribe={escribe}
+            enlaza={enlaza}
             alta={alta && pestana === 'vehiculos'}
             onAltaCerrada={onAltaCerrada}
             onAviso={avisar}

@@ -423,7 +423,7 @@ describe('Catálogos — contadores, paginación y búsqueda', () => {
   it('cada pestaña muestra cuántos registros tiene', async () => {
     renderCatalogos();
 
-    expect(await screen.findByRole('tab', { name: /Vehículos\s*12/ })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /Vehículos\s*15/ })).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: /Custodios\s*14/ })).toBeInTheDocument();
   });
 

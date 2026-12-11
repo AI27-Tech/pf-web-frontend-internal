@@ -150,7 +150,7 @@ async function dentroDelModal() {
  */
 async function elegirOpcion(etiqueta: string, opcion: string) {
   await userEvent.click(screen.getByRole('button', { name: etiqueta }));
-  await userEvent.click(await screen.findByRole('button', { name: opcion }));
+  await userEvent.click(await screen.findByRole('option', { name: opcion }));
 }
 
 describe('HistoricoViaje — integración (E8-T13)', () => {

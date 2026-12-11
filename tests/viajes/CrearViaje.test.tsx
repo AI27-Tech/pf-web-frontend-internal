@@ -69,7 +69,7 @@ const botonConfirmar = (): HTMLButtonElement =>
 /** Abre el `Select` por su etiqueta y elige la opción por su texto. */
 async function elegirOpcion(user: Usuario, etiqueta: string, opcion: string): Promise<void> {
   await user.click(screen.getByRole('button', { name: etiqueta }));
-  await user.click(screen.getByRole('button', { name: opcion }));
+  await user.click(screen.getByRole('option', { name: opcion }));
 }
 
 async function elegirCliente(user: Usuario): Promise<void> {
