@@ -30,8 +30,8 @@ export function BandejaEmergencias() {
   // El título de la pestaña del navegador avisa de casos abiertos aunque no se esté mirando.
   // No se restaura el título anterior al salir: la pantalla destino ya escribe el suyo.
   useEffect(() => {
-    const titulo = buildScreenTitle('Emergencias');
-    document.title = abiertas > 0 ? `(${abiertas}${hayMas ? '+' : ''}) ${titulo}` : titulo;
+    const title = buildScreenTitle('Emergencias');
+    document.title = abiertas > 0 ? `(${abiertas}${hayMas ? '+' : ''}) ${title}` : title;
   }, [abiertas, hayMas]);
 
   return (

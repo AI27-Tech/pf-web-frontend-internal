@@ -11,8 +11,22 @@ describe('screenMetadata · título del documento', () => {
     expect(buildScreenTitle('Viajes')).toBe('Viajes · AI27 · Panel interno');
   });
 
-  it('resuelve una ruta estática sin distinguir la diagonal final', () => {
-    expect(resolveScreenTitle('/viajes/')).toBe('Viajes');
+  it.each([
+    ['/login', 'Iniciar sesión'],
+    ['/two-factor', 'Verificación en dos pasos'],
+    ['/monitoreo/dashboard', 'Dashboard de Monitoreo'],
+    ['/jefe-operativo/panel', 'Pendientes'],
+    ['/solicitudes', 'Solicitudes'],
+    ['/viajes/', 'Viajes'],
+    ['/viajes/crear', 'Crear viaje por Operación'],
+    ['/roster', 'Roster de unidades'],
+    ['/conversaciones', 'Conversaciones'],
+    ['/emergencias', 'Emergencias'],
+    ['/catalogos', 'Catálogos'],
+    ['/reportes', 'Reportes'],
+    ['/administracion', 'Administración'],
+  ])('resuelve la ruta estática %s', (path, expected) => {
+    expect(resolveScreenTitle(path)).toBe(expected);
   });
 
   it.each([

@@ -113,6 +113,31 @@ describe('ScreenAccessibility', () => {
     expect(heading).toHaveFocus();
   });
 
+  it('solo enfoca el destino final si llegan navegaciones antes del cuadro', () => {
+    const view = render(<View title="Viajes" />);
+    router.pathname = '/catalogos';
+    view.rerender(<View title="Catálogos" />);
+    act(() => router.emitRendered());
+    expect(frames.size).toBe(1);
+
+    router.pathname = '/emergencias';
+    view.rerender(<View title="Emergencias" />);
+    completeNavigation();
+
+    expect(frames.size).toBe(0);
+    expect(screen.getByRole('heading', { name: 'Emergencias' })).toHaveFocus();
+  });
+
+  it('no conserva el título anterior al navegar a una ruta desconocida', () => {
+    const view = render(<View title="Viajes" />);
+    router.pathname = '/ruta-inexistente';
+
+    view.rerender(<View title="Ruta desconocida" />);
+    completeNavigation();
+
+    expect(document.title).toBe('AI27 · Panel interno');
+  });
+
   it('conserva el foco cuando solo cambia un query param de selección', () => {
     router.pathname = '/conversaciones';
     const view = render(<View title="Conversaciones" />);

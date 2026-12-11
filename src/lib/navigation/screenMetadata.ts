@@ -1,8 +1,8 @@
 /** Sufijo institucional que conserva el título previo del panel. */
-const SUFIJO_TITULO = 'AI27 · Panel interno';
+const TITLE_SUFFIX = 'AI27 · Panel interno';
 
 /** Títulos de las rutas sin segmentos dinámicos. */
-const TITULOS_ESTATICOS: Readonly<Record<string, string>> = {
+const STATIC_TITLES: Readonly<Record<string, string>> = {
   '/login': 'Iniciar sesión',
   '/two-factor': 'Verificación en dos pasos',
   '/monitoreo/dashboard': 'Dashboard de Monitoreo',
@@ -23,7 +23,7 @@ const TITULOS_ESTATICOS: Readonly<Record<string, string>> = {
  * Sin nombre propio conserva el título institucional.
  */
 export function buildScreenTitle(title: string | null | undefined): string {
-  return title ? `${title} · ${SUFIJO_TITULO}` : SUFIJO_TITULO;
+  return title ? `${title} · ${TITLE_SUFFIX}` : TITLE_SUFFIX;
 }
 
 /** Quita diagonales finales y garantiza la diagonal inicial. */
@@ -48,7 +48,7 @@ interface DynamicTitleRoute {
 }
 
 /** Las rutas hijas van antes que la ruta genérica del detalle. */
-const TITULOS_DINAMICOS: readonly DynamicTitleRoute[] = [
+const DYNAMIC_TITLES: readonly DynamicTitleRoute[] = [
   { pattern: /^\/viajes\/([^/]+)\/ficha$/, title: (id) => `Ficha técnica del viaje: ${id}` },
   { pattern: /^\/viajes\/([^/]+)\/historico$/, title: (id) => `Histórico del viaje: ${id}` },
   { pattern: /^\/viajes\/([^/]+)\/expediente$/, title: (id) => `Expediente del viaje: ${id}` },
@@ -66,21 +66,35 @@ function readSolicitudId(search: Readonly<Record<string, unknown>>): string {
   return typeof id === 'string' ? id.trim() : '';
 }
 
+interface ScreenLocation {
+  readonly path: string;
+  readonly solicitudId: string;
+}
+
+/** Normaliza la ruta y extrae la selección que sí distingue pantallas. */
+function resolveScreenLocation(
+  pathname: string,
+  search: Readonly<Record<string, unknown>>,
+): ScreenLocation {
+  const path = normalizePath(pathname);
+  return {
+    path,
+    solicitudId: path === '/solicitudes' ? readSolicitudId(search) : '',
+  };
+}
+
 /** Resuelve el título propio de una ruta estática o dinámica. */
 export function resolveScreenTitle(
   pathname: string,
   search: Readonly<Record<string, unknown>> = {},
 ): string {
-  const path = normalizePath(pathname);
-  if (path === '/solicitudes') {
-    const id = readSolicitudId(search);
-    if (id) return `Solicitud ${id}`;
-  }
+  const { path, solicitudId } = resolveScreenLocation(pathname, search);
+  if (solicitudId) return `Solicitud ${solicitudId}`;
 
-  const staticTitle = TITULOS_ESTATICOS[path];
+  const staticTitle = STATIC_TITLES[path];
   if (staticTitle !== undefined) return staticTitle;
 
-  for (const route of TITULOS_DINAMICOS) {
+  for (const route of DYNAMIC_TITLES) {
     const segment = route.pattern.exec(path)?.[1];
     if (segment) return route.title(decodeSegment(segment));
   }
@@ -96,10 +110,6 @@ export function resolveScreenIdentity(
   pathname: string,
   search: Readonly<Record<string, unknown>> = {},
 ): string {
-  const path = normalizePath(pathname);
-  if (path === '/solicitudes') {
-    const id = readSolicitudId(search);
-    if (id) return `${path}?id=${id}`;
-  }
-  return path;
+  const { path, solicitudId } = resolveScreenLocation(pathname, search);
+  return solicitudId ? `${path}?id=${solicitudId}` : path;
 }

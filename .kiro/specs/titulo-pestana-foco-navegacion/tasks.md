@@ -58,7 +58,7 @@ Implementa el título por ruta y el foco al `h1` con una pieza transversal en la
 
 - [x] 4.1 Ejecutar `pnpm run typecheck`, `pnpm run lint`, `pnpm run test`, `pnpm run build:mock` y la prueba e2e dirigida. Actualizar `CHANGELOG.md` con el comportamiento, archivos y verificación. Dejar constancia aquí de resultados y de cualquier revisión manual pendiente; no declarar conformidad WCAG solo con pruebas automatizadas.
   - _Requirements: R6.1 a R6.5_
-  - _Resultado: `typecheck` ✓, `lint` ✓, `build:mock` ✓, `vitest` 150 archivos / 2129 pruebas ✓ y `playwright e2e/screen-navigation.spec.ts` 1/1 ✓. Una primera corrida completa en paralelo con el build falló por tiempo en tres archivos ajenos; aislados pasaron 71/71 y la suite completa repetida sola quedó 2129/2129. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG._
+  - _Resultado: `typecheck` ✓, `lint` ✓, `build:mock` ✓, `vitest` 150 archivos / 2143 pruebas ✓ y `playwright e2e/screen-navigation.spec.ts` 1/1 ✓. Una primera corrida completa en paralelo con el build falló por tiempo en tres archivos ajenos; aislados pasaron 71/71 y la suite completa repetida sola quedó 2129/2129; tras ampliar la cobertura de la matriz y de navegación, la corrida final quedó 2143/2143. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG._
 
 ## Notes
 
