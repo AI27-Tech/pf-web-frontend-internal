@@ -1,0 +1,73 @@
+# Implementation Plan: Título de la pestaña y foco al cambiar de pantalla
+
+## Overview
+
+Implementa el título por ruta y el foco al `h1` con una pieza transversal en la raíz del router. No depende del PR #42 de Mapa de Posiciones ni modifica sus archivos. El plan tiene cuatro bloques: metadatos puros, componente de navegación accesible, integración con emergencias y cierre con pruebas.
+
+**Estado de avance:** spec creado el 2026-12-11. Rama `feat/titulo-pestana-foco-navegacion` creada desde `pf-wfi-d` en `8448682`. Ninguna tarea de implementación iniciada. Contexto verificado en `caf550d`; sin consumo de contrato.
+
+## Task Dependency Graph
+
+`0.1 → 1.1 → 1.2 → 2.1 → 2.2 → 3.1 → 3.2 → 4.1`
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["0.1"] },
+    { "id": 1, "tasks": ["1.1"] },
+    { "id": 2, "tasks": ["1.2"] },
+    { "id": 3, "tasks": ["2.1"] },
+    { "id": 4, "tasks": ["2.2"] },
+    { "id": 5, "tasks": ["3.1"] },
+    { "id": 6, "tasks": ["3.2"] },
+    { "id": 7, "tasks": ["4.1"] }
+  ]
+}
+```
+
+## Tasks
+
+### Bloque 0: preparación
+
+- [x] 0.1 Crear `feat/titulo-pestana-foco-navegacion` desde `pf-wfi-d` en `8448682`, sin incorporar la rama del mapa. Registrar el spec en `.kiro/specs/titulo-pestana-foco-navegacion/`.
+  - _Requirements: Introduction_
+
+### Bloque 1: metadatos y comportamiento transversal
+
+- [ ] 1.1 Crear `src/lib/navigation/screenMetadata.ts` con `resolveScreenTitle`, `buildScreenTitle` y `resolveScreenIdentity`. Cubrir la matriz del diseño, diagonales finales, rutas dinámicas, identificadores codificados, `id` de `/solicitudes` y fallback institucional. Agregar `tests/layout/screen-metadata.test.ts`; no declarar tipos de wire ni tocar rutas de API.
+  - _Requirements: R1.1 a R1.6, R3.1 a R3.5_
+- [ ] 1.2 Crear `src/app/shell/ScreenAccessibility.tsx` sin salida visual. Separar el efecto de título del efecto de foco; omitir foco en carga inicial, cancelar cuadros pendientes, comparar identidad y enfocar `main h1` o `main` de respaldo. Agregar `tests/layout/screen-accessibility.test.tsx` para carga directa, navegación, regreso, redirecciones, query params, ausencia de `h1` y `tabIndex`.
+  - _Requirements: R2.1 a R2.7, R3.1 a R3.5, R5.2 a R5.4_
+
+### Bloque 2: integración
+
+- [ ] 2.1 Montar `ScreenAccessibility` en `src/routes/__root.tsx` antes de `Outlet`. Conservar `PageProgress`, el `Outlet`, el enlace de salto y el `main` existentes. Verificar que una ruta desconocida no conserve el título anterior y que no se enfoque nada en la carga inicial.
+  - _Requirements: R1.1, R1.5, R2.3, R5.1 a R5.3_
+- [ ] 2.2 Actualizar `BandejaEmergencias.tsx` para componer `(n) ` o `(n+) ` con `buildScreenTitle('Emergencias')`, sin capturar ni restaurar el título previo. Agregar o ajustar pruebas del contador, del sufijo y de la salida de la bandeja. No mover el foco cuando cambia el número de casos.
+  - _Requirements: R4.1 a R4.4_
+
+### Bloque 3: rutas reales
+
+- [ ] 3.1 Agregar `e2e/screen-navigation.spec.ts`: iniciar sesión, navegar con Tab y Enter entre dos pantallas privadas, comprobar título y foco en el `h1`, y repetir con atrás del navegador. Mantener la prueba independiente de datos del mapa de posiciones.
+  - _Requirements: R2.1, R2.4, R6.3_
+- [ ] 3.2 Revisar en modo mock las rutas de la matriz con rol autorizado y al menos una ruta sin `h1` (`SinPermiso`). Corregir únicamente problemas de esta funcionalidad; si una pantalla necesita rediseñar su jerarquía de encabezados, registrarlo como hallazgo y no ampliar el alcance en silencio.
+  - _Requirements: R2.6, R5.2, R6.5_
+
+### Bloque 4: cierre
+
+- [ ] 4.1 Ejecutar `pnpm run typecheck`, `pnpm run lint`, `pnpm run test`, `pnpm run build:mock` y la prueba e2e dirigida. Actualizar `CHANGELOG.md` con el comportamiento, archivos y verificación. Dejar constancia aquí de resultados y de cualquier revisión manual pendiente; no declarar conformidad WCAG solo con pruebas automatizadas.
+  - _Requirements: R6.1 a R6.5_
+
+## Notes
+
+### Decisiones que no se reabren
+
+- El mapa de posiciones no es dependencia técnica de esta tarjeta; no se mezcla su rama.
+- El foco se administra en el portal porque la navegación es del portal. No se copia ni modifica `PageHeader`.
+- Los cambios de filtros, pestañas y conversación seleccionada no son cambios de pantalla.
+- `/solicitudes?id=` sí cambia entre bandeja y detalle, aunque conserve el mismo `pathname`.
+
+### Pendientes que no bloquean
+
+- Si el cuerpo de Trello contiene títulos exactos distintos de la matriz, se actualiza `screenMetadata.ts` y sus pruebas. La arquitectura no cambia.
+- Si una pantalla sin `h1` necesita una corrección de jerarquía más amplia, se reporta como hallazgo separado; el respaldo a `main` evita perder el foco mientras tanto.
