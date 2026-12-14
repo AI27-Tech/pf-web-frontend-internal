@@ -45,7 +45,7 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
 - [x] 13. Corregir la coherencia de datos y del mapa: un `404` posterior a una lectura exitosa retira posiciones y marcas anteriores; `403` también invalida datos locales; las actualizaciones del polling conservan zoom/paneo y solo reencuadran cuando cambia el conjunto de unidades; `refetchIntervalInBackground: false` quedó explícito.
 - [x] 14. Ampliar pruebas: ciclo de polling (inicio, parada por estado, pausa en background y desmontaje), delegación de `401`, `404` sin datos previos, conservación de encuadre, coordenadas/marcadores/capas y atribución con un doble de Leaflet que verifica las llamadas del mapa. Pruebas nuevas: `PosicionesPolling.test.tsx` y `MapaPosiciones.test.tsx`; las 20 pruebas dirigidas pasan.
 - [x] 15. Ejecutar typecheck, lint, pruebas completas y build sobre la rama integrada; corregir regresiones causadas por la fusión sin ampliar el alcance funcional. **Resultado final:** `pnpm run lint` en verde; `pnpm test` con 152 archivos y 2134 pruebas en verde; `pnpm run build` (incluye typecheck) en verde.
-- [ ] 16. Revisar visualmente y con teclado el detalle integrado, incluida la convivencia con otros bloques del viaje. Registrar evidencia y cualquier limitación de accesibilidad; no declarar conformidad WCAG solo con pruebas automatizadas.
+- [x] 16. Revisar visualmente y con teclado el detalle integrado, incluida la convivencia con otros bloques del viaje. Registrar evidencia y cualquier limitación de accesibilidad; no declarar conformidad WCAG solo con pruebas automatizadas. **Resultado (2026-12-14):** Angel revisó manualmente el detalle integrado, con «Sin señal» ya fusionado, y se ve bien. No se registraron limitaciones. No se declara conformidad WCAG.
 
 ### Cierre condicionado o externo
 
@@ -56,7 +56,7 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
 
 ### Estado del avance
 
-El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación, permisos, polling, mapa, estados y pruebas dirigidas. También están corregidas la coherencia ante `403/404`, la conservación del encuadre y el cumplimiento visual de `@ai27-tech/ui` (tarea 12, documentada en `CAMBIOS-UI.md`). Quedan pendientes la revisión visual/de teclado (16), la regresión con «Sin señal» (17) y el proveedor productivo de teselas (18).
+El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación, permisos, polling, mapa, estados y pruebas dirigidas. También están corregidas la coherencia ante `403/404`, la conservación del encuadre y el cumplimiento visual de `@ai27-tech/ui` (tarea 12, documentada en `CAMBIOS-UI.md`). La revisión visual y de teclado (16) está hecha. Quedan pendientes la regresión con «Sin señal» (17) y el proveedor productivo de teselas (18).
 
 ### Decisiones cerradas que no se reabren
 
