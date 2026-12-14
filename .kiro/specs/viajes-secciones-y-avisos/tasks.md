@@ -6,7 +6,7 @@ Refactor sin cambio de comportamiento, en dos fases. La **Fase 1** (mecanismo de
 
 ## Estado de avance
 
-Spec generado el 2026-12-14. Ninguna tarea iniciada. Rama: `refactor/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`, con `pf-wfi-d` (`1da9a3b`, PR #56) incorporado por merge en `4b3c5ca`). Convención de ramas acordada por el equipo: prefijo `refactor/` para refactors.
+Spec generado el 2026-12-14. Tareas 1 a 3 hechas (2026-12-15): mecanismo de avisos y migración del histórico. Siguen las divisiones del histórico (tarea 4). Rama: `refactor/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`, con `pf-wfi-d` (`1da9a3b`, PR #56) incorporado por merge en `4b3c5ca`). Convención de ramas acordada por el equipo: prefijo `refactor/` para refactors.
 
 Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas (`BRECHAS.md`, B-2).
 
@@ -14,18 +14,18 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
 
 ### Fase 1: avisos e histórico
 
-- [ ] 1. Línea base y verificación previa
+- [x] 1. Línea base y verificación previa
   - [x] 1.1 Línea base sobre `eaabb67`: `typecheck` y `lint` sin errores; `vitest run tests/viajes src/features/viajes` con 60 archivos y 514 tests en verde. _(R6.3)_
   - [x] 1.2 `Toast` de la librería cancela su temporizador al desmontarse y usa el `onClose` más reciente. Se delega el temporizador a `Toast` (`duration`) y `useAvisos` solo guarda la lista (`design.md` D-2). _(R2)_
 
-- [ ] 2. Mecanismo de avisos
-  - [ ] 2.1 Crear `src/lib/avisos/useAvisos.ts` con la API de `design.md` D-2. _(R1.1, R2, R3.1, R3.4)_
-  - [ ] 2.2 Crear `src/lib/avisos/ContenedorAvisos.tsx` e `index.ts`. Mismo marcado que hoy: `ToastContainer position="top-right"` y `Toast variant title onClose`. _(R1.1, R3.2)_
-  - [ ] 2.3 Pruebas `useAvisos.test.ts` (lista, ids, cierre, duración por aviso) y `ContenedorAvisos.test.tsx` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual y desmontaje sin actualizar estado. _(R2.1 a R2.3)_
+- [x] 2. Mecanismo de avisos
+  - [x] 2\.1 Crear `src/lib/avisos/useAvisos.ts` con la API de `design.md` D-2. _(R1.1, R2, R3.1, R3.4)_
+  - [x] 2\.2 Crear `src/lib/avisos/ContenedorAvisos.tsx` e `index.ts`. Mismo marcado que hoy: `ToastContainer position="top-right"` y `Toast variant title onClose`. _(R1.1, R3.2)_
+  - [x] 2\.3 Pruebas `useAvisos.test.ts` (lista, ids, cierre, duración por aviso) y `ContenedorAvisos.test.tsx` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual y desmontaje sin actualizar estado. _(R2.1 a R2.3)_
 
-- [ ] 3. Histórico: migrar los avisos
-  - [ ] 3.1 En `HistoricoViaje.tsx`, reemplazar `ToastItem`, `toasts`, `toastIdRef`, `addToast` y `removeToast` por `useAvisos`, y el bloque de `ToastContainer` por `ContenedorAvisos`. Sin mover otro código. _(R1.2)_
-  - [ ] 3.2 Correr la suite del histórico. Debe pasar sin cambios.
+- [x] 3. Histórico: migrar los avisos
+  - [x] 3\.1 En `HistoricoViaje.tsx`, reemplazar `ToastItem`, `toasts`, `toastIdRef`, `addToast` y `removeToast` por `useAvisos`, y el bloque de `ToastContainer` por `ContenedorAvisos`. Sin mover otro código. _(R1.2)_
+  - [x] 3\.2 Correr la suite del histórico. Debe pasar sin cambios.
 
 - [ ] 4. Histórico: dividir por sección (un commit por punto)
   - [ ] 4.1 Extraer `estadosPantalla.tsx`, `presentacion.ts` y `useAhora.ts`. _(R4.2)_
