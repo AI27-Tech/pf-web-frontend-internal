@@ -15,13 +15,13 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
 ### Fase 1: avisos e histórico
 
 - [ ] 1. Línea base y verificación previa
-  - [ ] 1.1 Correr `typecheck`, `lint` y la suite de `tests/viajes`. Anotar el resultado base aquí. Si algo falla ya, reportarlo y no arreglarlo en esta rama. _(R6.3)_
-  - [ ] 1.2 Verificar en `node_modules/@ai27-tech/ui` si `Toast` cancela su temporizador al desmontarse. Si lo hace, decidir entre la alternativa de `design.md` D-2 y el hook con `Map` de temporizadores. _(R2)_
+  - [x] 1.1 Línea base sobre `eaabb67`: `typecheck` y `lint` sin errores; `vitest run tests/viajes src/features/viajes` con 60 archivos y 514 tests en verde. _(R6.3)_
+  - [x] 1.2 `Toast` de la librería cancela su temporizador al desmontarse y usa el `onClose` más reciente. Se delega el temporizador a `Toast` (`duration`) y `useAvisos` solo guarda la lista (`design.md` D-2). _(R2)_
 
 - [ ] 2. Mecanismo de avisos
   - [ ] 2.1 Crear `src/lib/avisos/useAvisos.ts` con la API de `design.md` D-2. _(R1.1, R2, R3.1, R3.4)_
   - [ ] 2.2 Crear `src/lib/avisos/ContenedorAvisos.tsx` e `index.ts`. Mismo marcado que hoy: `ToastContainer position="top-right"` y `Toast variant title onClose`. _(R1.1, R3.2)_
-  - [ ] 2.3 Pruebas `useAvisos.test.ts` y `ContenedorAvisos.test.tsx` con temporizadores falsos (ver estrategia de pruebas en `design.md`). _(R2.1 a R2.3)_
+  - [ ] 2.3 Pruebas `useAvisos.test.ts` (lista, ids, cierre, duración por aviso) y `ContenedorAvisos.test.tsx` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual y desmontaje sin actualizar estado. _(R2.1 a R2.3)_
 
 - [ ] 3. Histórico: migrar los avisos
   - [ ] 3.1 En `HistoricoViaje.tsx`, reemplazar `ToastItem`, `toasts`, `toastIdRef`, `addToast` y `removeToast` por `useAvisos`, y el bloque de `ToastContainer` por `ContenedorAvisos`. Sin mover otro código. _(R1.2)_

@@ -53,13 +53,13 @@ function useAvisos(): {
 ```
 
 - `avisar` conserva la firma actual de `addToast(message, type = 'error')`, así que el reemplazo en los llamadores es de nombre.
-- Los temporizadores viven en un `Map<string, number>` dentro de un `useRef`. Un `useEffect` de desmontaje los cancela todos. `cerrar` cancela el del aviso que cierra.
-- Los identificadores salen de un contador en `useRef`, igual que hoy.
+- **El hook no maneja temporizadores.** Cada `Toast` recibe `duration={duracionMs ?? 4000}` y la librería cancela su `setTimeout` al desmontarse (verificado en la tarea 1.2). Al desmontar la pantalla se desmontan sus `Toast` y se limpian solos.
+- Los identificadores salen de un contador en `useRef`, igual que hoy. `Aviso` incluye `duracionMs`.
 - `avisar` y `cerrar` son estables (`useCallback`), para poder usarlos en dependencias de efectos.
 
 `ContenedorAvisos` recibe `{ avisos, onCerrar }` y pinta `<ToastContainer position="top-right">` con un `<Toast variant title onClose>` por aviso. Es el mismo marcado de hoy.
 
-**Alternativa descartada: delegar el temporizador al `duration` de `Toast`.** Quitaría código, pero no está verificado que `Toast` cancele su temporizador al desmontarse ni que reinicie bien con un `key` estable. Se verifica en la tarea 1.1; si la librería lo hace bien, se simplifica el hook y se deja solo la lista.
+**Verificado (tarea 1.2, `@ai27-tech/ui@0.3.0-beta.3`):** `Toast` programa `window.setTimeout` en un efecto que depende de `duration`, lo cancela al desmontarse y llama al `onClose` más reciente por referencia. Por eso se delega el temporizador a `Toast` y el hook solo guarda la lista. Se descartó el `Map` de temporizadores propio: duplicaría lo que la librería ya hace bien.
 
 ### D-3. Estructura de archivos del histórico (Fase 1)
 
