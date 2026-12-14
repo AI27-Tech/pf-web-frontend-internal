@@ -1,0 +1,135 @@
+# Design Document
+
+## Overview
+
+Refactor sin cambio de comportamiento del módulo de viajes. Tres piezas:
+
+1. **Mecanismo de avisos** (`useAvisos` + `ContenedorAvisos`), que reemplaza dos copias idénticas del manejo de toasts.
+2. **División de `HistoricoViaje.tsx`** (767 líneas) en componentes y hooks por sección. Fase 1.
+3. **División de `DetalleViaje.tsx`** (942 líneas) en secciones con un hook cada una. Fase 2, después de #56.
+
+El punto de partida es `pf-wfi-d` en `8448682`. Rama: `refactor/viajes-secciones-y-avisos`.
+
+## Estado actual verificado
+
+Los dos archivos copian el mismo patrón de avisos:
+
+- `DetalleViaje.tsx`: `ToastItem`, `useState<ToastItem[]>`, `toastIdRef`, `addToast` con `setTimeout(..., 4000)` y `removeToast`.
+- `HistoricoViaje.tsx` (líneas 71, 155, 161-169, 439-448): el mismo patrón.
+- El `setTimeout` no se cancela. Si el componente se desmonta antes de los 4 s, el callback llama a `setToasts` sobre un componente desmontado.
+- `@ai27-tech/ui` exporta `Toast` y `ToastContainer` y un `duration` en `Toast` para auto-cierre. **No** exporta un hook ni un proveedor de avisos (`BRECHAS.md`, B-1). `ToastContainer` pide que la lista viva en el estado del consumidor.
+
+## Decisiones de diseño
+
+### D-1. Hook local `useAvisos`, sin proveedor global
+
+El mecanismo vive en `src/lib/avisos/` como hook más un componente de presentación. Cada pantalla lo usa con su propio estado.
+
+- **Por qué no un proveedor global:** los avisos de hoy pertenecen a una pantalla y desaparecen con ella. Un proveedor cambiaría comportamiento (avisos que sobreviven a la navegación) y rompe R6.
+- **Por qué no es una BRECHA-UI:** es un hook de estado, no un componente visual. La parte visual sigue siendo `Toast` y `ToastContainer` de la librería.
+- La tarjeta «Formularios y avisos de los modales de viajes» dice «un solo mecanismo de avisos que limpia sus temporizadores (coordinar con la tarjeta de separar secciones y avisos)». Este es ese mecanismo. Ahí se decidirá duración de errores y textos.
+
+### D-2. API
+
+```ts
+type VarianteAviso = 'success' | 'error';
+
+interface Aviso {
+  readonly id: string;
+  readonly mensaje: string;
+  readonly variante: VarianteAviso;
+}
+
+interface OpcionesAviso {
+  /** Milisegundos hasta el cierre automático. Por defecto, 4000. */
+  readonly duracionMs?: number;
+}
+
+function useAvisos(): {
+  readonly avisos: readonly Aviso[];
+  readonly avisar: (mensaje: string, variante?: VarianteAviso, opciones?: OpcionesAviso) => void;
+  readonly cerrar: (id: string) => void;
+};
+```
+
+- `avisar` conserva la firma actual de `addToast(message, type = 'error')`, así que el reemplazo en los llamadores es de nombre.
+- Los temporizadores viven en un `Map<string, number>` dentro de un `useRef`. Un `useEffect` de desmontaje los cancela todos. `cerrar` cancela el del aviso que cierra.
+- Los identificadores salen de un contador en `useRef`, igual que hoy.
+- `avisar` y `cerrar` son estables (`useCallback`), para poder usarlos en dependencias de efectos.
+
+`ContenedorAvisos` recibe `{ avisos, onCerrar }` y pinta `<ToastContainer position="top-right">` con un `<Toast variant title onClose>` por aviso. Es el mismo marcado de hoy.
+
+**Alternativa descartada: delegar el temporizador al `duration` de `Toast`.** Quitaría código, pero no está verificado que `Toast` cancele su temporizador al desmontarse ni que reinicie bien con un `key` estable. Se verifica en la tarea 1.1; si la librería lo hace bien, se simplifica el hook y se deja solo la lista.
+
+### D-3. Estructura de archivos del histórico (Fase 1)
+
+```
+src/lib/avisos/
+  useAvisos.ts
+  ContenedorAvisos.tsx
+  index.ts
+src/features/viajes/historico/
+  HistoricoViaje.tsx            # composición de pantalla (objetivo: < 200 líneas)
+  estadosPantalla.tsx           # DelegacionSesion, SinPermiso, ViajeNoEncontrado
+  presentacion.ts               # formatearDuracion, sufijoCantidad, VARIANTE_EJE
+  useAhora.ts
+  bitacora/BitacoraLista.tsx    # + useNotaBitacora.ts (modal y envío de nota)
+  estadias/EstadiasTabla.tsx    # + useEstadias.ts (abrir y cerrar estadía)
+  incidencias/IncidenciasLista.tsx
+  incidencias/ResolucionForm.tsx
+  incidencias/useIncidencias.ts # marcar y resolver
+```
+
+Reglas:
+
+- Los hooks de sección absorben el estado de modal (`notaAbierta`, `estadiaAbierta`, `estadiaACerrar`, `incidenciaAbierta`, `incidenciaAResolver`) y las llamadas a las mutaciones con sus avisos.
+- `useHistoricoViaje.ts`, `NotaForm.tsx`, `EstadiaForm.tsx`, `IncidenciaForm.tsx`, `etiquetas.ts`, `duracionEstadia.ts` y `visibilidadCorreccion.ts` **no se mueven ni cambian**.
+- Un hook de sección recibe `avisar` por parámetro. No crea su propio `useAvisos`, para que la pantalla tenga una sola lista de avisos y un solo contenedor.
+- Los nombres de archivos de dominio se conservan en español (`bitacora`, `estadias`, `incidencias`); los técnicos van en inglés (DEC-024). `useAvisos` y `ContenedorAvisos` mantienen la mezcla que ya usa el repo (`useDetalleViaje`, `DelegacionSesion`).
+
+### D-4. Estructura del detalle (Fase 2, [PROPUESTA])
+
+Se confirma al empezar la Fase 2, con #56 ya mergeado, porque #56 agrega la condición «Sin señal» y #42 una sección de posiciones en el mismo archivo.
+
+```
+src/features/viajes/detalle/
+  DetalleViaje.tsx              # composición (objetivo: < 250 líneas)
+  secciones/AccionesViaje.tsx   # transiciones + useTransicionViaje.ts (causa pendiente)
+  secciones/EtaViaje.tsx        # + useEtaViaje.ts
+  secciones/FechaHoraViaje.tsx  # + useFechaHoraViaje.ts
+  secciones/CierreViaje.tsx     # + useCierreViaje.ts
+  secciones/AsignacionViaje.tsx # + useAsignacionViaje.ts
+  secciones/AccesosViaje.tsx    # ficha, histórico y expediente
+```
+
+Las secciones que ya viven en otros archivos (`AvisoActivacionEmergencia`, el carril de emergencias, la evidencia, `posiciones/` de #42) **no se tocan**. `useDetalleViaje.ts` no se divide: devuelve datos y mutaciones y su contrato lo consumen los tests.
+
+### D-5. Qué no se hace
+
+- No se cambia ningún texto, ni se corrigen acentos de los avisos (R3.3).
+- No se unifican los estados de carga, vacío y error (tarjeta «Estados de carga, vacío, error y sin permiso compartidos»).
+- No se tocan los formularios de modal (tarjeta «Formularios y avisos de los modales de viajes»).
+- No se migra `CrearViaje.tsx`.
+
+## Manejo de errores y casos borde
+
+- **Desmontaje con avisos pendientes:** el efecto de limpieza cancela todos los temporizadores. Probado con temporizadores falsos (R2.1).
+- **`StrictMode`:** el efecto de montaje y desmontaje se ejecuta dos veces en desarrollo. El efecto de limpieza solo vacía el `Map` y no depende de que haya un montaje previo.
+- **Cierre manual y automático juntos:** cerrar cancela el temporizador; si el temporizador ya venció, `cerrar` sobre un id inexistente no hace nada.
+- **Avisos simultáneos:** conviven en la lista, en orden de llegada, cada uno con su temporizador (R2.3).
+
+## Estrategia de pruebas
+
+- **Nuevas (Fase 1):** `useAvisos.test.ts` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual cancela el temporizador, desmontaje cancela los pendientes y no hay `act` ni advertencia de estado, varios avisos independientes. `ContenedorAvisos.test.tsx`: pinta variante y título, llama a `onCerrar`.
+- **Existentes:** `HistoricoViaje.test.tsx`, `HistoricoRoles.test.tsx` y `historicoViaje.unit.test.ts` pasan sin cambio de lógica. Es la red de seguridad del refactor.
+- **Antes de empezar cada fase:** correr la suite de viajes y anotar el resultado base. Si algo falla antes del refactor, se reporta y no se arregla aquí.
+- **Medición:** un chequeo (script o paso del PR) que lista los archivos de `detalle/` y `historico/` con más de 400 líneas.
+
+## Riesgos
+
+| Riesgo                                                          | Mitigación                                                                                            |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| #56 y #42 cambian `DetalleViaje.tsx` mientras se hace la Fase 2 | La Fase 2 no empieza hasta mergear #56. Se rebasa sobre #42 si entra antes                            |
+| Los tests del histórico dependen de la estructura del DOM       | La Fase 1 conserva el marcado. Se compara el DOM renderizado antes y después en los casos principales |
+| Dividir en hooks cambia el orden de efectos y de renders        | Se mueve estado sin reordenarlo y se corre la suite tras cada extracción (una sección por commit)     |
+| La tarjeta de formularios y avisos cambia la API de `useAvisos` | `duracionMs` ya está previsto; el resto de la API es estable                                          |
