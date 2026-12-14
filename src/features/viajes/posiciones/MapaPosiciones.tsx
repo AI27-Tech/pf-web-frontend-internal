@@ -14,11 +14,17 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configMapaBase } from './configMapaBase';
 
+export interface SeccionMarca {
+  readonly titulo: string;
+  readonly filas: readonly { readonly etiqueta: string; readonly valor: string }[];
+}
+
 export interface MarcaUnidad {
   readonly unidadId: string;
   readonly etiqueta: string;
   readonly lat: number;
   readonly lon: number;
+  readonly secciones?: readonly SeccionMarca[];
 }
 
 /** Escapa la etiqueta antes de meterla al HTML del `divIcon`. */
@@ -29,13 +35,49 @@ function escaparHtml(texto: string): string {
   );
 }
 
+/** HTML de la ficha flotante. */
+function htmlSecciones(secciones: readonly SeccionMarca[]): string {
+  return secciones
+    .map((seccion, i) => {
+      const filas = seccion.filas
+        .map((fila) =>
+          fila.etiqueta
+            ? `<div><span style="color:var(--ui-color-text-muted,#666)">${escaparHtml(fila.etiqueta)}: </span>${escaparHtml(fila.valor)}</div>`
+            : `<div style="color:var(--ui-color-text-muted,#666)">${escaparHtml(fila.valor)}</div>`,
+        )
+        .join('');
+      const separador =
+        i > 0
+          ? 'margin-top:6px;padding-top:6px;border-top:1px solid var(--ui-color-border,#999);'
+          : '';
+      return (
+        `<div style="${separador}"><div style="font-weight:600;text-transform:uppercase;letter-spacing:.04em;` +
+        `margin-bottom:2px">${escaparHtml(seccion.titulo)}</div>${filas}</div>`
+      );
+    })
+    .join('');
+}
+
 export interface MapaPosicionesProps {
   readonly marcas: readonly MarcaUnidad[];
   readonly alto?: string;
   readonly etiqueta?: string;
   readonly radio?: string;
   readonly posicionZoom?: L.ControlPosition;
+  /** Se llama con el `unidadId` al hacer click (o Enter) en un punto. */
+  readonly onMarcaClick?: (unidadId: string) => void;
+  /** Unidad sobre la que se acerca el mapa. Sin valor, el mapa encuadra todas las marcas. */
+  readonly unidadEnfocada?: string;
+  /** Zona del mapa tapada por paneles flotantes.*/
+  readonly rellenoPaneles?: {
+    readonly izquierda?: number;
+    readonly derecha?: number;
+    readonly abajo?: number;
+  };
 }
+
+/** Zoom al enfocar una unidad. */
+const ZOOM_ENFOQUE = 15;
 
 export default function MapaPosiciones({
   marcas,
@@ -43,9 +85,24 @@ export default function MapaPosiciones({
   etiqueta = 'Mapa de la escolta',
   radio = 'var(--ui-radius-md, 8px)',
   posicionZoom = 'topleft',
+  unidadEnfocada,
+  onMarcaClick,
+  rellenoPaneles,
 }: MapaPosicionesProps) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
+  // Última unidad enfocada: el polling renueva `marcas` y no debe recentrar el mapa cada vez.
+  const enfocadaAplicada = useRef<string | undefined>(undefined);
+  // En ref: cambiar el relleno no debe reconstruir las marcas ni recentrar.
+  const relleno = useRef(rellenoPaneles);
+  useEffect(() => {
+    relleno.current = rellenoPaneles;
+  });
+  // En ref: el click no debe reconstruir las marcas cuando cambia el callback.
+  const alClickMarca = useRef(onMarcaClick);
+  useEffect(() => {
+    alClickMarca.current = onMarcaClick;
+  });
 
   useEffect(() => {
     if (!contenedor.current) return;
@@ -78,7 +135,7 @@ export default function MapaPosiciones({
     const capa = L.layerGroup(
       marcas.map((marca) => {
         const nombre = escaparHtml(marca.etiqueta);
-        return L.marker([marca.lat, marca.lon], {
+        const puntero = L.marker([marca.lat, marca.lon], {
           title: `Unidad ${marca.etiqueta}`,
           alt: `Unidad ${marca.etiqueta}`,
           icon: L.divIcon({
@@ -93,26 +150,53 @@ export default function MapaPosiciones({
               '<span class="ui-text-body-xs" style="position:absolute;left:22px;top:-6px;' +
               'background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#111);' +
               'border:1px solid var(--ui-color-border,#999);border-radius:4px;padding:2px 6px;' +
-              `white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${nombre}</span>`,
+              (marca.secciones && marca.secciones.length > 0
+                ? 'padding:8px 10px;min-width:13rem;'
+                : '') +
+              `white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${
+                marca.secciones && marca.secciones.length > 0
+                  ? htmlSecciones(marca.secciones)
+                  : nombre
+              }</span>`,
           }),
         });
+        puntero.on('click', () => alClickMarca.current?.(marca.unidadId));
+        return puntero;
       }),
     ).addTo(instancia);
+    const izquierda = relleno.current?.izquierda ?? 0;
+    const derecha = relleno.current?.derecha ?? 0;
+    const abajo = relleno.current?.abajo ?? 0;
+    const objetivo = unidadEnfocada ? marcas.find((m) => m.unidadId === unidadEnfocada) : undefined;
+    if (objetivo) {
+      if (enfocadaAplicada.current !== unidadEnfocada) {
+        instancia.fitBounds(L.latLngBounds([[objetivo.lat, objetivo.lon]]), {
+          paddingTopLeft: [izquierda, 0],
+          paddingBottomRight: [derecha, abajo],
+          maxZoom: ZOOM_ENFOQUE,
+          animate: true,
+        });
+        enfocadaAplicada.current = unidadEnfocada;
+      }
+      return () => {
+        capa.remove();
+      };
+    }
+    enfocadaAplicada.current = undefined;
     const limites = L.latLngBounds(marcas.map((m) => [m.lat, m.lon] as [number, number]));
     // Margen amplio, sobre todo a la derecha, para que ninguna etiqueta quede cortada.
-    // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom fijo.
-    if (marcas.length === 1) instancia.setView(limites.getCenter(), 15, { animate: false });
-    else
-      instancia.fitBounds(limites, {
-        paddingTopLeft: [60, 60],
-        paddingBottomRight: [200, 60],
-        maxZoom: 17,
-        animate: false,
-      });
+    // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom 15. El relleno
+    // de los paneles se suma al margen para encuadrar en el área libre.
+    instancia.fitBounds(limites, {
+      paddingTopLeft: [60 + izquierda, 60],
+      paddingBottomRight: [200 + derecha, 60 + abajo],
+      maxZoom: marcas.length === 1 ? ZOOM_ENFOQUE : 17,
+      animate: false,
+    });
     return () => {
       capa.remove();
     };
-  }, [marcas]);
+  }, [marcas, unidadEnfocada]);
 
   return (
     <div

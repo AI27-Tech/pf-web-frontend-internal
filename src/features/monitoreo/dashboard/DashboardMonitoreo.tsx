@@ -11,6 +11,7 @@
  *
  * Desconectado por ahora: la frescura del reporte (`IndicadorFrescura`, en esta carpeta).
  */
+import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Alert, PageHeader, Skeleton, Stack } from '@ai27-tech/ui';
@@ -19,10 +20,12 @@ import { SinPermiso } from '@/components/permisos/SinPermiso';
 import { useSession } from '@/context/SessionContext';
 import { useNombresCliente } from '@/features/conversaciones/useNombresCliente';
 import { ApiError, esProhibido } from '@/lib/api/errors';
+import { obtenerFicha } from '@/lib/api/fichaTecnica';
 import { puede } from '@/lib/permisos';
 import { ESTADOS_EN_CURSO } from '@/features/viajes/posiciones/estadosEnCurso';
 import { usePosicionesViaje } from '@/features/viajes/posiciones/usePosicionesViaje';
-import { vehiculoLegible } from '@/features/viajes/unidadLegible';
+import { custodiosLegibles } from '@/features/viajes/unidadLegible';
+import type { SeccionMarca } from '@/features/viajes/posiciones/MapaPosiciones';
 import { FilaKpis } from './FilaKpis';
 import { FiltrosDashboard } from './FiltrosDashboard';
 import { filtrarViajes, FILTROS_INICIALES, type FiltrosViajes } from './filtrosViajes';
@@ -38,6 +41,21 @@ const ANCHO_LATERAL = '22rem';
 
 /** Ancho de la lista flotante. */
 const ANCHO_LISTA = 'min(34rem, calc(100% - 2 * var(--ui-space-4)))';
+
+const VACIO = '—';
+
+/** El tracto cuenta como informado si algún campo trae texto. */
+function tractoInformado(tracto: Record<string, unknown> | null): boolean {
+  return Object.values(tracto ?? {}).some((valor) => String(valor ?? '').trim().length > 0);
+}
+
+/** Zona del mapa que tapan los paneles flotantes. */
+function rellenoPaneles(detalle: boolean, listaAbierta: boolean) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  if (detalle) return { derecha: (22 + 2) * rem, abajo: (1.75 + 8 + 1) * rem };
+  if (listaAbierta) return { izquierda: Math.min(34 * rem, window.innerWidth - 2 * rem) + 2 * rem };
+  return {};
+}
 
 /**
  * El título siempre se muestra, también a roles sin acceso. Solo el contenido se bloquea: así
@@ -57,7 +75,7 @@ export function DashboardMonitoreo() {
 }
 
 function DashboardAutorizado() {
-  const { usuario } = useSession();
+  const { usuario, sesion } = useSession();
   const d = useDashboardMonitoreo();
 
   const [panelAbierto, setPanelAbierto] = useState(true);
@@ -88,15 +106,75 @@ function DashboardAutorizado() {
     enCurso: true,
   });
 
+  // Ficha del viaje abierto: tracto del flotante del punto. Solo con un viaje seleccionado.
+  const verDetalleEnMapa = viajeSeleccionado !== null && viajeSeleccionado === viajeId;
+  const accessToken = sesion?.accessToken ?? '';
+  const ficha = useQuery({
+    queryKey: ['ficha', viajeId],
+    queryFn: () => obtenerFicha(viajeId ?? '', accessToken),
+    retry: false,
+    enabled: verDetalleEnMapa && accessToken.length > 0 && puede(usuario?.rol, 'viaje.ficha.ver'),
+  });
+  const tracto = ficha.data?.tracto ?? null;
+
   const marcas = useMemo(() => {
-    const etiquetas = new Map(posiciones.escolta.map((u) => [u.id, vehiculoLegible(u)]));
-    return posiciones.posiciones.map((p) => ({
-      unidadId: p.unidad_id,
-      etiqueta: etiquetas.get(p.unidad_id) ?? p.unidad_id,
-      lat: p.lat,
-      lon: p.lon,
-    }));
-  }, [posiciones.posiciones, posiciones.escolta]);
+    const unidades = new Map(posiciones.escolta.map((u) => [u.id, u]));
+    return posiciones.posiciones.map((p) => {
+      const unidad = unidades.get(p.unidad_id);
+      const secciones: SeccionMarca[] | undefined =
+        verDetalleEnMapa && unidad
+          ? [
+              {
+                titulo: 'Escolta',
+                filas: [
+                  { etiqueta: 'Viaje', valor: viajeId ?? VACIO },
+                  { etiqueta: 'Unidad', valor: unidad.vehiculo?.economico || unidad.vehiculo_id },
+                  ...(unidad.custodios_ids.length > 0
+                    ? custodiosLegibles(unidad)
+                        .split(', ')
+                        .map((nombre) => ({ etiqueta: 'Custodio', valor: nombre }))
+                    : [{ etiqueta: 'Custodio', valor: VACIO }]),
+                ],
+              },
+              {
+                titulo: 'Tracto',
+                filas: tractoInformado(tracto)
+                  ? [
+                      { etiqueta: 'Placas', valor: tracto?.placas || VACIO },
+                      { etiqueta: 'Económico', valor: tracto?.economico || VACIO },
+                      { etiqueta: 'Marca', valor: tracto?.marca || VACIO },
+                      { etiqueta: 'Modelo', valor: tracto?.modelo || VACIO },
+                      { etiqueta: 'Color', valor: tracto?.color || VACIO },
+                    ]
+                  : [
+                      {
+                        etiqueta: '',
+                        valor: ficha.isPending ? 'Cargando…' : 'Sin tracto informado.',
+                      },
+                    ],
+              },
+            ]
+          : undefined;
+      return {
+        unidadId: p.unidad_id,
+        etiqueta: unidad && viajeId ? viajeId : p.unidad_id,
+        lat: p.lat,
+        lon: p.lon,
+        ...(secciones && { secciones }),
+      };
+    });
+  }, [
+    posiciones.posiciones,
+    posiciones.escolta,
+    verDetalleEnMapa,
+    viajeId,
+    tracto,
+    ficha.isPending,
+  ]);
+
+  const relleno = rellenoPaneles(hayDetalle, panelAbierto);
+
+  const unidadEnfocada = verDetalleEnMapa ? marcas[0]?.unidadId : undefined;
 
   // Un 403 de posiciones no rompe el dashboard: el mapa queda sin marcas.
   const errorPosiciones = posiciones.error && !esProhibido(posiciones.error);
@@ -167,6 +245,9 @@ function DashboardAutorizado() {
               alto="100%"
               radio="0"
               posicionZoom="topright"
+              {...(unidadEnfocada && { unidadEnfocada })}
+              rellenoPaneles={relleno}
+              onMarcaClick={() => setViajeSeleccionado(viajeId ?? null)}
               etiqueta="Mapa de las escoltas en curso"
             />
           </Suspense>
