@@ -127,8 +127,13 @@ export function useDetalleViaje(
     enabled: false,
   });
 
-  const viajeInterno = query.data?.viaje ?? null;
-  const condicionesActivas = query.data?.condiciones_activas ?? [];
+  // Si un refresco pierde la sesión o el acceso (401/403/404), TanStack conserva los datos
+  // previos; no se entregan a la presentación para no mostrar estado ni condiciones viejos
+  // (E2-T14, R4). Mismo criterio que detiene el refresco arriba.
+  const accesoPerdido =
+    esSesionInvalida(query.error) || esProhibido(query.error) || esNoEncontrado(query.error);
+  const viajeInterno = accesoPerdido ? null : (query.data?.viaje ?? null);
+  const condicionesActivas = accesoPerdido ? [] : (query.data?.condiciones_activas ?? []);
   // Un fallo de refresco con datos previos no reemplaza el detalle por el error:
   // la condición puede cambiar en el siguiente ciclo. 401/403/404 se clasifican
   // aparte desde query.error y conservan su pantalla (E2-T14).
