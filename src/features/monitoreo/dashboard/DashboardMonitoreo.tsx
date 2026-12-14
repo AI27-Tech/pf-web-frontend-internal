@@ -26,11 +26,15 @@ import { ESTADOS_EN_CURSO } from '@/features/viajes/posiciones/estadosEnCurso';
 import { usePosicionesViaje } from '@/features/viajes/posiciones/usePosicionesViaje';
 import { custodiosLegibles } from '@/features/viajes/unidadLegible';
 import type { SeccionMarca } from '@/features/viajes/posiciones/MapaPosiciones';
+import { MenuAccionesViaje } from './MenuAccionesViaje';
+import { PanelDetalleViaje } from './PanelDetalleViaje';
 import { FilaKpis } from './FilaKpis';
 import { FiltrosDashboard } from './FiltrosDashboard';
 import { filtrarViajes, FILTROS_INICIALES, type FiltrosViajes } from './filtrosViajes';
 import { TAMANOS_PAGINA, ajustarPagina } from './paginar';
 import { TarjetaViajes } from './TarjetaViajes';
+import { ToastsDashboard } from './ToastsDashboard';
+import { useAvisosDashboard } from './useAvisosDashboard';
 import { useDashboardMonitoreo } from './useDashboardMonitoreo';
 
 const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosiciones'));
@@ -38,6 +42,9 @@ const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosic
 const TITULO = 'Dashboard de Monitoreo';
 /** Ancho del panel lateral del detalle (maqueta). */
 const ANCHO_LATERAL = '22rem';
+
+/** Alto del panel inferior, en rem. */
+const ALTO_INFERIOR_REM = 14;
 
 /** Ancho de la lista flotante. */
 const ANCHO_LISTA = 'min(34rem, calc(100% - 2 * var(--ui-space-4)))';
@@ -52,7 +59,7 @@ function tractoInformado(tracto: Record<string, unknown> | null): boolean {
 /** Zona del mapa que tapan los paneles flotantes. */
 function rellenoPaneles(detalle: boolean, listaAbierta: boolean) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  if (detalle) return { derecha: (22 + 2) * rem, abajo: (1.75 + 8 + 1) * rem };
+  if (detalle) return { derecha: (22 + 2) * rem, abajo: (1.75 + ALTO_INFERIOR_REM + 1) * rem };
   if (listaAbierta) return { izquierda: Math.min(34 * rem, window.innerWidth - 2 * rem) + 2 * rem };
   return {};
 }
@@ -77,11 +84,18 @@ export function DashboardMonitoreo() {
 function DashboardAutorizado() {
   const { usuario, sesion } = useSession();
   const d = useDashboardMonitoreo();
+  const { avisos, avisar, avisarFalloDeAccion, cerrarAviso } = useAvisosDashboard();
 
   const [panelAbierto, setPanelAbierto] = useState(true);
   // Viaje con el que se abrieron los paneles de detalle (maqueta: aún sin contenido).
   const [viajeSeleccionado, setViajeSeleccionado] = useState<string | null>(null);
   const hayDetalle = viajeSeleccionado !== null;
+  // Último viaje abierto.
+  const [ultimoViaje, setUltimoViaje] = useState<string | null>(null);
+  const seleccionarViaje = (id: string | null) => {
+    setViajeSeleccionado(id);
+    if (id) setUltimoViaje(id);
+  };
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState<number>(TAMANOS_PAGINA[0]);
 
@@ -200,12 +214,24 @@ function DashboardAutorizado() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 'var(--ui-space-4)',
+            flexWrap: 'wrap',
+            gap: 'var(--ui-space-3) var(--ui-space-4)',
             padding: 'var(--ui-space-3) var(--ui-space-6)',
           }}
         >
           <PageHeader title={TITULO} />
-          {!sinReporte && <FilaKpis viajes={d.viajes} />}
+          {/* Con un viaje abierto, el menú de acciones ocupa el lugar de los indicadores. */}
+          {!sinReporte &&
+            (viajeSeleccionado !== null ? (
+              <MenuAccionesViaje
+                key={viajeSeleccionado}
+                viajeId={viajeSeleccionado}
+                avisar={avisar}
+                avisarFalloDeAccion={avisarFalloDeAccion}
+              />
+            ) : (
+              <FilaKpis viajes={d.viajes} />
+            ))}
         </div>
         {(sinReporte || errorPosiciones) && (
           <div
@@ -247,7 +273,7 @@ function DashboardAutorizado() {
               posicionZoom="topright"
               {...(unidadEnfocada && { unidadEnfocada })}
               rellenoPaneles={relleno}
-              onMarcaClick={() => setViajeSeleccionado(viajeId ?? null)}
+              onMarcaClick={() => seleccionarViaje(viajeId ?? null)}
               etiqueta="Mapa de las escoltas en curso"
             />
           </Suspense>
@@ -299,7 +325,7 @@ function DashboardAutorizado() {
                     setTamano(nuevo);
                     setPagina(1);
                   }}
-                  onSeleccionar={setViajeSeleccionado}
+                  onSeleccionar={seleccionarViaje}
                 />
               </div>
             </aside>
@@ -333,9 +359,19 @@ function DashboardAutorizado() {
             <div
               className="panel-inferior-flotante"
               data-abierto={hayDetalle}
-              aria-hidden="true"
+              role="region"
+              aria-label="Detalle del viaje"
               style={{ right: `calc(var(--ui-space-4) * 2 + ${ANCHO_LATERAL})` }}
-            />
+            >
+              {ultimoViaje && (
+                <PanelDetalleViaje
+                  viajeId={ultimoViaje}
+                  nombresCliente={nombres}
+                  avisar={avisar}
+                  avisarFalloDeAccion={avisarFalloDeAccion}
+                />
+              )}
+            </div>
             <div
               className="panel-derecho-flotante"
               data-abierto={hayDetalle}
@@ -345,6 +381,7 @@ function DashboardAutorizado() {
           </>
         )}
       </div>
+      <ToastsDashboard avisos={avisos} onCerrar={cerrarAviso} />
     </div>
   );
 }

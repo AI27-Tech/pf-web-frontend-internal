@@ -379,14 +379,16 @@ body {
   }
 }
 
-/* Panel inferior del detalle del viaje (dashboard): baja desde abajo, poco alto. Deja libre la
+/* Panel inferior del detalle del viaje (dashboard): baja desde abajo; resumen del detalle del viaje. Deja libre la
  * esquina inferior derecha del mapa para que la atribución del mapa base siga visible. */
 .panel-inferior-flotante {
   position: absolute;
   left: 2.5rem;
   bottom: 1.75rem;
   z-index: 1000;
-  height: 8rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: var(--ui-space-3, 0.75rem) var(--ui-space-4, 1rem);
   border-radius: var(--ui-radius-md, 8px);
   background-color: var(--ui-color-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -419,4 +421,40 @@ body {
   .mapa-dashboard .leaflet-top.leaflet-right {
     transition: none;
   }
+}
+
+/* Ícono de editar de un apartado del panel de detalle (dashboard). */
+.boton-editar-detalle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-md, 8px);
+  background: transparent;
+  color: var(--ui-color-text-muted);
+  cursor: pointer;
+}
+.boton-editar-detalle:hover {
+  background-color: var(--ui-color-surface-muted);
+  color: var(--ui-color-text);
+}
+.boton-editar-detalle:focus-visible {
+  outline: 2px solid var(--ui-color-primary);
+  outline-offset: 2px;
+}
+
+/* Acciones del viaje (encabezado del dashboard): solo la disposición; los botones son los de la librería. */
+.menu-acciones {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-2, 0.5rem);
+  max-width: 100%;
+  margin-left: auto;
 }
