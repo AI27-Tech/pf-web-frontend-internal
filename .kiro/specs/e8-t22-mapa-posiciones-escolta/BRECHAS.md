@@ -47,6 +47,6 @@ El checkout local de contratos sigue en una rama feature, commit `d2a3de2`, dist
 
 ## 5. Pendientes fuera del contrato y de la librería
 
-- **Ubicación visual:** la maqueta está debajo del detalle; el brief deja abierta la alternativa de una pestaña propia. Requiere confirmación de Producto/Lead.
+- **Ubicación visual (resuelta):** el Lead decidió en la revisión del PR #42 (2026-12-14) que la sección queda debajo de las columnas del detalle. Decidida, pendiente de registro como DEC.
 - **Proveedor productivo de teselas:** INEGI se usa para prueba. La decisión productiva y su disponibilidad siguen abiertas; no se fija como compromiso de operación.
 - **Validación integrada:** la convivencia con «Sin señal» se valida cuando el PR #56 se fusione en `pf-wfi-d`; no se incorpora su rama no aprobada al mapa.

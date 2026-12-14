@@ -703,7 +703,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           />
         </Stack>
       </Grid>
-      {/* Posición de la escolta (DEC-159, corte C). TODO(Angel): ¿aquí o en una pestaña propia? */}
+      {/* Posición de la escolta (DEC-159, corte C), debajo de las columnas por decisión del Lead. */}
       <SeccionPosicionesViaje
         viajeId={id}
         rol={usuario?.rol ?? null}

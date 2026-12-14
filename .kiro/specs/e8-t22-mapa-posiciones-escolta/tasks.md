@@ -70,7 +70,5 @@ El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación
 
 ### Pendientes que no bloquean el desarrollo aislado
 
-- Confirmar si la ubicación definitiva es debajo del detalle o una pestaña propia. La implementación conserva la ubicación actual de la maqueta.
 - Corregir en la fuente la redacción anterior de E8-T22 que todavía menciona `Stale` para el corte C.
 - Adoptar o no `tracer.56` corresponde a E2-T15/canal de GPS, no a esta tarea.
-- La regresión conjunta con «Sin señal» espera la fusión del PR #56; no se copia su rama dentro del mapa.
