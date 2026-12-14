@@ -2,11 +2,11 @@
 
 ## Overview
 
-Refactor sin cambio de comportamiento, en dos fases. La **Fase 1** (mecanismo de avisos e histórico) no tiene dependencias abiertas. La **Fase 2** (detalle) espera a que se mergee el PR #56. Una extracción por commit, con la suite de viajes en verde entre commits.
+Refactor sin cambio de comportamiento, en dos fases. La **Fase 1** (mecanismo de avisos e histórico) no tiene dependencias abiertas. La **Fase 2** (detalle) ya no espera a #56 (mergeado el 2026-12-14); sigue atenta a #42 y a E2-T15. Una extracción por commit, con la suite de viajes en verde entre commits.
 
 ## Estado de avance
 
-Spec generado el 2026-12-14. Ninguna tarea iniciada. Rama: `refactor/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`). Convención de ramas acordada por el equipo: prefijo `refactor/` para refactors.
+Spec generado el 2026-12-14. Ninguna tarea iniciada. Rama: `refactor/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`, con `pf-wfi-d` (`1da9a3b`, PR #56) incorporado por merge en `4b3c5ca`). Convención de ramas acordada por el equipo: prefijo `refactor/` para refactors.
 
 Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas (`BRECHAS.md`, B-2).
 
@@ -41,11 +41,11 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
   - [ ] 5.4 Avisar a Fabricio de B-2 y B-4. La brecha B-1 (librería) solo queda documentada en `BRECHAS.md`.
   - [ ] 5.5 Abrir el PR de la Fase 1 a `pf-wfi-d`, con la lista de archivos movidos y sin cambios de comportamiento. Título propuesto: `[Refactor] [Interno] Histórico del viaje por secciones y avisos unificados`.
 
-### Fase 2: detalle (bloqueada hasta mergear #56)
+### Fase 2: detalle (#56 ya incorporado; atenta a #42 y E2-T15)
 
 - [ ] 6. Preparación
   - [ ] 6.1 Confirmar el alcance del límite de 400 líneas (B-2). _(R7.1)_
-  - [ ] 6.2 Rebasar la rama sobre `pf-wfi-d` con #56 incluido. Rebasar sobre #42 si ya entró. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4 con lo que haya cambiado. _(R5.4)_
+  - [ ] 6.2 Traer `pf-wfi-d` de nuevo (merge, la rama ya está publicada). Incorporar #42 y el PR 4 de E2-T15 si ya entraron. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4 con lo que haya cambiado. _(R5.4)_
   - [ ] 6.3 Correr la línea base de nuevo y anotarla.
 
 - [ ] 7. Detalle: migrar los avisos
@@ -71,7 +71,7 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
 ## Grafo de dependencias
 
 `1.1, 1.2 → 2.1 → 2.2 → 2.3 → 3.1 → 3.2 → 4.1 → 4.2 → 4.3 → 4.4 → 4.5 → 5.1 → 5.2 → 5.3 → 5.4 → 5.5`
-`5.5 y #56 mergeado → 6.1, 6.2 → 6.3 → 7.1 → 7.2 → 8.1 → … → 8.7 → 9.1 → 9.2 → 9.3 → 9.4 → 9.5`
+`5.5 → 6.1, 6.2 → 6.3 → 7.1 → 7.2 → 8.1 → … → 8.7 → 9.1 → 9.2 → 9.3 → 9.4 → 9.5`
 
 ## Notas
 

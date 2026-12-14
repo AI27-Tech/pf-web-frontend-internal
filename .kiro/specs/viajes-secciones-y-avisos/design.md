@@ -6,9 +6,9 @@ Refactor sin cambio de comportamiento del módulo de viajes. Tres piezas:
 
 1. **Mecanismo de avisos** (`useAvisos` + `ContenedorAvisos`), que reemplaza dos copias idénticas del manejo de toasts.
 2. **División de `HistoricoViaje.tsx`** (767 líneas) en componentes y hooks por sección. Fase 1.
-3. **División de `DetalleViaje.tsx`** (942 líneas) en secciones con un hook cada una. Fase 2, después de #56.
+3. **División de `DetalleViaje.tsx`** (958 líneas con el PR #56) en secciones con un hook cada una. Fase 2.
 
-El punto de partida es `pf-wfi-d` en `8448682`. Rama: `refactor/viajes-secciones-y-avisos`.
+El punto de partida es `pf-wfi-d` en `1da9a3b` (incluye el PR #56, mergeado el 2026-12-14). Rama: `refactor/viajes-secciones-y-avisos`.
 
 ## Estado actual verificado
 
@@ -89,7 +89,7 @@ Reglas:
 
 ### D-4. Estructura del detalle (Fase 2, [PROPUESTA])
 
-Se confirma al empezar la Fase 2, con #56 ya mergeado, porque #56 agrega la condición «Sin señal» y #42 una sección de posiciones en el mismo archivo.
+Se confirma al empezar la Fase 2. #56 ya está incluido (agregó `desactualizado` y la condición «Sin señal» como `Alert` en línea); #42 agregaría una sección de posiciones en el mismo archivo y E2-T15 (contrato `tracer.56`) agregará el aviso de canal caído.
 
 ```
 src/features/viajes/detalle/
@@ -127,9 +127,10 @@ Las secciones que ya viven en otros archivos (`AvisoActivacionEmergencia`, el ca
 
 ## Riesgos
 
-| Riesgo                                                          | Mitigación                                                                                            |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| #56 y #42 cambian `DetalleViaje.tsx` mientras se hace la Fase 2 | La Fase 2 no empieza hasta mergear #56. Se rebasa sobre #42 si entra antes                            |
-| Los tests del histórico dependen de la estructura del DOM       | La Fase 1 conserva el marcado. Se compara el DOM renderizado antes y después en los casos principales |
-| Dividir en hooks cambia el orden de efectos y de renders        | Se mueve estado sin reordenarlo y se corre la suite tras cada extracción (una sección por commit)     |
-| La tarjeta de formularios y avisos cambia la API de `useAvisos` | `duracionMs` ya está previsto; el resto de la API es estable                                          |
+| Riesgo                                                                                                                           | Mitigación                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| #42 (borrador) y E2-T15 PR 4 (aviso de canal caído) cambian `DetalleViaje.tsx` mientras se hace la Fase 2                        | Se rebasa sobre ellos si entran antes. Se avisa a Fabricio del orden de merge                                                                |
+| Los tests del histórico dependen de la estructura del DOM                                                                        | La Fase 1 conserva el marcado. Se compara el DOM renderizado antes y después en los casos principales                                        |
+| Dividir en hooks cambia el orden de efectos y de renders                                                                         | Se mueve estado sin reordenarlo y se corre la suite tras cada extracción (una sección por commit)                                            |
+| La tarjeta de formularios y avisos cambia la API de `useAvisos`                                                                  | `duracionMs` ya está previsto; el resto de la API es estable                                                                                 |
+| El detalle se reemplaza con la respuesta de ransicionarViaje, ijarEta o completarFechaHora, que omiten canal (contrato racer.56) | Al extraer los hooks de ETA, fecha y hora y transición, conservar el canal previo cuando E2-T15 lo incorpore. Verificar al empezar la Fase 2 |

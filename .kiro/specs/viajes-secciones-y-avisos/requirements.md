@@ -9,15 +9,15 @@ Refactor del módulo de viajes del panel interno: dividir `HistoricoViaje.tsx` y
 **Fuentes verificadas el 2026-12-14.**
 
 - Tarjeta de Trello (descripción y criterios de aceptación).
-- Código en `pf-wfi-d` (`8448682`): `DetalleViaje.tsx` 942 líneas, `HistoricoViaje.tsx` 767, `CrearViaje.tsx` 677, `FichaTecnicaViaje.tsx` 617, `FichaEditor.tsx` 366. Las cifras de la tarjeta (797, 577, 447, 410) quedaron desactualizadas.
+- Código en `pf-wfi-d` (`1da9a3b`, ya con el PR #56): `DetalleViaje.tsx` 958 líneas, `HistoricoViaje.tsx` 767, `CrearViaje.tsx` 677, `FichaTecnicaViaje.tsx` 617, `FichaEditor.tsx` 366. Las cifras de la tarjeta (797, 577, 447, 410) quedaron desactualizadas.
 - `@ai27-tech/ui` exporta `Toast` y `ToastContainer`, **sin** hook ni proveedor de avisos. Ver `BRECHAS.md`.
 
 **Dependencia de permisos (cumplida).** La tarjeta pide hacerse después de «Detalle del viaje: ofrecer cada acción solo al rol que corresponde». Esa tarjeta está en Done (Sprint 6, PR #40 mergeado el 2026-11-25). Queda parcial por DEC-157, que cambia qué acciones se ofrecen y no la estructura de archivos.
 
-**Dependencia de PR abiertos (no cumplida).** Los PR #56 (Sin señal) y #42 (mapa de posiciones) editan `DetalleViaje.tsx`. Por eso el trabajo va en dos fases (ver `tasks.md`):
+**Dependencia de PR abiertos (parcialmente cumplida).** El PR #56 (Sin señal) se mergeó a `pf-wfi-d` el 2026-12-14 y ya está incluido en esta rama. Queda abierto #42 (mapa de posiciones, borrador), que también edita `DetalleViaje.tsx`. El trabajo sigue en dos fases para aislar el riesgo:
 
 - **Fase 1, ahora:** mecanismo de avisos y `HistoricoViaje.tsx`. Ningún PR abierto toca esos archivos.
-- **Fase 2, después de mergear #56:** `DetalleViaje.tsx`.
+- **Fase 2:** `DetalleViaje.tsx`. Ya no espera a #56; si #42 entra antes, se rebasa sobre él.
 
 ## Glossary
 
@@ -60,7 +60,8 @@ Refactor del módulo de viajes del panel interno: dividir `HistoricoViaje.tsx` y
 5.1. `DetalleViaje` SHALL dividirse en secciones: acciones, ETA, fecha y hora, cierre, asignación, y accesos a ficha, histórico y expediente. Cada una con su hook cuando tenga estado propio.
 5.2. El sistema SHALL mover fuera de `DetalleViaje.tsx` los estados de modal (`modalEtaAbierto`, `modalFechaHoraAbierto`, `modalAsignacionAbierto`, `causaPendiente`, `cierreAbierto`) hacia el hook de su sección.
 5.3. Ningún archivo nuevo ni modificado del detalle SHALL superar 400 líneas.
-5.4. La Fase 2 SHALL partir de una rama que ya incluya #56 (condición «Sin señal») y SHALL conservar sin cambios su comportamiento y sus tests.
+5.4. La Fase 2 SHALL conservar sin cambios el comportamiento y los tests de la condición «Sin señal» y del aviso «No se pudo actualizar» que agregó el PR #56 (desactualizado, sinSenalAbierta), y el orden de avisos INCIDENCIA, SIN_SENAL, emergencias (E2-T14, D-3).
+5.5. Los avisos en línea del detalle (Alert: incidencia, «Sin señal», «No se pudo actualizar», emergencias) no son toasts. Quedan fuera del mecanismo de R1 y solo se mueven de archivo si pertenecen a una sección extraída.
 
 ### R6. Sin cambio de comportamiento
 
