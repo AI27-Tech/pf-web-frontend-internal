@@ -417,6 +417,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     : null;
 
   const incidenciaAbierta = condicionesActivas.find((c) => c.tipo === 'INCIDENCIA');
+  const sinSenalAbierta = condicionesActivas.find((c) => c.tipo === 'SIN_SENAL');
   // Corregir la fecha y hora del servicio: JO y ADM, mientras el viaje no sea terminal (M4).
   const puedeCorregirFechaHora = puede(usuario?.rol, 'viaje.fechaHora') && !viajeTerminal;
 
@@ -433,6 +434,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
 
   return (
     <Stack gap={4}>
+      {/* Refresco fallido de forma seguida: lo de abajo puede estar viejo (E2-T14, PR #56). */}
+      {d.desactualizado && (
+        <Alert variant="warning" title="No se pudo actualizar">
+          Mostramos los últimos datos recibidos; seguimos intentando.
+        </Alert>
+      )}
       {/* Incidencia abierta: aviso arriba del detalle, con enlace al histórico (E8-T8). */}
       {incidenciaAbierta && (
         <Alert variant="warning">
@@ -444,6 +451,15 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           >
             Ver histórico
           </Link>
+        </Alert>
+      )}
+      {/* Sin señal: la condición la abre y la cierra operacion; el panel solo la presenta. */}
+      {sinSenalAbierta && (
+        <Alert variant="warning" title="Sin señal">
+          {`Sin señal de la escolta desde ${formatearFechaHora(sinSenalAbierta.abierta_en)}. `}
+          {
+            'Una unidad dejó de reportar su posición; la condición se cierra sola cuando todas vuelven a reportar.'
+          }
         </Alert>
       )}
       {/* Emergencias abiertas del viaje, junto a la alerta de incidencia. */}
