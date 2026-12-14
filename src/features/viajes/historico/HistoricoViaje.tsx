@@ -20,8 +20,6 @@ import {
   CardBody,
   Divider,
   EmptyState,
-  Form,
-  FormField,
   Grid,
   Inline,
   Modal,
@@ -31,7 +29,6 @@ import {
   SkeletonText,
   Stack,
   Table,
-  Textarea,
   Toast,
   ToastContainer,
 } from '@ai27-tech/ui';
@@ -50,18 +47,18 @@ import {
   ErrorIncidenciaNoDisponible,
 } from '@/lib/api/historicoViaje';
 import type {
-  EjeAutorizacionEstadia,
   EntradaBitacora,
   Estadia,
   Incidencia,
   IncidenciaEntrada,
 } from '@/lib/contracts/historicoViaje';
 
-import { duracionEstadia } from './duracionEstadia';
+import { duracionEstadia, formatearDuracion } from './duracionEstadia';
 import { EstadiaForm } from './EstadiaForm';
-import { ETIQUETA_EJE, ETIQUETA_MOTIVO } from './etiquetas';
+import { ETIQUETA_EJE, ETIQUETA_MOTIVO, VARIANTE_EJE } from './etiquetas';
 import { IncidenciaForm } from './IncidenciaForm';
 import { NotaForm } from './NotaForm';
+import { ResolucionForm } from './ResolucionForm';
 import { useHistoricoViaje } from './useHistoricoViaje';
 
 export interface HistoricoViajeProps {
@@ -76,22 +73,6 @@ interface ToastItem {
 
 /** Id de la nota que explica por qué "Marcar incidencia" está deshabilitado. */
 const ID_NOTA_INCIDENCIA_EN_ATENCION = 'nota-incidencia-en-atencion';
-
-/** Variante del badge de autorización: lo que requiere atención se ve de inmediato. */
-const VARIANTE_EJE: Record<EjeAutorizacionEstadia, 'secure' | 'alert' | 'warning'> = {
-  autorizada: 'secure',
-  no_autorizada: 'alert',
-  antes_200km: 'warning',
-};
-
-/** Formatea una duración en ms a "Xh Ym"; null si no es derivable. */
-function formatearDuracion(ms: number | null): string {
-  if (ms === null) return '—';
-  const totalMin = Math.floor(ms / 60_000);
-  const horas = Math.floor(totalMin / 60);
-  const minutos = totalMin % 60;
-  return horas > 0 ? `${horas}h ${minutos}m` : `${minutos}m`;
-}
 
 /** Cantidad entre paréntesis en el título de la sección; vacía mientras la lista carga. */
 function sufijoCantidad(cantidad: number | undefined): string {
@@ -699,69 +680,5 @@ function IncidenciasLista({
         );
       })}
     </Stack>
-  );
-}
-
-/** Formulario de resolución dentro del modal; resolución obligatoria (el contrato la exige). */
-function ResolucionForm({
-  enviando,
-  onConfirmar,
-  onCancelar,
-}: {
-  readonly enviando: boolean;
-  readonly onConfirmar: (resolucion: string) => Promise<void>;
-  readonly onCancelar: () => void;
-}) {
-  const [resolucion, setResolucion] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const envioEnCurso = useRef(false);
-
-  const confirmar = async () => {
-    if (envioEnCurso.current) return;
-    const limpio = resolucion.trim();
-    if (limpio.length === 0) {
-      setError('Describe cómo se resolvió la incidencia.');
-      return;
-    }
-    setError(null);
-    envioEnCurso.current = true;
-    try {
-      await onConfirmar(limpio);
-    } finally {
-      envioEnCurso.current = false;
-    }
-  };
-
-  return (
-    <Form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void confirmar();
-      }}
-    >
-      <Stack gap={3}>
-        <FormField label="Resolución" required error={error ?? undefined}>
-          <Textarea
-            value={resolucion}
-            onChange={(event) => {
-              setResolucion(event.target.value);
-              if (error) setError(null);
-            }}
-            disabled={enviando}
-            rows={3}
-            placeholder="Describe la resolución de la incidencia"
-          />
-        </FormField>
-        <Inline gap={2} justify="end" wrap={false}>
-          <Button variant="secondary" type="button" onClick={onCancelar} disabled={enviando}>
-            Cancelar
-          </Button>
-          <Button variant="primary" type="submit" loading={enviando} disabled={enviando}>
-            Confirmar resolución
-          </Button>
-        </Inline>
-      </Stack>
-    </Form>
   );
 }

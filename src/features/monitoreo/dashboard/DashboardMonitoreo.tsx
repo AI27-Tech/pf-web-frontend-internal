@@ -28,6 +28,7 @@ import { custodiosLegibles } from '@/features/viajes/unidadLegible';
 import type { SeccionMarca } from '@/features/viajes/posiciones/MapaPosiciones';
 import { MenuAccionesViaje } from './MenuAccionesViaje';
 import { PanelDetalleViaje } from './PanelDetalleViaje';
+import { PanelHistoricoViaje } from './PanelHistoricoViaje';
 import { FilaKpis } from './FilaKpis';
 import { FiltrosDashboard } from './FiltrosDashboard';
 import { filtrarViajes, FILTROS_INICIALES, type FiltrosViajes } from './filtrosViajes';
@@ -41,7 +42,7 @@ const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosic
 
 const TITULO = 'Dashboard de Monitoreo';
 /** Ancho del panel lateral del detalle (maqueta). */
-const ANCHO_LATERAL = '22rem';
+const ANCHO_LATERAL = '28rem';
 
 /** Alto del panel inferior, en rem. */
 const ALTO_INFERIOR_REM = 14;
@@ -59,7 +60,11 @@ function tractoInformado(tracto: Record<string, unknown> | null): boolean {
 /** Zona del mapa que tapan los paneles flotantes. */
 function rellenoPaneles(detalle: boolean, listaAbierta: boolean) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  if (detalle) return { derecha: (22 + 2) * rem, abajo: (1.75 + ALTO_INFERIOR_REM + 1) * rem };
+  if (detalle)
+    return {
+      derecha: (parseFloat(ANCHO_LATERAL) + 2) * rem,
+      abajo: (1.75 + ALTO_INFERIOR_REM + 1) * rem,
+    };
   if (listaAbierta) return { izquierda: Math.min(34 * rem, window.innerWidth - 2 * rem) + 2 * rem };
   return {};
 }
@@ -353,7 +358,7 @@ function DashboardAutorizado() {
             </button>
           </div>
         )}
-        {/* Paneles de detalle del viaje (maqueta, sin contenido): uno inferior y uno derecho. */}
+        {/* Paneles del viaje abierto: el detalle abajo y el histórico a la derecha. */}
         {!sinReporte && (
           <>
             <div
@@ -375,9 +380,18 @@ function DashboardAutorizado() {
             <div
               className="panel-derecho-flotante"
               data-abierto={hayDetalle}
-              aria-hidden="true"
+              role="region"
+              aria-label="Histórico del viaje"
               style={{ width: ANCHO_LATERAL }}
-            />
+            >
+              {ultimoViaje && (
+                <PanelHistoricoViaje
+                  viajeId={ultimoViaje}
+                  avisar={avisar}
+                  avisarFalloDeAccion={avisarFalloDeAccion}
+                />
+              )}
+            </div>
           </>
         )}
       </div>

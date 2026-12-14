@@ -359,6 +359,8 @@ body {
   right: var(--ui-space-4, 1rem);
   bottom: 1.75rem;
   z-index: 1000;
+  overflow-y: auto;
+  padding: var(--ui-space-4, 1rem);
   border-radius: var(--ui-radius-md, 8px);
   background-color: var(--ui-color-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);

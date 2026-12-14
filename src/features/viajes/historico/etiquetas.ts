@@ -21,3 +21,10 @@ export const ETIQUETA_EJE: Record<EjeAutorizacionEstadia, string> = {
   no_autorizada: 'No autorizada',
   antes_200km: 'Antes de 200 km',
 };
+
+/** Variante del badge de autorización. */
+export const VARIANTE_EJE: Record<EjeAutorizacionEstadia, 'secure' | 'alert' | 'warning'> = {
+  autorizada: 'secure',
+  no_autorizada: 'alert',
+  antes_200km: 'warning',
+};
