@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 2026:12:14 14:00
+
+**Resumen:** E8-T22: ajustes de la revisión del Lead al mapa de posiciones de la escolta (PR #42).
+**Cambios:**
+
+- **Ubicación:** la sección queda debajo de las columnas del detalle; se retira el TODO de `DetalleViaje.tsx`.
+- **Velocidad:** se muestra sin unidad (`textoVelocidad` ya no pinta `km/h` ni recibe la fuente).
+- **`503` / degradado:** si había posiciones, se conservan marcas y lista con la etiqueta «Última posición conocida» (`Badge` en la lista, segunda línea en la etiqueta de la marca, `title`/`aria-label` del marcador). El aviso ya no dice que el seguimiento GPS no está disponible: dice que no se pudo consultar o actualizar la posición. `usePosicionesViaje` expone `ultimaConocida`.
+- **Mapa base:** el comentario de `MapaPosiciones.tsx` cita DEC-174 (INEGI también en producción) en lugar del TODO de proveedor abierto.
+- **Escolta:** se corrige el comentario de `usePosicionesViaje`: comparte la clave `['viaje', id, 'escolta']` con `useFichaTecnica` y se revalida en cada montaje.
+- **Pruebas:** `503` sin lectura previa, `503` después de una lectura exitosa (etiqueta y retiro al recuperarse) y etiqueta de la marca sin reencuadre.
+
+**Archivos modificados:**
+
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts}`
+- Pruebas: `tests/viajes/PosicionesViaje.test.tsx`, `tests/viajes/MapaPosiciones.test.tsx`
+- Spec: `.kiro/specs/e8-t22-mapa-posiciones-escolta/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
+- `CHANGELOG.md`
+
 ## 2026:12:11 10:00
 
 **Resumen:** E2-T14: condición «Sin señal» en el detalle del viaje. El panel muestra el aviso con su hora de apertura, retira el falso «Sin incidencias» y refresca el detalle mientras el viaje está en curso para reflejar la apertura y el cierre automáticos.
