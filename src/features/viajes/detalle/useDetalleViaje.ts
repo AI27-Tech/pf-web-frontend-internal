@@ -100,7 +100,13 @@ export function useDetalleViaje(
     retry: false,
     // La condición SIN_SENAL se abre y se cierra en el servidor: el detalle se
     // refresca solo mientras el viaje está en curso (E2-T14).
-    refetchInterval: (queryState) => detailRefreshInterval(queryState.state.data?.viaje.estado),
+    // Si un refresco pierde la sesión o el acceso (401/403/404), TanStack conserva los
+    // datos previos y el estado seguiría "en curso": se detiene el intervalo (R2.7, R4.3).
+    refetchInterval: (queryState) => {
+      const error = queryState.state.error;
+      if (esSesionInvalida(error) || esProhibido(error) || esNoEncontrado(error)) return false;
+      return detailRefreshInterval(queryState.state.data?.viaje.estado);
+    },
     // Con la pestaña oculta no se consulta; al volver, TanStack Query reanuda.
     refetchIntervalInBackground: false,
   });
