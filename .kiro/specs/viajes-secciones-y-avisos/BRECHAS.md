@@ -7,7 +7,9 @@ Verificado el 2026-12-14 contra `pf-wfi-d` (`8448682`) y `@ai27-tech/ui` instala
 - **Qué falta:** un hook o proveedor de avisos (`useToast`, `ToastProvider`). `@ai27-tech/ui` solo exporta `Toast`, `ToastContainer` y sus tipos. `ToastContainer` indica que la lista de toasts vive en el estado del consumidor.
 - **Qué se probó:** revisar el catálogo y los tipos exportados. La tarjeta pedía revisar si ya existía.
 - **Resolución en este spec:** hook local `useAvisos` (design D-1). No es un componente visual, así que no lleva `// BRECHA-UI`. La parte visual usa los componentes de la librería.
-- **Acción pendiente:** avisar al equipo de la librería para que decidan si publican un manejador. Si lo hacen, se reemplaza `useAvisos` y se borra el local.
+- **Por qué sería útil en la librería (recomendación, no requisito):** `Toast` y `ToastContainer` solo dibujan; la lista, los ids y el `setTimeout` quedan en cada consumidor. Aquí ya hay dos copias con el mismo defecto (el temporizador no se cancela al desmontar) y `CrearViaje.tsx` tiene una tercera variante. Los tres portales que consumen la librería repetirían lo mismo.
+- **En contra:** un manejador global (proveedor) haría que los avisos sobrevivan a la navegación, que es una decisión de diseño de la librería. Si solo lo necesita un portal, mantener el hook local cuesta poco (unas 40 líneas).
+- **Estado:** solo documentada. No se notifica al equipo de la librería desde este spec. Si publican un manejador, se reemplaza `useAvisos` y se borra el local.
 
 ## B-2. Alcance del límite de 400 líneas (pendiente de decisión)
 

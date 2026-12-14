@@ -38,7 +38,7 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
   - [ ] 5.1 `typecheck`, `lint` y suite completa en verde. _(R6.3)_
   - [ ] 5.2 Medir líneas de `historico/` y de `src/lib/avisos/`: ningún archivo sobre 400. _(R4.4)_
   - [ ] 5.3 Entrada en `CHANGELOG.md` y marca de las tareas.
-  - [ ] 5.4 Avisar al equipo de la librería (B-1) y a Fabricio (B-2, B-4).
+  - [ ] 5.4 Avisar a Fabricio de B-2 y B-4. La brecha B-1 (librería) solo queda documentada en `BRECHAS.md`.
   - [ ] 5.5 Abrir el PR de la Fase 1 a `pf-wfi-d`, con la lista de archivos movidos y sin cambios de comportamiento. Título propuesto: `[Refactor] [Interno] Histórico del viaje por secciones y avisos unificados`.
 
 ### Fase 2: detalle (bloqueada hasta mergear #56)
