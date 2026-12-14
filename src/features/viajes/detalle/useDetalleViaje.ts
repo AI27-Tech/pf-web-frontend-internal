@@ -30,6 +30,12 @@ import type { EstadoViaje, ViajeDetalle, ViajeInterno } from '@/lib/contracts/vi
 import { fechaHoraAISO } from '../crear/adaptadorCrearViaje';
 import { accionesDesde } from './accionesTransicion';
 import { detailRefreshInterval } from './detailRefresh';
+import {
+  recordRefreshFailure,
+  refreshFailures,
+  resetRefreshFailures,
+  STALE_AFTER_FAILURES,
+} from './refreshFailures';
 
 export interface UseDetalleViajeOptions {
   /** Habilita la lectura del roster cuando el formulario de asignación está abierto. */
@@ -51,6 +57,11 @@ export interface DetalleViajeHook {
    * previos no aparece aquí: el detalle se conserva (E2-T14).
    */
   readonly error: Error | null;
+  /**
+   * true si el refresco falló de forma seguida (`STALE_AFTER_FAILURES` veces) y se
+   * muestra el último detalle recibido. Se retira con el primer refresco exitoso.
+   */
+  readonly desactualizado: boolean;
   /** true si cualquier operación activa requiere delegar la sesión. */
   readonly esNoAutorizado: boolean;
   /** true si el detalle respondió 403: sin permiso para este viaje; la sesión sigue. */
@@ -96,7 +107,24 @@ export function useDetalleViaje(
 
   const query = useQuery({
     queryKey: ['viaje', id],
-    queryFn: () => obtenerDetalle(id, accessToken),
+    queryFn: async () => {
+      try {
+        const detalle = await obtenerDetalle(id, accessToken);
+        resetRefreshFailures(queryClient, id);
+        return detalle;
+      } catch (fetchError) {
+        // Solo los fallos genéricos (p. ej. 500 o red) cuentan para el aviso de dato
+        // desactualizado; 401/403/404 tienen su propia pantalla.
+        if (
+          !esSesionInvalida(fetchError) &&
+          !esProhibido(fetchError) &&
+          !esNoEncontrado(fetchError)
+        ) {
+          recordRefreshFailure(queryClient, id);
+        }
+        throw fetchError;
+      }
+    },
     retry: false,
     // La condición SIN_SENAL se abre y se cierra en el servidor: el detalle se
     // refresca solo mientras el viaje está en curso (E2-T14).
@@ -138,6 +166,12 @@ export function useDetalleViaje(
   // la condición puede cambiar en el siguiente ciclo. 401/403/404 se clasifican
   // aparte desde query.error y conservan su pantalla (E2-T14).
   const initialError = query.isError && query.data === undefined ? (query.error as Error) : null;
+  // Tras N fallos seguidos con datos previos, se avisa que el detalle puede estar viejo;
+  // el primer refresco exitoso lo retira (decisión del Lead, PR #56).
+  const desactualizado =
+    !accesoPerdido &&
+    query.isRefetchError &&
+    refreshFailures(queryClient, id) >= STALE_AFTER_FAILURES;
   const errorUnidades = rosterQuery.isError ? (rosterQuery.error as Error) : null;
 
   const acciones =
@@ -268,6 +302,7 @@ export function useDetalleViaje(
     acciones,
     cargando: query.isPending,
     error: initialError,
+    desactualizado,
     esNoAutorizado,
     esProhibido: esProhibidoDetalle,
     esNoEncontrado: esNoEncontrado(query.error),

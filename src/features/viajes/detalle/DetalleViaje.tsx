@@ -433,6 +433,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
 
   return (
     <Stack gap={4}>
+      {/* Refresco fallido de forma seguida: lo de abajo puede estar viejo (E2-T14, PR #56). */}
+      {d.desactualizado && (
+        <Alert variant="warning" title="No se pudo actualizar">
+          Mostramos los últimos datos recibidos; seguimos intentando.
+        </Alert>
+      )}
       {/* Incidencia abierta: aviso arriba del detalle, con enlace al histórico (E8-T8). */}
       {incidenciaAbierta && (
         <Alert variant="warning">

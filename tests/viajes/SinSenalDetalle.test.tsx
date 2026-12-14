@@ -166,6 +166,48 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
     expect(requestCount).toBe(2);
     expect(screen.getByRole('alert')).toHaveTextContent('Sin señal');
     expect(screen.queryByText('No se pudo cargar el detalle del viaje.')).not.toBeInTheDocument();
+    // Un solo fallo no basta para marcar el detalle como desactualizado.
+    expect(screen.queryByText('No se pudo actualizar')).not.toBeInTheDocument();
+  });
+
+  it('avisa que el detalle puede estar viejo tras dos fallos seguidos y lo retira al recuperarse', async () => {
+    vi.useFakeTimers();
+    let requestCount = 0;
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () => {
+        requestCount += 1;
+        if (requestCount === 1) {
+          return HttpResponse.json(
+            tripDetail('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
+          );
+        }
+        if (requestCount <= 3) {
+          return HttpResponse.json({}, { status: 500 });
+        }
+        return HttpResponse.json(tripDetail('EN_TRANSITO'));
+      }),
+    );
+
+    renderDetail();
+    await advanceTimers(0);
+
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+    expect(requestCount).toBe(2);
+    expect(screen.queryByText('No se pudo actualizar')).not.toBeInTheDocument();
+
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+    expect(requestCount).toBe(3);
+    expect(screen.getByText('No se pudo actualizar')).toBeInTheDocument();
+    // El último detalle recibido sigue visible debajo del aviso.
+    expect(screen.getByText(/Sin señal de la escolta desde/)).toBeInTheDocument();
+
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+    expect(requestCount).toBe(4);
+    expect(screen.queryByText('No se pudo actualizar')).not.toBeInTheDocument();
+    expect(screen.getByText('Sin incidencias')).toBeInTheDocument();
   });
 
   it('reintenta en el ciclo siguiente después de un fallo', async () => {

@@ -8,14 +8,17 @@
 - **`DetalleViaje`:** aviso `Alert` con título «Sin señal» y `abierta_en` formateada con `formatearFechaHora`. Convive con el aviso de `INCIDENCIA` y no se cierra a mano: desaparece cuando el `bff` deja de devolver la condición.
 - **`ViajeShell`:** «Sin incidencias» solo aparece cuando `condiciones_activas` está vacío. Con `SIN_SENAL` u otra condición se muestran los badges y desaparece el neutro.
 - **`useDetalleViaje` / `detailRefresh`:** refresco de 15 s solo en `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA`; se pausa con la pestaña oculta. Un fallo genérico de refresco conserva el último detalle válido. Con `401`, `403` o `404` el refresco se detiene y el hook deja de entregar el viaje y las condiciones previos; `ViajeShell` ya no necesita su propio filtro.
-- **Pruebas:** helper de cadencia (12 casos) y `SinSenalDetalle.test.tsx` (15 casos): aviso, fecha, encabezado, incidencia sola, ambas condiciones y sus badges, apertura/cierre por refresco, terminal sin intervalo, `500` en refresco con datos conservados y petición contada, reintento en el ciclo siguiente, `403` inicial sin repetición en 30 s, `403` y `404` en refresco que retiran los datos previos y detienen el polling, pausa con la pestaña oculta y condición desconocida.
+- **Dato desactualizado (decisión del Lead, PR #56):** tras dos fallos seguidos del refresco, `DetalleViaje` muestra el aviso «No se pudo actualizar» sobre el último detalle recibido; se retira con el primer refresco exitoso. `refreshFailures.ts` lleva la cuenta por `QueryClient` y viaje, compartida por `ViajeShell` y `DetalleViaje`; `401`, `403` y `404` no cuentan.
+- **Pruebas:** helper de cadencia (12 casos), contador de fallos (4 casos) y `SinSenalDetalle.test.tsx` (16 casos), con el aviso de dato desactualizado tras dos fallos y su retiro al recuperarse: aviso, fecha, encabezado, incidencia sola, ambas condiciones y sus badges, apertura/cierre por refresco, terminal sin intervalo, `500` en refresco con datos conservados y petición contada, reintento en el ciclo siguiente, `403` inicial sin repetición en 30 s, `403` y `404` en refresco que retiran los datos previos y detienen el polling, pausa con la pestaña oculta y condición desconocida.
 
-**Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2132 pruebas) y `pnpm build:mock` sin errores.
+**Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (151 archivos, 2137 pruebas) y `pnpm build:mock` sin errores. En la corrida completa, `CrearViajeRoles.test.tsx` falló una vez por tiempo; pasa sola (10 de 10, dos corridas) y no toca archivos de este cambio.
+
+**Pendientes registrados en el spec:** GPS caído con «Sin incidencias» (DEC-170, se atiende en E2-T15) y plazo de 60 s → 90 s en E1-HU-040/E2-T14. Texto y variante del aviso «Sin señal» y cadencia de 15 s siguen pendientes del Lead.
 
 **Archivos modificados:**
 
-- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/detailRefresh.ts`, `src/features/viajes/ViajeShell.tsx`
-- Pruebas: `src/features/viajes/detalle/detailRefresh.test.ts`, `tests/viajes/SinSenalDetalle.test.tsx`
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/detailRefresh.ts`, `src/features/viajes/detalle/refreshFailures.ts`, `src/features/viajes/ViajeShell.tsx`
+- Pruebas: `src/features/viajes/detalle/detailRefresh.test.ts`, `src/features/viajes/detalle/refreshFailures.test.ts`, `tests/viajes/SinSenalDetalle.test.tsx`
 - Spec: `.kiro/specs/e2-t14-condicion-sin-senal/` (`.config.kiro`, `requirements.md`, `design.md`, `tasks.md`)
 - `CHANGELOG.md`
 

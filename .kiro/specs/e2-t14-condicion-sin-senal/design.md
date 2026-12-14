@@ -79,6 +79,10 @@ refetchIntervalInBackground: false,
 
 **D-6. Un fallo genérico de refresco no borra el detalle.** Hoy `error = query.isError ? ... : null` hace que un `500` de una lectura posterior reemplace el detalle por `EstadoError`. Para que el sondeo no vuelva frágil la pantalla, `error` se expone solo cuando `query.isError && query.data === undefined`. `esNoAutorizado`, `esProhibido` y `esNoEncontrado` se siguen calculando desde `query.error`, de modo que `401`, `403` y `404` conservan el manejo actual incluso si llega a haber datos previos. Un fallo de red o `500` con datos conserva el detalle y el siguiente ciclo reintenta.
 
+**D-6b. Pérdida de acceso en un refresco.** Con `401`, `403` o `404` en un refresco, TanStack conserva los datos previos y el estado seguiría en curso. Por eso `refetchInterval` devuelve `false` ante esos errores, y el hook entrega `viaje: null` y `condicionesActivas: []`: ningún consumidor recibe el estado ni las condiciones viejos (R2.7, R4). Corregido tras la revisión del PR #56; sustituye al filtro `viajeVisible` que vivía en `ViajeShell`.
+
+**D-9. Aviso de dato desactualizado tras dos fallos seguidos.** Decidido por el Lead en el PR #56, opción (a), con N = 2. TanStack no cuenta fallos seguidos con `retry: false` (reinicia `fetchFailureCount` en cada consulta), así que `refreshFailures.ts` lleva la cuenta por `QueryClient` y por viaje, compartida por `ViajeShell` y `DetalleViaje`. El `queryFn` suma un fallo genérico y reinicia la cuenta con cada lectura exitosa; `401`/`403`/`404` no cuentan. El hook expone `desactualizado` y `DetalleViaje` muestra `Alert variant="warning" title="No se pudo actualizar"` arriba de los demás avisos. [PROPUESTA: texto «Mostramos los últimos datos recibidos; seguimos intentando».]
+
 **D-7. Sin filtro de rol en cliente.** La condición se muestra si viene en la respuesta. `ejecutivo`, `reaccion` y `cotizacion` no llegan a verla porque `obtenerViajeInterno` responde `403`; no se agregan capacidades ni consultas especiales. El portal del cliente no se toca (DEC-166 #8).
 
 **D-8. Sin cambios en las semillas de mock.** `registroBase` ya acepta `condiciones`, así que no hace falta modificar el almacén. Las pruebas de integración montan handlers locales con `server.use(...)` que devuelven `condiciones_activas` con `SIN_SENAL`; no se altera ningún viaje semilla ni se agrega una ruta de mock. Para una demo manual se puede usar el mismo handler en una prueba o una variante temporal fuera del commit.
@@ -97,10 +101,14 @@ flowchart TD
     F --> I["Refresco en segundo plano"]
     I --> J{"¿Resultado?"}
     J -- "200 cambia condiciones" --> K["Actualizar avisos y badges"]
-    J -- "401/403/404" --> G
+    J -- "401/403/404" --> G2["Ocultar datos previos; detener intervalo"]
+    G2 --> G
     J -- "fallo genérico con datos previos" --> L["Conservar detalle; reintentar en el siguiente ciclo"]
+    L --> M{"¿Segundo fallo seguido?"}
+    M -- "sí" --> N["Aviso «No se pudo actualizar»"]
+    M -- "no" --> F
+    N --> F
     K --> F
-    L --> F
 ```
 
 ## Components and Interfaces
