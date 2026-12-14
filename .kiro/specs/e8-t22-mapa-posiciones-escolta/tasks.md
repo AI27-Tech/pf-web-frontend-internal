@@ -49,14 +49,18 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
 
 ### Cierre condicionado o externo
 
-- [ ] 17. Cuando el PR #56 de «Sin señal» esté en `pf-wfi-d`, actualizar nuevamente la rama y ejecutar la regresión conjunta: alerta/badge de condición, polling de detalle y posiciones, estados de error y ausencia de inferencias entre ambas funcionalidades.
+- [x] 17. Cuando el PR #56 de «Sin señal» esté en `pf-wfi-d`, actualizar nuevamente la rama y ejecutar la regresión conjunta: alerta/badge de condición, polling de detalle y posiciones, estados de error y ausencia de inferencias entre ambas funcionalidades. **Resultado (2026-12-14):**
+  - El PR #56 se fusionó en la rama con `pf-wfi-d` (`32105a6`).
+  - `SinSenalDetalle.test.tsx` ahora sustituye la sección de posiciones, como las demás pruebas del detalle (`e631b19`).
+  - Typecheck y lint pasan. El CI (`calidad` y `e2e`) pasó.
+  - La revisión manual del detalle con ambas funcionalidades no encontró problemas (tarea 16).
 - [ ] 18. Confirmar con Fabricio/Lead el proveedor productivo de teselas y su operación. INEGI queda como origen de prueba configurable; no se cierra este pendiente como si fuera una decisión de frontend.
 
 ## Notes
 
 ### Estado del avance
 
-El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación, permisos, polling, mapa, estados y pruebas dirigidas. También están corregidas la coherencia ante `403/404`, la conservación del encuadre y el cumplimiento visual de `@ai27-tech/ui` (tarea 12, documentada en `CAMBIOS-UI.md`). La revisión visual y de teclado (16) está hecha. Quedan pendientes la regresión con «Sin señal» (17) y el proveedor productivo de teselas (18).
+El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación, permisos, polling, mapa, estados y pruebas dirigidas. También están corregidas la coherencia ante `403/404`, la conservación del encuadre y el cumplimiento visual de `@ai27-tech/ui` (tarea 12, documentada en `CAMBIOS-UI.md`). La revisión visual y de teclado (16) y la regresión con «Sin señal» (17) están hechas. Queda pendiente y el proveedor productivo de teselas (18).
 
 ### Decisiones cerradas que no se reabren
 
