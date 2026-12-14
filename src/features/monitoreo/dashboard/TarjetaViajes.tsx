@@ -16,6 +16,7 @@ export interface TarjetaViajesProps {
   readonly nombresCliente?: Readonly<Record<string, string>>;
   readonly onPaginaChange: (pagina: number) => void;
   readonly onTamanoChange: (tamano: number) => void;
+  readonly onSeleccionar?: (viajeId: string) => void;
 }
 
 function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Column<FilaViaje>[] {
@@ -58,6 +59,7 @@ export function TarjetaViajes({
   tamano,
   onPaginaChange,
   onTamanoChange,
+  onSeleccionar,
 }: TarjetaViajesProps) {
   const total = filas?.length ?? 0;
   const visibles = filas ? paginar(filas, pagina, tamano) : [];
@@ -73,6 +75,7 @@ export function TarjetaViajes({
           rowKey={(fila) => fila.viaje_id}
           columns={columnasViajes(nombresCliente)}
           hoverable
+          {...(onSeleccionar && { onRowClick: (fila: FilaViaje) => onSeleccionar(fila.viaje_id) })}
           stickyHeader
           loading={filas === null}
           loadingRows={tamano}

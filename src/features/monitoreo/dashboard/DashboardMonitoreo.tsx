@@ -11,7 +11,8 @@
  *
  * Desconectado por ahora: la frescura del reporte (`IndicadorFrescura`, en esta carpeta).
  */
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Alert, PageHeader, Skeleton, Stack } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { SinPermiso } from '@/components/permisos/SinPermiso';
@@ -32,6 +33,9 @@ import { useDashboardMonitoreo } from './useDashboardMonitoreo';
 const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosiciones'));
 
 const TITULO = 'Dashboard de Monitoreo';
+/** Ancho del panel lateral del detalle (maqueta). */
+const ANCHO_LATERAL = '22rem';
+
 /** Ancho de la lista flotante. */
 const ANCHO_LISTA = 'min(34rem, calc(100% - 2 * var(--ui-space-4)))';
 
@@ -56,6 +60,10 @@ function DashboardAutorizado() {
   const { usuario } = useSession();
   const d = useDashboardMonitoreo();
 
+  const [panelAbierto, setPanelAbierto] = useState(true);
+  // Viaje con el que se abrieron los paneles de detalle (maqueta: aún sin contenido).
+  const [viajeSeleccionado, setViajeSeleccionado] = useState<string | null>(null);
+  const hayDetalle = viajeSeleccionado !== null;
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState<number>(TAMANOS_PAGINA[0]);
 
@@ -147,9 +155,11 @@ function DashboardAutorizado() {
       </div>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <div
+          className="mapa-dashboard"
+          data-detalle={hayDetalle}
+          style={{ '--ancho-panel-derecho': ANCHO_LATERAL, height: '100%' } as CSSProperties}
           aria-busy={cargando}
           aria-label={cargando ? 'Cargando el mapa' : undefined}
-          style={{ height: '100%' }}
         >
           <Suspense fallback={<Skeleton width="100%" height="100%" />}>
             <MapaPosiciones
@@ -163,8 +173,9 @@ function DashboardAutorizado() {
         </div>
         {/* Lista de viajes flotante sobre el mapa, por encima de los paneles de Leaflet. */}
         {!sinReporte && (
-          <aside
-            aria-label="Lista de viajes"
+          <div
+            className="panel-lista-flotante"
+            data-abierto={panelAbierto && !hayDetalle}
             style={{
               position: 'absolute',
               top: 'var(--ui-space-4)',
@@ -172,37 +183,85 @@ function DashboardAutorizado() {
               bottom: 'var(--ui-space-4)',
               zIndex: 1000,
               width: ANCHO_LISTA,
-              display: 'flex',
-              flexDirection: 'column',
-              backgroundColor: 'var(--ui-color-surface)',
-              borderRadius: 'var(--ui-radius-md, 8px)',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
-              overflow: 'hidden',
             }}
           >
-            <div style={{ padding: 'var(--ui-space-3)' }}>
-              <FiltrosDashboard
-                filtros={filtros}
-                onChange={(nuevos) => {
-                  setPagina(1);
-                  setFiltros(nuevos);
-                }}
-              />
-            </div>
-            <div style={{ flex: 1, minHeight: 0 }}>
-              <TarjetaViajes
-                filas={filas}
-                nombresCliente={nombres}
-                pagina={paginaVigente}
-                tamano={tamano}
-                onPaginaChange={setPagina}
-                onTamanoChange={(nuevo) => {
-                  setTamano(nuevo);
-                  setPagina(1);
-                }}
-              />
-            </div>
-          </aside>
+            <aside
+              id="panel-lista-viajes"
+              aria-label="Lista de viajes"
+              style={{
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                backgroundColor: 'var(--ui-color-surface)',
+                borderRadius: 'var(--ui-radius-md, 8px)',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
+                overflow: 'hidden',
+              }}
+            >
+              <div style={{ padding: 'var(--ui-space-3)' }}>
+                <FiltrosDashboard
+                  filtros={filtros}
+                  onChange={(nuevos) => {
+                    setPagina(1);
+                    setFiltros(nuevos);
+                  }}
+                />
+              </div>
+              <div style={{ flex: 1, minHeight: 0 }}>
+                <TarjetaViajes
+                  filas={filas}
+                  nombresCliente={nombres}
+                  pagina={paginaVigente}
+                  tamano={tamano}
+                  onPaginaChange={setPagina}
+                  onTamanoChange={(nuevo) => {
+                    setTamano(nuevo);
+                    setPagina(1);
+                  }}
+                  onSeleccionar={setViajeSeleccionado}
+                />
+              </div>
+            </aside>
+            <button
+              type="button"
+              className="boton-lista-flotante"
+              aria-label={
+                hayDetalle
+                  ? 'Volver a la lista de viajes'
+                  : panelAbierto
+                    ? 'Ocultar la lista de viajes'
+                    : 'Mostrar la lista de viajes'
+              }
+              aria-expanded={hayDetalle ? undefined : panelAbierto}
+              aria-controls={hayDetalle ? undefined : 'panel-lista-viajes'}
+              onClick={() =>
+                hayDetalle ? setViajeSeleccionado(null) : setPanelAbierto((abierto) => !abierto)
+              }
+            >
+              {panelAbierto && !hayDetalle ? (
+                <ChevronLeft size={16} aria-hidden="true" />
+              ) : (
+                <ChevronRight size={16} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        )}
+        {/* Paneles de detalle del viaje (maqueta, sin contenido): uno inferior y uno derecho. */}
+        {!sinReporte && (
+          <>
+            <div
+              className="panel-inferior-flotante"
+              data-abierto={hayDetalle}
+              aria-hidden="true"
+              style={{ right: `calc(var(--ui-space-4) * 2 + ${ANCHO_LATERAL})` }}
+            />
+            <div
+              className="panel-derecho-flotante"
+              data-abierto={hayDetalle}
+              aria-hidden="true"
+              style={{ width: ANCHO_LATERAL }}
+            />
+          </>
         )}
       </div>
     </div>

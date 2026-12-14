@@ -302,3 +302,121 @@ body {
   color: var(--ui-color-text);
   opacity: 1;
 }
+
+/* Lista flotante del dashboard: se desliza hacia la izquierda al ocultarse y deja visible la
+ * pestaña. Oculto, el contenido no recibe foco (visibility). Sin animación con movimiento
+ * reducido. */
+.panel-lista-flotante {
+  transition: transform 250ms ease;
+}
+.panel-lista-flotante > aside {
+  transition: visibility 0s linear 0s;
+}
+.panel-lista-flotante[data-abierto='false'] {
+  transform: translateX(calc(-100% - var(--ui-space-4, 1rem)));
+}
+.panel-lista-flotante[data-abierto='false'] > aside {
+  visibility: hidden;
+  transition: visibility 0s linear 250ms;
+}
+.boton-lista-flotante {
+  position: absolute;
+  top: var(--ui-space-4, 1rem);
+  right: -1rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--ui-color-surface);
+  color: var(--ui-color-text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.boton-lista-flotante:hover {
+  background-color: var(--ui-color-surface-muted);
+}
+.boton-lista-flotante:focus-visible {
+  outline: 2px solid var(--ui-color-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-lista-flotante,
+  .panel-lista-flotante > aside {
+    transition: none;
+  }
+}
+
+/* Panel derecho del detalle del viaje (dashboard): entra desde la derecha. Abarca el alto
+ * disponible y deja visible la atribución del mapa base. */
+.panel-derecho-flotante {
+  position: absolute;
+  top: var(--ui-space-4, 1rem);
+  right: var(--ui-space-4, 1rem);
+  bottom: 1.75rem;
+  z-index: 1000;
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--ui-color-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 0s;
+}
+.panel-derecho-flotante[data-abierto='false'] {
+  transform: translateX(calc(100% + 2rem));
+  visibility: hidden;
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 250ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-derecho-flotante {
+    transition: none;
+  }
+}
+
+/* Panel inferior del detalle del viaje (dashboard): baja desde abajo, poco alto. Deja libre la
+ * esquina inferior derecha del mapa para que la atribución del mapa base siga visible. */
+.panel-inferior-flotante {
+  position: absolute;
+  left: 2.5rem;
+  bottom: 1.75rem;
+  z-index: 1000;
+  height: 8rem;
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--ui-color-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 0s;
+}
+.panel-inferior-flotante[data-abierto='false'] {
+  transform: translateY(calc(100% + 2rem));
+  visibility: hidden;
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 250ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-inferior-flotante {
+    transition: none;
+  }
+}
+
+/* Zoom del mapa del dashboard: con el detalle abierto se desplaza a la izquierda del panel
+ * derecho para no quedar tapado. */
+.mapa-dashboard .leaflet-top.leaflet-right {
+  transition: right 250ms ease;
+}
+.mapa-dashboard[data-detalle='true'] .leaflet-top.leaflet-right {
+  right: calc(var(--ancho-panel-derecho) + var(--ui-space-4, 1rem) * 2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-dashboard .leaflet-top.leaflet-right {
+    transition: none;
+  }
+}
