@@ -154,7 +154,7 @@ function ListaPosiciones({
             {textoHoraPosicion(p.located_at, ahora)}
           </p>
           <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
-            {`Velocidad: ${textoVelocidad(p.velocidad, p.fuente)} · Rumbo: ${textoRumbo(p.rumbo)}`}
+            {`Velocidad: ${textoVelocidad(p.velocidad)} · Rumbo: ${textoRumbo(p.rumbo)}`}
           </p>
         </li>
       ))}

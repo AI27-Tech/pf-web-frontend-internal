@@ -12,10 +12,10 @@ export function textoRumbo(rumbo: number | null | undefined): string {
 }
 
 /**
- * `0` es una unidad detenida, no ausencia. Motive entrega `kph`; la unidad solo se pinta
- * cuando la fuente es `motive`, y otra fuente se muestra sin unidad.
+ * `0` es una unidad detenida, no ausencia. Se muestra sin unidad por decisión del Lead:
+ * el contrato entrega la velocidad "tal como la entrega el proveedor" y no declara unidad.
  */
-export function textoVelocidad(velocidad: number | null | undefined, fuente?: string): string {
+export function textoVelocidad(velocidad: number | null | undefined): string {
   if (velocidad === null || velocidad === undefined) return 'sin dato';
-  return fuente === 'motive' ? `${velocidad} km/h` : String(velocidad);
+  return String(velocidad);
 }

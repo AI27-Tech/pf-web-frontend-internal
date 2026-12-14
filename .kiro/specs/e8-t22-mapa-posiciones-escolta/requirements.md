@@ -62,7 +62,7 @@ El frontend consume únicamente la operación publicada por el BFF y clasifica s
 2. THE PosicionesEscolta_UI SHALL identificar cada unidad con el nombre legible del roster y SHALL usar `unidad_id` como respaldo cuando no exista correspondencia en la asignación.
 3. THE PosicionesEscolta_UI SHALL mostrar para cada unidad la hora de `located_at` con el formato vigente del portal y su antigüedad relativa.
 4. THE PosicionesEscolta_UI SHALL NOT mostrar la etiqueta `Stale` ni presentar una posición antigua como si fuera una lectura en vivo.
-5. THE PosicionesEscolta_UI SHALL mostrar velocidad y rumbo con sus unidades cuando la fuente permita interpretarlas y SHALL mostrar «sin dato» o «sin rumbo» cuando corresponda.
+5. THE PosicionesEscolta_UI SHALL mostrar la velocidad sin unidad (decisión del Lead en la revisión del PR #42, 2026-12-14), el rumbo en grados, y SHALL mostrar «sin dato» o «sin rumbo» cuando corresponda.
 6. WHEN no existen posiciones, THE PosicionesEscolta_UI SHALL mostrar un estado vacío y SHALL NOT renderizar un mapa vacío ni un error.
 7. THE PosicionesEscolta_UI SHALL mantener una sola representación por `unidad_id` después de cada actualización, sin marcadores duplicados.
 
