@@ -36,7 +36,7 @@ El frontend no resuelve dominio: la apertura, el cierre, la unicidad por viaje, 
 
 #### Acceptance Criteria
 
-1. WHEN `condiciones_activas` contiene un elemento con `tipo = "SIN_SENAL"`, THE CondicionSinSenal_UI SHALL mostrar en el cuerpo del detalle un `Alert` con título «Sin señal» y la fecha `abierta_en`, y SHALL mostrar en el encabezado el `Badge` «Sin señal» que ya deriva de `etiquetas.ts`. [PROPUESTA: variante `warning` del `Alert` y texto del cuerpo.]
+1. WHEN `condiciones_activas` contiene un elemento con `tipo = "SIN_SENAL"`, THE CondicionSinSenal_UI SHALL mostrar en el cuerpo del detalle un `Alert` con título «Sin señal» y la fecha `abierta_en`, y SHALL mostrar en el encabezado el `Badge` «Sin señal» que ya deriva de `etiquetas.ts`. [Confirmado por el Lead en el PR #56 (2026-12-14): variante `warning` del `Alert` y texto del cuerpo.]
 2. THE CondicionSinSenal_UI SHALL formatear `abierta_en` con `formatearFechaHora` de `lib/fechas` (zona `America/Mexico_City`, DEC-156) y SHALL NOT usar `toLocaleString`.
 3. WHILE `SIN_SENAL` sigue en `condiciones_activas`, THE CondicionSinSenal_UI SHALL mantener visible el aviso y SHALL NOT ofrecer un botón para cerrarlo u ocultarlo: el cierre lo decide `operacion` (DEC-166 #6).
 4. WHEN `condiciones_activas` no contiene `SIN_SENAL`, THE CondicionSinSenal_UI SHALL NOT renderizar el aviso ni el badge «Sin señal».
@@ -51,7 +51,7 @@ El frontend no resuelve dominio: la apertura, el cierre, la unicidad por viaje, 
 
 #### Acceptance Criteria
 
-1. WHILE el detalle está montado y el viaje está en curso, THE CondicionSinSenal_UI SHALL volver a leer `obtenerViajeInterno` cada 15 s aproximadamente. [PROPUESTA: cadencia de 15 s, derivada del «polling de unos 15 s» de E2-T14; no hay webhooks para el panel en esta entrega.]
+1. WHILE el detalle está montado y el viaje está en curso, THE CondicionSinSenal_UI SHALL volver a leer `obtenerViajeInterno` cada 15 s aproximadamente. [Confirmado por el Lead en el PR #56 (2026-12-14): cadencia de 15 s propia del panel, derivada de DEC-166 #11 y E2-T14 («unos 15 s o menos»); no es la de DEC-170, que fija el polling de Motive en `procesamiento`. Latencia máxima visible de unos 120 s (Motive ~15 s + plazo de 90 s + panel ~15 s). No hay webhooks para el panel en esta entrega.]
 2. WHEN una lectura de refresco devuelve una condición `SIN_SENAL` que antes no estaba, THE CondicionSinSenal_UI SHALL mostrar el aviso y el badge sin exigir interacción ni recarga.
 3. WHEN una lectura de refresco ya no devuelve `SIN_SENAL`, THE CondicionSinSenal_UI SHALL retirar el aviso y el badge en esa misma actualización, sin animación ni confirmación.
 4. WHILE el viaje no está en curso, incluido cualquier estado terminal, THE CondicionSinSenal_UI SHALL detener el refresco periódico. La lectura inicial y las invalidaciones por acciones del usuario no cambian.

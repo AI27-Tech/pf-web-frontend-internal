@@ -12,7 +12,7 @@ Spec generado el 2026-12-11. Implementación completa el 2026-12-11: tareas 1.1 
 
 Verificación: `pnpm typecheck`, `pnpm lint`, `pnpm test` (150 archivos, 2130 pruebas) y `pnpm build:mock` sin errores.
 
-Revisión del PR #56 (2026-12-14): bloque E. Siguen pendientes del Lead el texto y la variante `warning` del aviso «Sin señal» (D-2) y la cadencia de 15 s del panel (R2.1).
+Revisión del PR #56 (2026-12-14): bloque E. El Lead confirmó el texto y la variante `warning` del aviso «Sin señal» (D-2) y la cadencia de 15 s del panel (R2.1); no hay cambios de código por esas decisiones. Siguen como [PROPUESTA] el orden de avisos (D-3) y el texto del cuerpo del aviso «No se pudo actualizar» (D-9).
 
 Queda una pregunta de alcance para Producto/Lead: si la edición del tiempo de alerta en Catálogos forma parte de esta tarea de Trello. El título y el resultado de panel de E2-T14 solo piden mostrar la condición, así que este plan no la incluye.
 

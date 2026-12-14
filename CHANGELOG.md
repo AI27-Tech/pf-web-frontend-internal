@@ -13,7 +13,7 @@
 
 **Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (151 archivos, 2137 pruebas) y `pnpm build:mock` sin errores. En la corrida completa, `CrearViajeRoles.test.tsx` falló una vez por tiempo; pasa sola (10 de 10, dos corridas) y no toca archivos de este cambio.
 
-**Pendientes registrados en el spec:** GPS caído con «Sin incidencias» (DEC-170, se atiende en E2-T15) y plazo de 60 s → 90 s en E1-HU-040/E2-T14. Texto y variante del aviso «Sin señal» y cadencia de 15 s siguen pendientes del Lead.
+**Pendientes registrados en el spec:** GPS caído con «Sin incidencias» (DEC-170, se atiende en E2-T15) y plazo de 60 s → 90 s en E1-HU-040/E2-T14. El Lead confirmó el texto y la variante `warning` del aviso «Sin señal» y la cadencia de 15 s (PR #56, 2026-12-14).
 
 **Archivos modificados:**
 
