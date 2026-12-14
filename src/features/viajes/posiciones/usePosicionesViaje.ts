@@ -40,7 +40,9 @@ export function usePosicionesViaje(
     refetchIntervalInBackground: false,
   });
 
-  // Misma clave que la ficha técnica: la escolta de ESTE viaje, para el nombre legible.
+  // Misma clave que `useFichaTecnica` (ruta de la ficha): la escolta de ESTE viaje, para el
+  // nombre legible. Comparten caché, así que se pinta al instante si ya se leyó; como la app
+  // no fija `staleTime`, cada montaje revalida `/asignacion` igual que el resto de lecturas.
   const escoltaQuery = useQuery({
     queryKey: ['viaje', id, 'escolta'],
     queryFn: async () => (await obtenerAsignacion(id, accessToken)).unidades,
