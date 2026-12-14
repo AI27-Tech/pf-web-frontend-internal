@@ -4,10 +4,9 @@
  * de forma perezosa desde `SeccionPosicionesViaje` para no meter Leaflet en el bundle
  * inicial ni en jsdom.
  *
- * Mapa base: servicio en línea del INEGI para la prueba (DEC-159 #16.10.1), con la
- * atribución de sus Términos de Libre Uso. Origen configurable en `configMapaBase.ts`.
- * TODO(Angel/Lead): es un servidor ajeno y sin garantía de servicio publicada; la
- * decisión del proveedor para producción sigue abierta.
+ * Mapa base: servicio en línea del INEGI, también para producción (DEC-174), con la
+ * atribución de sus Términos de Libre Uso. Origen configurable en `configMapaBase.ts`
+ * (`VITE_MAPA_BASE_*`) por si el INEGI no confirma el uso productivo.
  */
 
 import { useEffect, useRef } from 'react';
