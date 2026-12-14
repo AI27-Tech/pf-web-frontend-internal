@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { act, type ReactNode } from 'react';
@@ -36,6 +36,8 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   currentRole = Rol.JefeOperativo;
+  // Devuelve el foco a la detección por `visibilitychange` del navegador.
+  focusManager.setFocused(undefined);
   vi.useRealTimers();
 });
 afterAll(() => server.close());
@@ -160,6 +162,8 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
     await advanceTimers(15_000);
     await advanceTimers(100);
 
+    // El refresco con 500 sí ocurrió; sin esta aserción la prueba pasaría sin intervalo.
+    expect(requestCount).toBe(2);
     expect(screen.getByRole('alert')).toHaveTextContent('Sin señal');
     expect(screen.queryByText('No se pudo cargar el detalle del viaje.')).not.toBeInTheDocument();
   });
@@ -268,6 +272,7 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
   });
 
   it('conserva SinPermiso y no repite la consulta cuando el bff responde 403', async () => {
+    vi.useFakeTimers();
     currentRole = Rol.Ejecutivo;
     let requestCount = 0;
     server.use(
@@ -278,8 +283,11 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
     );
 
     renderDetail();
+    await advanceTimers(0);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No tienes permiso');
+    expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso');
+    expect(requestCount).toBe(1);
+    await advanceTimers(30_000);
     expect(requestCount).toBe(1);
   });
 
@@ -321,6 +329,61 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
     renderDetail();
 
     expect(await screen.findByText('Viaje no encontrado')).toBeInTheDocument();
+  });
+
+  it('oculta los datos previos y detiene el refresco si el viaje sale del alcance (404)', async () => {
+    vi.useFakeTimers();
+    let requestCount = 0;
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () => {
+        requestCount += 1;
+        if (requestCount === 1) {
+          return HttpResponse.json(
+            tripDetail('EN_TRANSITO', [{ tipo: 'SIN_SENAL', abierta_en: ABIERTA_EN }]),
+          );
+        }
+        // Reasignado fuera del alcance del monitorista (DEC-149): el bff responde 404.
+        return HttpResponse.json({}, { status: 404 });
+      }),
+    );
+
+    renderDetail();
+    await advanceTimers(0);
+    expect(screen.getByRole('heading')).toHaveTextContent('Sin señal');
+
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+
+    expect(screen.getByText('Viaje no encontrado')).toBeInTheDocument();
+    expect(screen.queryByText('Sin señal')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();
+    expect(requestCount).toBe(2);
+    await advanceTimers(30_000);
+    expect(requestCount).toBe(2);
+  });
+
+  it('no refresca con la pestaña oculta y reanuda al volver', async () => {
+    vi.useFakeTimers();
+    let requestCount = 0;
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () => {
+        requestCount += 1;
+        return HttpResponse.json(tripDetail('EN_TRANSITO'));
+      }),
+    );
+
+    renderDetail();
+    await advanceTimers(0);
+    expect(requestCount).toBe(1);
+
+    act(() => focusManager.setFocused(false));
+    await advanceTimers(45_000);
+    expect(requestCount).toBe(1);
+
+    act(() => focusManager.setFocused(true));
+    await advanceTimers(15_000);
+    await advanceTimers(100);
+    expect(requestCount).toBeGreaterThan(1);
   });
 
   it('muestra una condición desconocida sin romper el detalle', async () => {
