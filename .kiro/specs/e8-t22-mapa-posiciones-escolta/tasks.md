@@ -8,7 +8,7 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
 
 ## Task Dependency Graph
 
-`1–10 → 11 → 12–14 → 15–16`; `17` depende de la fusión del PR #56 en `pf-wfi-d`. La tarea 18 es un pendiente externo de producción y no bloquea la validación local.
+`1–10 → 11 → 12–14 → 15–16`; `17` depende de la fusión del PR #56 en `pf-wfi-d`.
 
 ```json
 {
@@ -17,8 +17,7 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
     { "id": 2, "tasks": [11], "dependsOn": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
     { "id": 3, "tasks": [12, 13, 14], "dependsOn": [11] },
     { "id": 4, "tasks": [15, 16], "dependsOn": [12, 13, 14] },
-    { "id": 5, "tasks": [17], "dependsOn": [16, "PR #56 en pf-wfi-d"] },
-    { "id": 6, "tasks": [18], "dependsOn": ["decisión de proveedor productivo"] }
+    { "id": 5, "tasks": [17], "dependsOn": [16, "PR #56 en pf-wfi-d"] }
   ]
 }
 ```
@@ -54,13 +53,12 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
   - `SinSenalDetalle.test.tsx` ahora sustituye la sección de posiciones, como las demás pruebas del detalle (`e631b19`).
   - Typecheck y lint pasan. El CI (`calidad` y `e2e`) pasó.
   - La revisión manual del detalle con ambas funcionalidades no encontró problemas (tarea 16).
-- [ ] 18. Confirmar con Fabricio/Lead el proveedor productivo de teselas y su operación. INEGI queda como origen de prueba configurable; no se cierra este pendiente como si fuera una decisión de frontend.
 
 ## Notes
 
 ### Estado del avance
 
-El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación, permisos, polling, mapa, estados y pruebas dirigidas. También están corregidas la coherencia ante `403/404`, la conservación del encuadre y el cumplimiento visual de `@ai27-tech/ui` (tarea 12, documentada en `CAMBIOS-UI.md`). La revisión visual y de teclado (16) y la regresión con «Sin señal» (17) están hechas. Queda pendiente y el proveedor productivo de teselas (18).
+El PR #42 ya tiene integrada la base actual y resuelve la lectura, presentación, permisos, polling, mapa, estados y pruebas dirigidas. También están corregidas la coherencia ante `403/404`, la conservación del encuadre y el cumplimiento visual de `@ai27-tech/ui` (tarea 12, documentada en `CAMBIOS-UI.md`). La revisión visual y de teclado (16) y la regresión con «Sin señal» (17) están hechas. El proveedor productivo de teselas sigue sin decidirse; queda registrado en `BRECHAS.md` §5 y no es tarea de este spec.
 
 ### Decisiones cerradas que no se reabren
 
