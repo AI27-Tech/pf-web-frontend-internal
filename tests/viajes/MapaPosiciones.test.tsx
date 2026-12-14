@@ -105,6 +105,29 @@ describe('MapaPosiciones', () => {
     expect(leaflet.removeMap).toHaveBeenCalledTimes(1);
   });
 
+  it('etiqueta las marcas como «Última posición conocida» sin reencuadrar', () => {
+    const vista = render(<MapaPosiciones marcas={[A, B]} />);
+    expect(leaflet.fitBounds).toHaveBeenCalledTimes(1);
+
+    vista.rerender(
+      <MapaPosiciones
+        marcas={[
+          { ...A, ultimaConocida: true },
+          { ...B, ultimaConocida: true },
+        ]}
+      />,
+    );
+
+    expect(leaflet.marker).toHaveBeenCalledWith(
+      [A.lat, A.lon],
+      expect.objectContaining({ title: 'Unidad ECO-1 (última posición conocida)' }),
+    );
+    expect(leaflet.divIcon).toHaveBeenLastCalledWith(
+      expect.objectContaining({ html: expect.stringContaining('Última posición conocida') }),
+    );
+    expect(leaflet.fitBounds).toHaveBeenCalledTimes(1);
+  });
+
   it('usa setView para una sola unidad y vuelve a encuadrar si cambia la escolta', () => {
     const vista = render(<MapaPosiciones marcas={[A]} />);
 

@@ -8,7 +8,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
-import { esNoEncontrado, esProhibido } from '@/lib/api/errors';
+import { ApiError, esNoEncontrado, esProhibido } from '@/lib/api/errors';
 import { listarPosicionesViaje } from '@/lib/api/posiciones';
 import { obtenerAsignacion } from '@/lib/api/viajeDetalle';
 import { POSICIONES_POLLING_MS } from '@/lib/constants';
@@ -20,6 +20,11 @@ export interface PosicionesViajeHook {
   readonly escolta: Unidad[];
   readonly cargando: boolean;
   readonly error: Error | null;
+  /**
+   * La última lectura respondió degradado (5xx) y las posiciones son de una lectura anterior.
+   * Decisión del Lead (revisión del PR #42): se conservan como «última posición conocida».
+   */
+  readonly ultimaConocida: boolean;
   readonly reintentar: () => void;
 }
 
@@ -54,11 +59,16 @@ export function usePosicionesViaje(
   // Un 403 o 404 invalida el recurso: no se conservan posiciones de una lectura anterior.
   const errorInvalidaDatos = esNoEncontrado(error) || esProhibido(error);
 
+  const posiciones = errorInvalidaDatos ? [] : (posicionesQuery.data?.posiciones ?? []);
+  // Un 5xx no invalida el recurso: TanStack Query conserva la última lectura exitosa.
+  const degradado = error instanceof ApiError && error.kind === 'degradado';
+
   return {
-    posiciones: errorInvalidaDatos ? [] : (posicionesQuery.data?.posiciones ?? []),
+    posiciones,
     escolta: escoltaQuery.data ?? [],
     cargando: posicionesQuery.isPending,
     error,
+    ultimaConocida: degradado && posiciones.length > 0,
     reintentar: () => void posicionesQuery.refetch(),
   };
 }

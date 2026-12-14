@@ -89,7 +89,7 @@ El frontend consume únicamente la operación publicada por el BFF y clasifica s
 
 1. WHILE la primera lectura está pendiente, THE PosicionesEscolta_UI SHALL mostrar un estado de carga diferenciado del estado vacío.
 2. WHEN la lectura devuelve una lista vacía, THE PosicionesEscolta_UI SHALL mostrar un `EmptyState` y ningún aviso de error.
-3. IF la lectura falla con `503` o con el error degradado reconocido por el cliente, THEN THE PosicionesEscolta_UI SHALL mostrar un aviso de seguimiento no disponible sin desmontar el resto del detalle.
+3. IF la lectura falla con `503` o con el error degradado reconocido por el cliente, THEN THE PosicionesEscolta_UI SHALL mostrar un aviso de que no se pudo consultar o actualizar la posición, sin afirmar que la escolta no tiene GPS, y sin desmontar el resto del detalle. IF ya existían posiciones de una lectura anterior, THEN SHALL conservar sus marcas y su lista etiquetadas «Última posición conocida» (decisión del Lead en la revisión del PR #42, 2026-12-14).
 4. IF la lectura falla con un error recuperable distinto de `401`, `403` o `404`, THEN THE PosicionesEscolta_UI SHALL mostrar un error con acción de reintento.
 5. IF una actualización falla después de una lectura exitosa, THEN THE PosicionesEscolta_UI SHALL conservar el último dato válido únicamente cuando el error no invalide el recurso o el acceso.
 6. IF el recurso o el acceso se invalida con `404` o `403`, THEN THE PosicionesEscolta_UI SHALL retirar los datos anteriores de la presentación.

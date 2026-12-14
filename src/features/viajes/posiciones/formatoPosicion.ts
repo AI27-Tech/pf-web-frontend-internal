@@ -5,6 +5,12 @@
  * Sin etiqueta `Stale` en este corte (DEC-159 #16.9): solo hora y antigüedad.
  */
 
+/**
+ * Etiqueta de las posiciones que se conservan cuando la lectura responde degradado (5xx).
+ * Decisión del Lead en la revisión del PR #42 (2026-12-14).
+ */
+export const ETIQUETA_ULTIMA_CONOCIDA = 'Última posición conocida';
+
 /** Motive manda `-1` cuando no conoce el rumbo; `0` es norte. */
 export function textoRumbo(rumbo: number | null | undefined): string {
   if (rumbo === null || rumbo === undefined || rumbo < 0) return 'sin rumbo';

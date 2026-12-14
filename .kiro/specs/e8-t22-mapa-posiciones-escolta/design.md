@@ -115,16 +115,16 @@ La UI no declara endpoints, enums ni campos wire propios y no recibe ni presenta
 
 ## Manejo de errores
 
-| Situación                  | Presentación                           | Conserva datos previos                        |
-| -------------------------- | -------------------------------------- | --------------------------------------------- |
-| Primera carga              | Skeleton con nombre accesible          | No aplica                                     |
-| Lista vacía                | `EmptyState`, sin alerta               | No aplica                                     |
-| `401`                      | Cliente HTTP renueva o cierra sesión   | Según resultado de sesión                     |
-| `403`                      | Sección oculta                         | No                                            |
-| `404`                      | «Viaje no encontrado»                  | **No; corrección pendiente**                  |
-| `503` / degradado          | `Alert` de advertencia                 | Solo si no contradice el nuevo acceso/recurso |
-| Error recuperable          | `BloqueError` con reintento            | Sí, si el recurso sigue siendo válido         |
-| Error de asignación/roster | Posiciones con `unidad_id` de respaldo | Sí                                            |
+| Situación                  | Presentación                                                                                                                | Conserva datos previos                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Primera carga              | Skeleton con nombre accesible                                                                                               | No aplica                                      |
+| Lista vacía                | `EmptyState`, sin alerta                                                                                                    | No aplica                                      |
+| `401`                      | Cliente HTTP renueva o cierra sesión                                                                                        | Según resultado de sesión                      |
+| `403`                      | Sección oculta                                                                                                              | No                                             |
+| `404`                      | «Viaje no encontrado»                                                                                                       | **No; corrección pendiente**                   |
+| `503` / degradado          | `Alert` de advertencia; con datos previos, `Badge` «Última posición conocida» en cada unidad y en la etiqueta de cada marca | Sí; se etiquetan como última posición conocida |
+| Error recuperable          | `BloqueError` con reintento                                                                                                 | Sí, si el recurso sigue siendo válido          |
+| Error de asignación/roster | Posiciones con `unidad_id` de respaldo                                                                                      | Sí                                             |
 
 El `503` es un comportamiento requerido por el brief y ya contemplado por el cliente, aunque no aparezca como respuesta declarada en el BFF de `tracer.51`/`tracer.55`. No se crea un schema local para él.
 

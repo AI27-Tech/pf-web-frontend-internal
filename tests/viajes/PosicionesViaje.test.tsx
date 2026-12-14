@@ -29,8 +29,17 @@ vi.mock('@/context/SessionContext', () => ({
 }));
 
 vi.mock('@/features/viajes/posiciones/MapaPosiciones', () => ({
-  default: ({ marcas }: { marcas: { unidadId: string; etiqueta: string }[] }) => (
-    <div data-testid="mapa">{marcas.map((m) => m.etiqueta).join('|')}</div>
+  default: ({
+    marcas,
+  }: {
+    marcas: { unidadId: string; etiqueta: string; ultimaConocida?: boolean }[];
+  }) => (
+    <div
+      data-testid="mapa"
+      data-ultima-conocida={String(marcas.every((m) => m.ultimaConocida === true))}
+    >
+      {marcas.map((m) => m.etiqueta).join('|')}
+    </div>
   ),
 }));
 
@@ -118,12 +127,49 @@ describe('SeccionPosicionesViaje', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('503 degradado: aviso y la sección sigue en pie', async () => {
+  it('503 degradado sin lectura previa: aviso que no afirma falta de GPS y la sección sigue en pie', async () => {
     servir(() => HttpResponse.json({ mensaje: 'tracking no disponible' }, { status: 503 }));
     pintar('supervisor');
 
-    expect(await screen.findByText(/seguimiento GPS no está disponible/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/No se pudo consultar la posición de la escolta por ahora/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/GPS/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Última posición conocida')).not.toBeInTheDocument();
     expect(screen.getByText('Posición de la escolta')).toBeInTheDocument();
+  });
+
+  it('503 posterior a una lectura exitosa conserva las marcas como «Última posición conocida»', async () => {
+    let responder = () => HttpResponse.json({ viaje_id: 'VJ-1', posiciones: posicionesDemo() });
+    servir(() => responder());
+    const { queryClient } = pintar('monitorista');
+
+    expect(await screen.findByTestId('mapa')).not.toHaveAttribute('data-ultima-conocida', 'true');
+    expect(screen.queryByText('Última posición conocida')).not.toBeInTheDocument();
+
+    responder = () => HttpResponse.json({ mensaje: 'tracking no disponible' }, { status: 503 });
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['viaje', 'VJ-1', 'posiciones'] });
+    });
+
+    expect(
+      await screen.findByText(/Se muestra la última posición conocida de cada unidad/),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('mapa')).toHaveTextContent('ECO-27 · XYZ-1|UN-1002');
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-ultima-conocida', 'true');
+    const items = within(screen.getByRole('list', { name: 'Unidades de la escolta' })).getAllByRole(
+      'listitem',
+    );
+    for (const item of items) expect(item).toHaveTextContent('Última posición conocida');
+
+    responder = () => HttpResponse.json({ viaje_id: 'VJ-1', posiciones: posicionesDemo() });
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['viaje', 'VJ-1', 'posiciones'] });
+    });
+    await waitFor(() =>
+      expect(screen.queryByText('Última posición conocida')).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('error genérico: bloque con reintento', async () => {

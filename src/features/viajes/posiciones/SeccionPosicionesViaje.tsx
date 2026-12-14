@@ -5,12 +5,14 @@
  * - Lista vacía = estado vacío, no error (viaje no en curso o sin posición).
  * - Sin etiqueta `Stale` (DEC-159 #16.9): hora de `located_at` y antigüedad relativa.
  * - Roles sin acceso no ven la sección (por rol en front y, si el BFF dice 403, también).
- * - `503` degradado: aviso, la pantalla sigue.
+ * - `503` degradado: aviso, la pantalla sigue. Si había posiciones, se conservan etiquetadas
+ *   «Última posición conocida» (decisión del Lead, revisión del PR #42).
  */
 
 import { lazy, Suspense, useMemo } from 'react';
 import {
   Alert,
+  Badge,
   Card,
   CardBody,
   CardHeader,
@@ -28,7 +30,7 @@ import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import { formatearFechaHora, formatearRelativo } from '@/lib/fechas';
 import { puede } from '@/lib/permisos';
 import { vehiculoLegible } from '../unidadLegible';
-import { textoRumbo, textoVelocidad } from './formatoPosicion';
+import { ETIQUETA_ULTIMA_CONOCIDA, textoRumbo, textoVelocidad } from './formatoPosicion';
 import { usePosicionesViaje } from './usePosicionesViaje';
 
 const MapaPosiciones = lazy(() => import('./MapaPosiciones'));
@@ -62,8 +64,9 @@ export function SeccionPosicionesViaje({ viajeId, rol, estado }: SeccionPosicion
         etiqueta: etiquetas.get(p.unidad_id) ?? p.unidad_id,
         lat: p.lat,
         lon: p.lon,
+        ultimaConocida: datos.ultimaConocida,
       })),
-    [datos.posiciones, etiquetas],
+    [datos.posiciones, etiquetas, datos.ultimaConocida],
   );
 
   // El 403 del BFF es la autoridad: sin acceso, la sección no existe para este rol.
@@ -78,7 +81,13 @@ export function SeccionPosicionesViaje({ viajeId, rol, estado }: SeccionPosicion
       </CardHeader>
       <CardBody>
         <Stack gap={3}>
-          {datos.error && <AvisoError error={datos.error} onReintentar={datos.reintentar} />}
+          {datos.error && (
+            <AvisoError
+              error={datos.error}
+              conDatos={datos.ultimaConocida}
+              onReintentar={datos.reintentar}
+            />
+          )}
           {datos.cargando ? (
             <div aria-busy="true" aria-label="Cargando posiciones">
               <Skeleton width="100%" height="12rem" />
@@ -97,7 +106,11 @@ export function SeccionPosicionesViaje({ viajeId, rol, estado }: SeccionPosicion
               <Suspense fallback={<Skeleton width="100%" height="20rem" />}>
                 <MapaPosiciones marcas={marcas} />
               </Suspense>
-              <ListaPosiciones posiciones={datos.posiciones} etiquetas={etiquetas} />
+              <ListaPosiciones
+                posiciones={datos.posiciones}
+                etiquetas={etiquetas}
+                ultimaConocida={datos.ultimaConocida}
+              />
             </Grid>
           )}
         </Stack>
@@ -111,11 +124,22 @@ function etiquetasEscolta(escolta: readonly Unidad[]): ReadonlyMap<string, strin
   return new Map(escolta.map((u) => [u.id, vehiculoLegible(u)]));
 }
 
-function AvisoError({ error, onReintentar }: { error: Error; onReintentar: () => void }) {
+function AvisoError({
+  error,
+  conDatos,
+  onReintentar,
+}: {
+  error: Error;
+  conDatos: boolean;
+  onReintentar: () => void;
+}) {
+  // El 5xx dice que el servicio no respondió, no que la escolta se quedó sin GPS.
   if (error instanceof ApiError && error.kind === 'degradado') {
     return (
       <Alert variant="warning">
-        El seguimiento GPS no está disponible por ahora. Se mostrará en cuanto se restablezca.
+        {conDatos
+          ? 'No se pudo actualizar la posición de la escolta. Se muestra la última posición conocida de cada unidad.'
+          : 'No se pudo consultar la posición de la escolta por ahora. Se mostrará en cuanto el servicio responda.'}
       </Alert>
     );
   }
@@ -133,9 +157,11 @@ function AvisoError({ error, onReintentar }: { error: Error; onReintentar: () =>
 function ListaPosiciones({
   posiciones,
   etiquetas,
+  ultimaConocida,
 }: {
   posiciones: readonly PosicionUnidad[];
   etiquetas: ReadonlyMap<string, string>;
+  ultimaConocida: boolean;
 }) {
   const ahora = new Date();
   return (
@@ -156,6 +182,11 @@ function ListaPosiciones({
           <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
             {`Velocidad: ${textoVelocidad(p.velocidad)} · Rumbo: ${textoRumbo(p.rumbo)}`}
           </p>
+          {ultimaConocida && (
+            <Badge variant="warning" appearance="soft" size="sm">
+              {ETIQUETA_ULTIMA_CONOCIDA}
+            </Badge>
+          )}
         </li>
       ))}
     </Stack>

@@ -14,12 +14,15 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configMapaBase } from './configMapaBase';
+import { ETIQUETA_ULTIMA_CONOCIDA } from './formatoPosicion';
 
 export interface MarcaUnidad {
   readonly unidadId: string;
   readonly etiqueta: string;
   readonly lat: number;
   readonly lon: number;
+  /** La posición viene de una lectura anterior a un 5xx: se etiqueta como última conocida. */
+  readonly ultimaConocida?: boolean;
 }
 
 /** Escapa la etiqueta antes de meterla al HTML del `divIcon`. */
@@ -68,23 +71,27 @@ export default function MapaPosiciones({ marcas }: { readonly marcas: readonly M
     // anclaje exacto (centro del ícono de 16 px); la etiqueta se desplaza a su derecha.
     const capa = L.layerGroup(
       marcas.map((marca) => {
+        const sufijo = marca.ultimaConocida ? ` (${ETIQUETA_ULTIMA_CONOCIDA.toLowerCase()})` : '';
         const nombre = escaparHtml(marca.etiqueta);
+        const texto = marca.ultimaConocida
+          ? `${nombre}<br>${escaparHtml(ETIQUETA_ULTIMA_CONOCIDA)}`
+          : nombre;
         return L.marker([marca.lat, marca.lon], {
-          title: `Unidad ${marca.etiqueta}`,
-          alt: `Unidad ${marca.etiqueta}`,
+          title: `Unidad ${marca.etiqueta}${sufijo}`,
+          alt: `Unidad ${marca.etiqueta}${sufijo}`,
           icon: L.divIcon({
             className: '',
             iconSize: [16, 16],
             iconAnchor: [8, 8],
             html:
-              `<span role="img" aria-label="Unidad ${nombre}" style="position:absolute;left:-8px;top:-8px;` +
+              `<span role="img" aria-label="Unidad ${nombre}${escaparHtml(sufijo)}" style="position:absolute;left:-8px;top:-8px;` +
               'width:16px;height:16px;box-sizing:border-box;border-radius:50%;' +
               'background:var(--ui-color-primary);border:3px solid var(--ui-color-surface);' +
               'box-shadow:0 0 0 1.5px var(--ui-color-text)"></span>' +
               '<span class="ui-text-body-xs" style="position:absolute;left:22px;top:-6px;' +
               'background:var(--ui-color-surface);color:var(--ui-color-text);' +
               'border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-sm);padding:2px 6px;' +
-              `white-space:nowrap;box-shadow:var(--ui-shadow-sm)">${nombre}</span>`,
+              `white-space:nowrap;box-shadow:var(--ui-shadow-sm)">${texto}</span>`,
           }),
         });
       }),
