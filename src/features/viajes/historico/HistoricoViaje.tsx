@@ -32,14 +32,13 @@ import {
   Stack,
   Table,
   Textarea,
-  Toast,
-  ToastContainer,
 } from '@ai27-tech/ui';
 import type { Column } from '@ai27-tech/ui';
 
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { esNoEncontrado } from '@/lib/api/errors';
+import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
 import { formatearFechaHora } from '@/lib/fechas';
 import {
@@ -66,12 +65,6 @@ import { useHistoricoViaje } from './useHistoricoViaje';
 
 export interface HistoricoViajeProps {
   readonly id: string;
-}
-
-interface ToastItem {
-  id: string;
-  message: string;
-  type: 'success' | 'error';
 }
 
 /** Id de la nota que explica por qué "Marcar incidencia" está deshabilitado. */
@@ -152,21 +145,12 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   const { usuario } = useSession();
   const navigate = useNavigate();
   const h = useHistoricoViaje(id);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
   const [incidenciaAResolver, setIncidenciaAResolver] = useState<Incidencia | null>(null);
   const [estadiaACerrar, setEstadiaACerrar] = useState<Estadia | null>(null);
   const [notaAbierta, setNotaAbierta] = useState(false);
   const [estadiaAbierta, setEstadiaAbierta] = useState(false);
   const [incidenciaAbierta, setIncidenciaAbierta] = useState(false);
-  const toastIdRef = useRef(0);
-
-  const addToast = (message: string, type: 'success' | 'error' = 'error') => {
-    const toastId = `toast-${toastIdRef.current++}`;
-    setToasts((prev) => [...prev, { id: toastId, message, type }]);
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== toastId)), 4000);
-  };
-  const removeToast = (toastId: string) =>
-    setToasts((prev) => prev.filter((t) => t.id !== toastId));
 
   // Req: delegación de sesión no autorizada antes del error genérico.
   if (h.esNoAutorizado) {
@@ -196,11 +180,11 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   // disponible (vuelve a la lista); la vista y la sesión siguen (T2.3, T2.4).
   const avisarFallo = (error: unknown, mensaje: string) => {
     if (esNoEncontrado(error)) {
-      addToast('Este viaje ya no está disponible.', 'error');
+      avisar('Este viaje ya no está disponible.', 'error');
       void navigate({ to: '/viajes' });
       return;
     }
-    addToast(
+    avisar(
       error instanceof ErrorAutorizacionInsuficiente
         ? 'No tienes permiso para esta acción en este viaje.'
         : mensaje,
@@ -213,7 +197,7 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
     try {
       await h.registrarNota({ texto });
       setNotaAbierta(false);
-      addToast('Nota registrada en la bitácora.', 'success');
+      avisar('Nota registrada en la bitácora.', 'success');
     } catch (error) {
       avisarFallo(error, 'No se pudo registrar la nota.');
     }
@@ -223,7 +207,7 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
     try {
       await h.abrirEstadia(entrada);
       setEstadiaAbierta(false);
-      addToast('Estadía abierta.', 'success');
+      avisar('Estadía abierta.', 'success');
     } catch (error) {
       avisarFallo(error, 'No se pudo abrir la estadía.');
     }
@@ -235,13 +219,13 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
     if (!estadiaACerrar) return;
     try {
       await h.cerrarEstadia(estadiaACerrar.id);
-      addToast('Estadía cerrada.', 'success');
+      avisar('Estadía cerrada.', 'success');
     } catch (error) {
       // El hook ya relee las estadías en ambos casos; aquí solo se avisa, sin navegar.
       if (error instanceof ErrorEstadiaYaCerrada) {
-        addToast('La estadía ya estaba cerrada.', 'error');
+        avisar('La estadía ya estaba cerrada.', 'error');
       } else if (error instanceof ErrorEstadiaNoDisponible) {
-        addToast('La estadía ya estaba cerrada o no existe.', 'error');
+        avisar('La estadía ya estaba cerrada o no existe.', 'error');
       } else {
         avisarFallo(error, 'No se pudo cerrar la estadía.');
       }
@@ -253,12 +237,12 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
     try {
       await h.abrirIncidencia(entrada);
       setIncidenciaAbierta(false);
-      addToast('Incidencia marcada.', 'success');
+      avisar('Incidencia marcada.', 'success');
     } catch (error) {
       if (error instanceof ErrorCondicionYaAbierta) {
         // Reenviar no cambia el resultado: el modal se cierra y la lista se relee (hook).
         setIncidenciaAbierta(false);
-        addToast('Ya existe una incidencia abierta para este viaje.', 'error');
+        avisar('Ya existe una incidencia abierta para este viaje.', 'error');
       } else {
         avisarFallo(error, 'No se pudo marcar la incidencia.');
       }
@@ -270,15 +254,15 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
     try {
       await h.resolverIncidencia(incidenciaAResolver.id, { resolucion });
       setIncidenciaAResolver(null);
-      addToast('Incidencia resuelta.', 'success');
+      avisar('Incidencia resuelta.', 'success');
     } catch (error) {
       if (error instanceof ErrorAutorizacionInsuficiente) {
-        addToast('No tienes autorización para resolver incidencias.', 'error');
+        avisar('No tienes autorización para resolver incidencias.', 'error');
       } else if (error instanceof ErrorIncidenciaNoDisponible) {
         // El hook ya relee las incidencias; no se sale de la vista.
-        addToast('La incidencia ya fue resuelta o no existe.', 'error');
+        avisar('La incidencia ya fue resuelta o no existe.', 'error');
       } else {
-        addToast('No se pudo resolver la incidencia.', 'error');
+        avisar('No se pudo resolver la incidencia.', 'error');
       }
       setIncidenciaAResolver(null);
     }
@@ -436,16 +420,7 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
         )}
       </Modal>
 
-      <ToastContainer position="top-right">
-        {toasts.map((toast) => (
-          <Toast
-            key={toast.id}
-            variant={toast.type === 'success' ? 'success' : 'error'}
-            title={toast.message}
-            onClose={() => removeToast(toast.id)}
-          />
-        ))}
-      </ToastContainer>
+      <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
     </>
   );
 }
