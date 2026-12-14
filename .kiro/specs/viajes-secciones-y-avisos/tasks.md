@@ -15,28 +15,41 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
 ### Fase 1: avisos e histórico
 
 - [x] 1. Línea base y verificación previa
-  - [x] 1.1 Línea base sobre `eaabb67`: `typecheck` y `lint` sin errores; `vitest run tests/viajes src/features/viajes` con 60 archivos y 514 tests en verde. _(R6.3)_
-  - [x] 1.2 `Toast` de la librería cancela su temporizador al desmontarse y usa el `onClose` más reciente. Se delega el temporizador a `Toast` (`duration`) y `useAvisos` solo guarda la lista (`design.md` D-2). _(R2)_
+  - [x] 1.1 Línea base sobre `eaabb67`: `typecheck` y `lint` sin errores; `vitest run tests/viajes src/features/viajes` con 60 archivos y 514 tests en verde.
+    - _Requirements: R6.3_
+  - [x] 1.2 `Toast` de la librería cancela su temporizador al desmontarse y usa el `onClose` más reciente. Se delega el temporizador a `Toast` (`duration`) y `useAvisos` solo guarda la lista (`design.md` D-2).
+    - _Requirements: R2_
 
 - [x] 2. Mecanismo de avisos
-  - [x] 2\.1 Crear `src/lib/avisos/useAvisos.ts` con la API de `design.md` D-2. _(R1.1, R2, R3.1, R3.4)_
-  - [x] 2\.2 Crear `src/lib/avisos/ContenedorAvisos.tsx` e `index.ts`. Mismo marcado que hoy: `ToastContainer position="top-right"` y `Toast variant title onClose`. _(R1.1, R3.2)_
-  - [x] 2\.3 Pruebas `useAvisos.test.ts` (lista, ids, cierre, duración por aviso) y `ContenedorAvisos.test.tsx` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual y desmontaje sin actualizar estado. _(R2.1 a R2.3)_
+  - [x] 2\.1 Crear `src/lib/avisos/useAvisos.ts` con la API de `design.md` D-2.
+    - _Requirements: R1.1, R2, R3.1, R3.4_
+  - [x] 2\.2 Crear `src/lib/avisos/ContenedorAvisos.tsx` e `index.ts`. Mismo marcado que hoy: `ToastContainer position="top-right"` y `Toast variant title onClose`.
+    - _Requirements: R1.1, R3.2_
+  - [x] 2\.3 Pruebas `useAvisos.test.ts` (lista, ids, cierre, duración por aviso) y `ContenedorAvisos.test.tsx` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual y desmontaje sin actualizar estado.
+    - _Requirements: R2.1 a R2.3_
 
 - [x] 3. Histórico: migrar los avisos
-  - [x] 3\.1 En `HistoricoViaje.tsx`, reemplazar `ToastItem`, `toasts`, `toastIdRef`, `addToast` y `removeToast` por `useAvisos`, y el bloque de `ToastContainer` por `ContenedorAvisos`. Sin mover otro código. _(R1.2)_
+  - [x] 3\.1 En `HistoricoViaje.tsx`, reemplazar `ToastItem`, `toasts`, `toastIdRef`, `addToast` y `removeToast` por `useAvisos`, y el bloque de `ToastContainer` por `ContenedorAvisos`. Sin mover otro código.
+    - _Requirements: R1.2_
   - [x] 3\.2 Correr la suite del histórico. Debe pasar sin cambios.
 
 - [ ] 4. Histórico: dividir por sección (un commit por punto)
-  - [ ] 4.1 Extraer `estadosPantalla.tsx`, `presentacion.ts` y `useAhora.ts`. _(R4.2)_
-  - [ ] 4.2 Extraer `bitacora/BitacoraLista.tsx` y `useNotaBitacora.ts`. _(R4.2, R4.3)_
-  - [ ] 4.3 Extraer `estadias/EstadiasTabla.tsx` y `useEstadias.ts`. _(R4.2, R4.3)_
-  - [ ] 4.4 Extraer `incidencias/IncidenciasLista.tsx`, `ResolucionForm.tsx` y `useIncidencias.ts`. _(R4.2, R4.3)_
-  - [ ] 4.5 Dejar `HistoricoViaje.tsx` como composición. Revisar que no queden imports sin uso. _(R4.1)_
+  - [ ] 4.1 Extraer `estadosPantalla.tsx`, `presentacion.ts` y `useAhora.ts`.
+    - _Requirements: R4.2_
+  - [ ] 4.2 Extraer `bitacora/BitacoraLista.tsx` y `useNotaBitacora.ts`.
+    - _Requirements: R4.2, R4.3_
+  - [ ] 4.3 Extraer `estadias/EstadiasTabla.tsx` y `useEstadias.ts`.
+    - _Requirements: R4.2, R4.3_
+  - [ ] 4.4 Extraer `incidencias/IncidenciasLista.tsx`, `ResolucionForm.tsx` y `useIncidencias.ts`.
+    - _Requirements: R4.2, R4.3_
+  - [ ] 4.5 Dejar `HistoricoViaje.tsx` como composición. Revisar que no queden imports sin uso.
+    - _Requirements: R4.1_
 
 - [ ] 5. Cierre de la Fase 1
-  - [ ] 5.1 `typecheck`, `lint` y suite completa en verde. _(R6.3)_
-  - [ ] 5.2 Medir líneas de `historico/` y de `src/lib/avisos/`: ningún archivo sobre 400. _(R4.4)_
+  - [ ] 5.1 `typecheck`, `lint` y suite completa en verde.
+    - _Requirements: R6.3_
+  - [ ] 5.2 Medir líneas de `historico/` y de `src/lib/avisos/`: ningún archivo sobre 400.
+    - _Requirements: R4.4_
   - [ ] 5.3 Entrada en `CHANGELOG.md` y marca de las tareas.
   - [ ] 5.4 Avisar a Fabricio de B-2 y B-4. La brecha B-1 (librería) solo queda documentada en `BRECHAS.md`.
   - [ ] 5.5 Abrir el PR de la Fase 1 a `pf-wfi-d`, con la lista de archivos movidos y sin cambios de comportamiento. Título propuesto: `[Refactor] [Interno] Histórico del viaje por secciones y avisos unificados`.
@@ -44,26 +57,38 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
 ### Fase 2: detalle (#56 ya incorporado; atenta a #42 y E2-T15)
 
 - [ ] 6. Preparación
-  - [ ] 6.1 Confirmar el alcance del límite de 400 líneas (B-2). _(R7.1)_
-  - [ ] 6.2 Traer `pf-wfi-d` de nuevo (merge, la rama ya está publicada). Incorporar #42 y el PR 4 de E2-T15 si ya entraron. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4 con lo que haya cambiado. _(R5.4)_
+  - [ ] 6.1 Confirmar el alcance del límite de 400 líneas (B-2).
+    - _Requirements: R7.1_
+  - [ ] 6.2 Traer `pf-wfi-d` de nuevo (merge, la rama ya está publicada). Incorporar #42 y el PR 4 de E2-T15 si ya entraron. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4 con lo que haya cambiado.
+    - _Requirements: R5.4_
   - [ ] 6.3 Correr la línea base de nuevo y anotarla.
 
 - [ ] 7. Detalle: migrar los avisos
-  - [ ] 7.1 Reemplazar el manejo de toasts de `DetalleViaje.tsx` por `useAvisos` y `ContenedorAvisos`. _(R1.2)_
+  - [ ] 7.1 Reemplazar el manejo de toasts de `DetalleViaje.tsx` por `useAvisos` y `ContenedorAvisos`.
+    - _Requirements: R1.2_
   - [ ] 7.2 Suite de viajes en verde.
 
 - [ ] 8. Detalle: dividir por sección (un commit por punto)
-  - [ ] 8.1 Extraer `AccionesViaje.tsx` y `useTransicionViaje.ts` (incluye `causaPendiente`). _(R5.1, R5.2)_
-  - [ ] 8.2 Extraer `EtaViaje.tsx` y `useEtaViaje.ts`. _(R5.1, R5.2)_
-  - [ ] 8.3 Extraer `FechaHoraViaje.tsx` y `useFechaHoraViaje.ts`. _(R5.1, R5.2)_
-  - [ ] 8.4 Extraer `CierreViaje.tsx` y `useCierreViaje.ts`. _(R5.1, R5.2)_
-  - [ ] 8.5 Extraer `AsignacionViaje.tsx` y `useAsignacionViaje.ts`. _(R5.1, R5.2)_
-  - [ ] 8.6 Extraer `AccesosViaje.tsx`. _(R5.1)_
-  - [ ] 8.7 Dejar `DetalleViaje.tsx` como composición. _(R5.3)_
+  - [ ] 8.1 Extraer `AccionesViaje.tsx` y `useTransicionViaje.ts` (incluye `causaPendiente`).
+    - _Requirements: R5.1, R5.2_
+  - [ ] 8.2 Extraer `EtaViaje.tsx` y `useEtaViaje.ts`.
+    - _Requirements: R5.1, R5.2_
+  - [ ] 8.3 Extraer `FechaHoraViaje.tsx` y `useFechaHoraViaje.ts`.
+    - _Requirements: R5.1, R5.2_
+  - [ ] 8.4 Extraer `CierreViaje.tsx` y `useCierreViaje.ts`.
+    - _Requirements: R5.1, R5.2_
+  - [ ] 8.5 Extraer `AsignacionViaje.tsx` y `useAsignacionViaje.ts`.
+    - _Requirements: R5.1, R5.2_
+  - [ ] 8.6 Extraer `AccesosViaje.tsx`.
+    - _Requirements: R5.1_
+  - [ ] 8.7 Dejar `DetalleViaje.tsx` como composición.
+    - _Requirements: R5.3_
 
 - [ ] 9. Cierre de la Fase 2
-  - [ ] 9.1 `typecheck`, `lint` y suite completa en verde, tests sin cambios de lógica. _(R6)_
-  - [ ] 9.2 Medir líneas de `detalle/`, y del módulo completo si B-2 lo exige. _(R5.3, R7)_
+  - [ ] 9.1 `typecheck`, `lint` y suite completa en verde, tests sin cambios de lógica.
+    - _Requirements: R6_
+  - [ ] 9.2 Medir líneas de `detalle/`, y del módulo completo si B-2 lo exige.
+    - _Requirements: R5.3, R7_
   - [ ] 9.3 Actualizar `CHANGELOG.md` y marcar las tareas.
   - [ ] 9.4 Abrir el PR de la Fase 2. Título propuesto: `[Refactor] [Interno] Detalle del viaje por secciones`.
   - [ ] 9.5 Mover la tarjeta de Trello a Done y avisar a quien tiene «Rediseño de Viajes», que va después.
