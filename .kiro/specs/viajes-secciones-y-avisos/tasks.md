@@ -21,17 +21,17 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
     - _Requirements: R2_
 
 - [x] 2. Mecanismo de avisos
-  - [x] 2\.1 Crear `src/lib/avisos/useAvisos.ts` con la API de `design.md` D-2.
+  - [x] 2.1 Crear `src/lib/avisos/useAvisos.ts` con la API de `design.md` D-2.
     - _Requirements: R1.1, R2, R3.1, R3.4_
-  - [x] 2\.2 Crear `src/lib/avisos/ContenedorAvisos.tsx` e `index.ts`. Mismo marcado que hoy: `ToastContainer position="top-right"` y `Toast variant title onClose`.
+  - [x] 2.2 Crear `src/lib/avisos/ContenedorAvisos.tsx` e `index.ts`. Mismo marcado que hoy: `ToastContainer position="top-right"` y `Toast variant title onClose`.
     - _Requirements: R1.1, R3.2_
-  - [x] 2\.3 Pruebas `useAvisos.test.ts` (lista, ids, cierre, duración por aviso) y `ContenedorAvisos.test.tsx` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual y desmontaje sin actualizar estado.
+  - [x] 2.3 Pruebas `useAvisos.test.ts` (lista, ids, cierre, duración por aviso) y `ContenedorAvisos.test.tsx` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual y desmontaje sin actualizar estado.
     - _Requirements: R2.1 a R2.3_
 
 - [x] 3. Histórico: migrar los avisos
-  - [x] 3\.1 En `HistoricoViaje.tsx`, reemplazar `ToastItem`, `toasts`, `toastIdRef`, `addToast` y `removeToast` por `useAvisos`, y el bloque de `ToastContainer` por `ContenedorAvisos`. Sin mover otro código.
+  - [x] 3.1 En `HistoricoViaje.tsx`, reemplazar `ToastItem`, `toasts`, `toastIdRef`, `addToast` y `removeToast` por `useAvisos`, y el bloque de `ToastContainer` por `ContenedorAvisos`. Sin mover otro código.
     - _Requirements: R1.2_
-  - [x] 3\.2 Correr la suite del histórico. Debe pasar sin cambios.
+  - [x] 3.2 Correr la suite del histórico. Debe pasar sin cambios.
 
 - [ ] 4. Histórico: dividir por sección (un commit por punto)
   - [ ] 4.1 Extraer `estadosPantalla.tsx`, `presentacion.ts` y `useAhora.ts`.
