@@ -314,14 +314,12 @@ function DashboardAutorizado() {
           >
             <aside
               id="panel-lista-viajes"
+              className="lista-vidrio"
               aria-label="Lista de viajes"
               style={{
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                backgroundColor: 'var(--ui-color-surface)',
-                borderRadius: 'var(--ui-radius-md, 8px)',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
                 overflow: 'hidden',
               }}
             >

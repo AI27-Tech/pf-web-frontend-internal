@@ -180,19 +180,16 @@ export default function MapaPosiciones({
               'width:16px;height:16px;box-sizing:border-box;border-radius:50%;' +
               'background:var(--ui-color-primary,#1d4ed8);border:3px solid var(--ui-color-surface,#fff);' +
               'box-shadow:0 0 0 1.5px var(--ui-color-text,#111),0 1px 4px rgba(0,0,0,.5)"></span>' +
-              '<span class="ui-text-body-xs" style="position:absolute;left:22px;top:-6px;' +
-              'background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#111);' +
-              'border:1px solid var(--ui-color-border,#999);border-radius:4px;padding:2px 6px;' +
+              // Con ficha, usa el vidrio de los paneles del dashboard (clase `ficha-vidrio` en
+              // `globals.css`); sin ficha, la etiqueta simple con la superficie de la librería.
               (marca.secciones && marca.secciones.length > 0
-                ? marca.secciones.some((seccion) => seccion.enLinea)
-                  ? 'padding:6px 10px;'
-                  : 'padding:8px 10px;min-width:13rem;'
-                : '') +
-              `white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${
-                marca.secciones && marca.secciones.length > 0
-                  ? htmlSecciones(marca.secciones, marca.alternable)
-                  : nombre
-              }</span>`,
+                ? `<span class="ui-text-body-xs ficha-vidrio" style="position:absolute;left:22px;top:-6px;${
+                    marca.secciones.some((seccion) => seccion.enLinea)
+                      ? 'padding:6px 10px;'
+                      : 'padding:8px 10px;min-width:13rem;'
+                  }white-space:nowrap">${htmlSecciones(marca.secciones, marca.alternable)}</span>`
+                : '<span class="ui-text-body-xs ficha-vidrio" style="position:absolute;left:22px;top:-6px;' +
+                  `padding:2px 8px;white-space:nowrap">${nombre}</span>`),
           }),
         });
         puntero.on('click', (evento) => {

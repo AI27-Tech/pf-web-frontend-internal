@@ -334,15 +334,17 @@ body {
   width: 2rem;
   height: 2rem;
   padding: 0;
-  border: 0;
+  border: var(--borde-vidrio);
   border-radius: 50%;
-  background-color: var(--ui-color-surface);
-  color: var(--ui-color-text);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  background-color: var(--fondo-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+  color: #f8fafc;
+  box-shadow: var(--sombra-vidrio);
   cursor: pointer;
 }
 .boton-lista-flotante:hover {
-  background-color: var(--ui-color-surface-muted);
+  background-color: rgba(8, 16, 36, 0.75);
 }
 .boton-lista-flotante:focus-visible {
   outline: 2px solid var(--ui-color-primary);
@@ -353,6 +355,49 @@ body {
   .panel-lista-flotante > aside {
     transition: none;
   }
+}
+
+/* Efecto vidrio oscuro de los paneles flotantes sobre el mapa (dashboard). */
+:root {
+  --fondo-vidrio: rgba(8, 16, 36, 0.915);
+  --borde-vidrio: 1px solid rgb(255 255 255 / 16%);
+  --sombra-vidrio: inset 0 1px 0 rgb(255 255 255 / 14%), 0 8px 28px rgb(0 0 0 / 35%);
+  --filtro-vidrio: blur(1px) saturate(1.4);
+}
+.panel-derecho-flotante,
+.panel-inferior-flotante,
+.lista-vidrio {
+  --ui-color-text: #f8fafc;
+  --ui-color-text-muted: #dbe3ee;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  color: var(--ui-color-text);
+}
+/* Ficha del punto en el mapa (Escolta y Tracto): el mismo vidrio que los paneles. Vive dentro del
+ * marcador de Leaflet, fuera de los paneles, así que redefine aquí los colores de texto. */
+.ficha-vidrio {
+  --ui-color-text: #f8fafc;
+  --ui-color-text-muted: #dbe3ee;
+  --ui-color-border: rgb(255 255 255 / 18%);
+  box-sizing: border-box;
+  border: var(--borde-vidrio);
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--fondo-vidrio);
+  color: var(--ui-color-text);
+  box-shadow: var(--sombra-vidrio);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+}
+
+/* Lista de viajes flotante: el mismo vidrio que los paneles. */
+.lista-vidrio {
+  border: var(--borde-vidrio);
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--fondo-vidrio);
+  color: var(--ui-color-text);
+  box-shadow: var(--sombra-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
 }
 
 /* Panel derecho del detalle del viaje (dashboard): entra desde la derecha. Abarca el alto
@@ -367,8 +412,11 @@ body {
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--ui-radius-md, 8px);
-  background-color: var(--ui-color-surface);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  background-color: var(--fondo-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+  border: var(--borde-vidrio);
+  box-shadow: var(--sombra-vidrio);
   transition:
     transform 250ms ease,
     visibility 0s linear 0s;
@@ -412,8 +460,11 @@ body {
   overflow-y: auto;
   padding: var(--ui-space-3, 0.75rem) var(--ui-space-4, 1rem);
   border-radius: var(--ui-radius-md, 8px);
-  background-color: var(--ui-color-surface);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  background-color: var(--fondo-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+  border: var(--borde-vidrio);
+  box-shadow: var(--sombra-vidrio);
   transition:
     transform 250ms ease,
     visibility 0s linear 0s;
