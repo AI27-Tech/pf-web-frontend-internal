@@ -113,17 +113,18 @@ Las secciones que ya viven en otros archivos (`AvisoActivacionEmergencia`, el ca
 
 ## Manejo de errores y casos borde
 
-- **Desmontaje con avisos pendientes:** el efecto de limpieza cancela todos los temporizadores. Probado con temporizadores falsos (R2.1).
-- **`StrictMode`:** el efecto de montaje y desmontaje se ejecuta dos veces en desarrollo. El efecto de limpieza solo vacía el `Map` y no depende de que haya un montaje previo.
-- **Cierre manual y automático juntos:** cerrar cancela el temporizador; si el temporizador ya venció, `cerrar` sobre un id inexistente no hace nada.
-- **Avisos simultáneos:** conviven en la lista, en orden de llegada, cada uno con su temporizador (R2.3).
+- **Desmontaje con avisos pendientes:** cada `Toast` cancela su propio temporizador al desmontarse; el hook no guarda temporizadores. Probado con temporizadores falsos (R2.1).
+- **`StrictMode`:** el efecto de montaje y desmontaje se ejecuta dos veces en desarrollo. El hook solo guarda la lista de avisos y el temporizador es de `Toast`, que lo reprograma en cada montaje, así que no depende de que haya un montaje previo.
+- **Cierre manual y automático juntos:** cerrar desmonta el `Toast` y este cancela su temporizador; si el temporizador ya venció, `cerrar` sobre un id inexistente no hace nada.
+- **Avisos simultáneos:** conviven en la lista, en orden de llegada, cada uno con su propio `Toast` y temporizador (R2.3).
 
 ## Estrategia de pruebas
 
 - **Nuevas (Fase 1):** `useAvisos.test.ts` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual cancela el temporizador, desmontaje cancela los pendientes y no hay `act` ni advertencia de estado, varios avisos independientes. `ContenedorAvisos.test.tsx`: pinta variante y título, llama a `onCerrar`.
 - **Existentes:** `HistoricoViaje.test.tsx`, `HistoricoRoles.test.tsx` y `historicoViaje.unit.test.ts` pasan sin cambio de lógica. Es la red de seguridad del refactor.
 - **Antes de empezar cada fase:** correr la suite de viajes y anotar el resultado base. Si algo falla antes del refactor, se reporta y no se arregla aquí.
-- **Caracterización antes de extraer el detalle (decisión del Lead, 2026-12-15):** una prueba que fija el orden de render `INCIDENCIA` → `SIN_SENAL` → emergencias en `DetalleViaje`, escrita y en verde **antes** de la primera extracción de la Fase 2. Las pruebas de temporizadores no detectan cambios en el orden de render ni de efectos.`n- **Medición:** un chequeo (script o paso del PR) que lista los archivos de `detalle/`, `historico/`y`src/lib/avisos/` con más de 400 líneas.
+- **Caracterización antes de extraer el detalle (decisión del Lead, 2026-12-15):** una prueba que fija el orden de render `INCIDENCIA` → `SIN_SENAL` → emergencias en `DetalleViaje`, escrita y en verde **antes** de la primera extracción de la Fase 2. Las pruebas de temporizadores no detectan cambios en el orden de render ni de efectos.
+- **Medición:** un chequeo (script o paso del PR) que lista los archivos de `detalle/`, `historico/` y `src/lib/avisos/` con más de 400 líneas.
 
 ## Riesgos
 
