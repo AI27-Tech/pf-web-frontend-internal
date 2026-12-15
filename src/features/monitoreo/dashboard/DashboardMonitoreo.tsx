@@ -102,6 +102,7 @@ function DashboardAutorizado() {
     setViajeSeleccionado(id);
     if (id) setUltimoViaje(id);
   };
+  const [fichaExpandida, setFichaExpandida] = useState(true);
   const [pagina, setPagina] = useState(1);
   const [tamano, setTamano] = useState<number>(TAMANOS_PAGINA[0]);
 
@@ -141,15 +142,25 @@ function DashboardAutorizado() {
     const unidades = new Map(posiciones.escolta.map((u) => [u.id, u]));
     return posiciones.posiciones.map((p) => {
       const unidad = unidades.get(p.unidad_id);
-      const secciones: SeccionMarca[] | undefined =
-        verDetalleEnMapa && unidad
+      const resumen: SeccionMarca | undefined = unidad
+        ? {
+            titulo: 'Escolta',
+            filas: [
+              { etiqueta: 'Viaje', valor: viajeId ?? VACIO },
+              { etiqueta: 'Unidad', valor: unidad.vehiculo?.economico || unidad.vehiculo_id },
+            ],
+          }
+        : undefined;
+      const completa = verDetalleEnMapa && fichaExpandida;
+      const secciones: SeccionMarca[] | undefined = !resumen
+        ? undefined
+        : completa
           ? [
               {
-                titulo: 'Escolta',
+                ...resumen,
                 filas: [
-                  { etiqueta: 'Viaje', valor: viajeId ?? VACIO },
-                  { etiqueta: 'Unidad', valor: unidad.vehiculo?.economico || unidad.vehiculo_id },
-                  ...(unidad.custodios_ids.length > 0
+                  ...resumen.filas,
+                  ...(unidad && unidad.custodios_ids.length > 0
                     ? custodiosLegibles(unidad)
                         .split(', ')
                         .map((nombre) => ({ etiqueta: 'Custodio', valor: nombre }))
@@ -174,19 +185,21 @@ function DashboardAutorizado() {
                     ],
               },
             ]
-          : undefined;
+          : [{ ...resumen, titulo: '', enLinea: true }];
       return {
         unidadId: p.unidad_id,
         etiqueta: unidad && viajeId ? viajeId : p.unidad_id,
         lat: p.lat,
         lon: p.lon,
         ...(secciones && { secciones }),
+        ...(secciones && verDetalleEnMapa && { alternable: { expandida: fichaExpandida } }),
       };
     });
   }, [
     posiciones.posiciones,
     posiciones.escolta,
     verDetalleEnMapa,
+    fichaExpandida,
     viajeId,
     tracto,
     ficha.isPending,
@@ -280,6 +293,7 @@ function DashboardAutorizado() {
               {...(unidadEnfocada && { unidadEnfocada })}
               rellenoPaneles={relleno}
               onMarcaClick={() => seleccionarViaje(viajeId ?? null)}
+              onAlternarFicha={() => setFichaExpandida((abierta) => !abierta)}
               etiqueta="Mapa de las escoltas en curso"
             />
           </Suspense>

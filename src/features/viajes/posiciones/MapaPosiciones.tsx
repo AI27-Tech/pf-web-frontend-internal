@@ -16,6 +16,7 @@ import { configMapaBase } from './configMapaBase';
 
 export interface SeccionMarca {
   readonly titulo: string;
+  readonly enLinea?: boolean;
   readonly filas: readonly { readonly etiqueta: string; readonly valor: string }[];
 }
 
@@ -25,6 +26,7 @@ export interface MarcaUnidad {
   readonly lat: number;
   readonly lon: number;
   readonly secciones?: readonly SeccionMarca[];
+  readonly alternable?: { readonly expandida: boolean };
 }
 
 /** Escapa la etiqueta antes de meterla al HTML del `divIcon`. */
@@ -35,15 +37,39 @@ function escaparHtml(texto: string): string {
   );
 }
 
+function htmlBotonAlternar(expandida: boolean): string {
+  const trazo = expandida ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6';
+  const etiqueta = expandida ? 'Ocultar ficha' : 'Mostrar ficha';
+  return (
+    `<button type="button" data-alternar-ficha aria-expanded="${expandida}" aria-label="${etiqueta}" ` +
+    `title="${etiqueta}" style="display:inline-flex;align-items:center;margin-left:12px;padding:0;` +
+    'cursor:pointer;color:var(--ui-color-text,#111);background:none;border:0">' +
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    `stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${trazo}"/></svg>` +
+    '</button>'
+  );
+}
+
 /** HTML de la ficha flotante. */
-function htmlSecciones(secciones: readonly SeccionMarca[]): string {
+function htmlSecciones(
+  secciones: readonly SeccionMarca[],
+  alternable?: { readonly expandida: boolean },
+): string {
+  const apagado = 'color:var(--ui-color-text-muted,#666)';
   return secciones
     .map((seccion, i) => {
+      const boton = i === 0 && alternable ? htmlBotonAlternar(alternable.expandida) : '';
+      if (seccion.enLinea) {
+        const datos = seccion.filas
+          .map((fila) => `<span>${escaparHtml(fila.valor)}</span>`)
+          .join(`<span style="${apagado};margin:0 6px">·</span>`);
+        return `<div style="display:flex;align-items:center">${datos}${boton}</div>`;
+      }
       const filas = seccion.filas
         .map((fila) =>
           fila.etiqueta
-            ? `<div><span style="color:var(--ui-color-text-muted,#666)">${escaparHtml(fila.etiqueta)}: </span>${escaparHtml(fila.valor)}</div>`
-            : `<div style="color:var(--ui-color-text-muted,#666)">${escaparHtml(fila.valor)}</div>`,
+            ? `<div><span style="${apagado}">${escaparHtml(fila.etiqueta)}: </span>${escaparHtml(fila.valor)}</div>`
+            : `<div style="${apagado}">${escaparHtml(fila.valor)}</div>`,
         )
         .join('');
       const separador =
@@ -51,8 +77,9 @@ function htmlSecciones(secciones: readonly SeccionMarca[]): string {
           ? 'margin-top:6px;padding-top:6px;border-top:1px solid var(--ui-color-border,#999);'
           : '';
       return (
-        `<div style="${separador}"><div style="font-weight:600;text-transform:uppercase;letter-spacing:.04em;` +
-        `margin-bottom:2px">${escaparHtml(seccion.titulo)}</div>${filas}</div>`
+        `<div style="${separador}"><div style="display:flex;align-items:center;justify-content:space-between;` +
+        'font-weight:600;text-transform:uppercase;letter-spacing:.04em;' +
+        `margin-bottom:2px"><span>${escaparHtml(seccion.titulo)}</span>${boton}</div>${filas}</div>`
       );
     })
     .join('');
@@ -66,6 +93,7 @@ export interface MapaPosicionesProps {
   readonly posicionZoom?: L.ControlPosition;
   /** Se llama con el `unidadId` al hacer click (o Enter) en un punto. */
   readonly onMarcaClick?: (unidadId: string) => void;
+  readonly onAlternarFicha?: () => void;
   /** Unidad sobre la que se acerca el mapa. Sin valor, el mapa encuadra todas las marcas. */
   readonly unidadEnfocada?: string;
   /** Zona del mapa tapada por paneles flotantes.*/
@@ -87,6 +115,7 @@ export default function MapaPosiciones({
   posicionZoom = 'topleft',
   unidadEnfocada,
   onMarcaClick,
+  onAlternarFicha,
   rellenoPaneles,
 }: MapaPosicionesProps) {
   const contenedor = useRef<HTMLDivElement>(null);
@@ -102,6 +131,10 @@ export default function MapaPosiciones({
   const alClickMarca = useRef(onMarcaClick);
   useEffect(() => {
     alClickMarca.current = onMarcaClick;
+  });
+  const alAlternar = useRef(onAlternarFicha);
+  useEffect(() => {
+    alAlternar.current = onAlternarFicha;
   });
 
   useEffect(() => {
@@ -151,16 +184,25 @@ export default function MapaPosiciones({
               'background:var(--ui-color-surface,#fff);color:var(--ui-color-text,#111);' +
               'border:1px solid var(--ui-color-border,#999);border-radius:4px;padding:2px 6px;' +
               (marca.secciones && marca.secciones.length > 0
-                ? 'padding:8px 10px;min-width:13rem;'
+                ? marca.secciones.some((seccion) => seccion.enLinea)
+                  ? 'padding:6px 10px;'
+                  : 'padding:8px 10px;min-width:13rem;'
                 : '') +
               `white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${
                 marca.secciones && marca.secciones.length > 0
-                  ? htmlSecciones(marca.secciones)
+                  ? htmlSecciones(marca.secciones, marca.alternable)
                   : nombre
               }</span>`,
           }),
         });
-        puntero.on('click', () => alClickMarca.current?.(marca.unidadId));
+        puntero.on('click', (evento) => {
+          const origen = evento.originalEvent.target;
+          if (origen instanceof Element && origen.closest('[data-alternar-ficha]')) {
+            alAlternar.current?.();
+            return;
+          }
+          alClickMarca.current?.(marca.unidadId);
+        });
         return puntero;
       }),
     ).addTo(instancia);

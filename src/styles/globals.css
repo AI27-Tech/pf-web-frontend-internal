@@ -313,7 +313,11 @@ body {
   transition: visibility 0s linear 0s;
 }
 .panel-lista-flotante[data-abierto='false'] {
-  transform: translateX(calc(-100% - var(--ui-space-4, 1rem)));
+  transform: translateX(calc(-100% + var(--ui-space-4, 1rem)));
+  pointer-events: none;
+}
+.panel-lista-flotante[data-abierto='false'] > .boton-lista-flotante {
+  pointer-events: auto;
 }
 .panel-lista-flotante[data-abierto='false'] > aside {
   visibility: hidden;
