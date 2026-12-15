@@ -6,7 +6,7 @@
  */
 
 /**
- * Etiqueta de las posiciones que se conservan cuando la lectura responde degradado (5xx).
+ * Etiqueta de las posiciones que se conservan con `503` o el error degradado del cliente.
  * Decisión del Lead en la revisión del PR #42 (2026-12-14).
  */
 export const ETIQUETA_ULTIMA_CONOCIDA = 'Última posición conocida';

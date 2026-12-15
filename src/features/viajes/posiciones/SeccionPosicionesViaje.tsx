@@ -133,7 +133,8 @@ function AvisoError({
   conDatos: boolean;
   onReintentar: () => void;
 }) {
-  // El 5xx dice que el servicio no respondió, no que la escolta se quedó sin GPS.
+  // El `503` o error degradado dice que el servicio no respondió, no que la escolta carezca
+  // de GPS. Los demás errores conservan el error genérico con reintento.
   if (error instanceof ApiError && error.kind === 'degradado') {
     return (
       <Alert variant="warning">

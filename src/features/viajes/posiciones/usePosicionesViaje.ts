@@ -21,7 +21,8 @@ export interface PosicionesViajeHook {
   readonly cargando: boolean;
   readonly error: Error | null;
   /**
-   * La última lectura respondió degradado (5xx) y las posiciones son de una lectura anterior.
+   * La última lectura respondió `503` o el error degradado que reconoce el cliente
+   * (`ApiError.kind === 'degradado'`), y las posiciones son de una lectura anterior.
    * Decisión del Lead (revisión del PR #42): se conservan como «última posición conocida».
    */
   readonly ultimaConocida: boolean;
@@ -60,7 +61,8 @@ export function usePosicionesViaje(
   const errorInvalidaDatos = esNoEncontrado(error) || esProhibido(error);
 
   const posiciones = errorInvalidaDatos ? [] : (posicionesQuery.data?.posiciones ?? []);
-  // Un 5xx no invalida el recurso: TanStack Query conserva la última lectura exitosa.
+  // Un `503` o error degradado no invalida el recurso: TanStack Query conserva la última
+  // lectura exitosa.
   const degradado = error instanceof ApiError && error.kind === 'degradado';
 
   return {

@@ -20,7 +20,7 @@ export interface MarcaUnidad {
   readonly etiqueta: string;
   readonly lat: number;
   readonly lon: number;
-  /** La posición viene de una lectura anterior a un 5xx: se etiqueta como última conocida. */
+  /** La posición viene de una lectura anterior a un `503` o error degradado: última conocida. */
   readonly ultimaConocida?: boolean;
 }
 
