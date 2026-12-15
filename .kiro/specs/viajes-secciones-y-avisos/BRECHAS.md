@@ -35,7 +35,7 @@ La tarjeta cita 797, 577, 447 y 410 líneas. El código tiene 958, 767, 677 y 36
 
 ## B-6. Lo que el contexto no decide (verificado en caf550d)
 
-Se buscó en decision-log.md, HARNESS.md y los steering del repo de contexto, y en el panel (.kiro/steering, README, plantilla de PR). **No existe** decisión ni documento sobre: un manejador de avisos o `useToast` en la librería, el límite de 400 líneas por archivo (no hay regla `max-lines` en el lint) ni una convención de nombres de rama. Por eso siguen abiertos B-1, B-2 y la convención `refactor/`, que se adoptó por acuerdo del equipo. La plantilla de PR del panel sí lista el tipo «Refactor (sin cambio de comportamiento)».
+Se buscó en decision-log.md, HARNESS.md y los steering del repo de contexto, y en el panel (.kiro/steering, README, plantilla de PR). **No existe** decisión ni documento sobre: un manejador de avisos o `useToast` en la librería, el límite de 400 líneas por archivo (no hay regla `max-lines` en el lint) ni una convención de nombres de rama **en esas fuentes**. Sí existe `argos-context/git-workflow.md` (ver B-8), que se confirmó después. B-1 sigue abierta; B-2 quedó decidida. La plantilla de PR del panel sí lista el tipo «Refactor (sin cambio de comportamiento)».
 
 ## B-7. Contrato racer.56 y checkout local
 
