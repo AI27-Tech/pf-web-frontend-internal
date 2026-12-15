@@ -9,8 +9,7 @@
  * Las capturas (nota, estadía, incidencia) viven en modales. La bitácora y las
  * incidencias van en columnas; las estadías, en una tabla a ancho completo.
  */
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useRef, useState } from 'react';
 
 import {
   Badge,
@@ -25,9 +24,7 @@ import {
   Inline,
   Modal,
   Section,
-  Skeleton,
   SkeletonTable,
-  SkeletonText,
   Stack,
   Table,
   Textarea,
@@ -36,7 +33,6 @@ import type { Column } from '@ai27-tech/ui';
 
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
-import { esNoEncontrado } from '@/lib/api/errors';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
 import { formatearFechaHora } from '@/lib/fechas';
@@ -47,13 +43,11 @@ import {
   ErrorEstadiaYaCerrada,
   ErrorIncidenciaNoDisponible,
 } from '@/lib/api/historicoViaje';
-import type {
-  EntradaBitacora,
-  Estadia,
-  Incidencia,
-  IncidenciaEntrada,
-} from '@/lib/contracts/historicoViaje';
+import type { Estadia, Incidencia, IncidenciaEntrada } from '@/lib/contracts/historicoViaje';
 
+import { BitacoraLista } from './bitacora/BitacoraLista';
+import { useNotaBitacora } from './bitacora/useNotaBitacora';
+import { CargaBloques } from './CargaBloques';
 import { duracionEstadia } from './duracionEstadia';
 import { DelegacionSesion, SinPermiso, ViajeNoEncontrado } from './estadosPantalla';
 import { EstadiaForm } from './EstadiaForm';
@@ -67,6 +61,7 @@ import {
   VARIANTE_EJE,
 } from './presentacion';
 import { useAhora } from './useAhora';
+import { useAvisarFallo } from './useAvisarFallo';
 import { useHistoricoViaje } from './useHistoricoViaje';
 
 export interface HistoricoViajeProps {
@@ -75,12 +70,12 @@ export interface HistoricoViajeProps {
 
 export function HistoricoViaje({ id }: HistoricoViajeProps) {
   const { usuario } = useSession();
-  const navigate = useNavigate();
   const h = useHistoricoViaje(id);
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
+  const avisarFallo = useAvisarFallo(avisar);
+  const { notaAbierta, setNotaAbierta, registrarNota } = useNotaBitacora(h, avisar, avisarFallo);
   const [incidenciaAResolver, setIncidenciaAResolver] = useState<Incidencia | null>(null);
   const [estadiaACerrar, setEstadiaACerrar] = useState<Estadia | null>(null);
-  const [notaAbierta, setNotaAbierta] = useState(false);
   const [estadiaAbierta, setEstadiaAbierta] = useState(false);
   const [incidenciaAbierta, setIncidenciaAbierta] = useState(false);
 
@@ -107,33 +102,6 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   // `condicion_ya_abierta`): con una `en_atencion`, marcar otra siempre se rechaza.
   const hayIncidenciaEnAtencion =
     h.incidencias.datos?.items.some((incidencia) => incidencia.estado === 'en_atencion') ?? false;
-
-  // Un 403 en una acción se dice como falta de permiso y un 404, como viaje que ya no está
-  // disponible (vuelve a la lista); la vista y la sesión siguen (T2.3, T2.4).
-  const avisarFallo = (error: unknown, mensaje: string) => {
-    if (esNoEncontrado(error)) {
-      avisar('Este viaje ya no está disponible.', 'error');
-      void navigate({ to: '/viajes' });
-      return;
-    }
-    avisar(
-      error instanceof ErrorAutorizacionInsuficiente
-        ? 'No tienes permiso para esta acción en este viaje.'
-        : mensaje,
-      'error',
-    );
-  };
-
-  // Al confirmar, el modal se cierra. Ante un error se queda abierto para corregir.
-  const registrarNota = async (texto: string) => {
-    try {
-      await h.registrarNota({ texto });
-      setNotaAbierta(false);
-      avisar('Nota registrada en la bitácora.', 'success');
-    } catch (error) {
-      avisarFallo(error, 'No se pudo registrar la nota.');
-    }
-  };
 
   const abrirEstadia = async (entrada: Parameters<typeof h.abrirEstadia>[0]) => {
     try {
@@ -354,100 +322,6 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
 
       <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
     </>
-  );
-}
-
-/** Bitácora append-only: autor, texto y marca de tiempo; sin acciones por registro. */
-function BitacoraLista({
-  estado,
-}: {
-  readonly estado: ReturnType<typeof useHistoricoViaje>['bitacora'];
-}) {
-  const contenedorRef = useRef<HTMLDivElement>(null);
-  const items = estado.datos?.items ?? [];
-  const cantidad = items.length;
-
-  // Las notas nuevas van al final: al crecer la lista, el contenedor baja al último registro.
-  useEffect(() => {
-    const contenedor = contenedorRef.current;
-    if (contenedor) contenedor.scrollTop = contenedor.scrollHeight;
-  }, [cantidad]);
-
-  if (estado.cargando) {
-    return <CargaBloques recurso="bitácora" />;
-  }
-  if (estado.error) {
-    return (
-      <BloqueError mensaje="No se pudo cargar la bitácora." onReintentar={estado.reintentar} />
-    );
-  }
-  if (items.length === 0) {
-    return <EmptyState size="sm" title="Aún no hay notas en la bitácora." />;
-  }
-  return (
-    <div
-      ref={contenedorRef}
-      role="region"
-      aria-label="Notas de la bitácora"
-      tabIndex={0}
-      style={{
-        maxHeight: '24rem',
-        overflowY: 'auto',
-      }}
-    >
-      <Stack gap={3}>
-        {items.map((entrada: EntradaBitacora, indice) => (
-          <Stack key={entrada.id} gap={3}>
-            {indice > 0 && <Divider />}
-            <Stack gap={1}>
-              <Inline gap={2} align="center" wrap>
-                <span className="ui-text-label-md" style={{ color: 'var(--ui-color-text)' }}>
-                  {entrada.autor}
-                </span>
-                <time
-                  dateTime={entrada.ts}
-                  className="ui-text-body-xs"
-                  style={{ color: 'var(--ui-color-text-muted)' }}
-                >
-                  {formatearFechaHora(entrada.ts)}
-                </time>
-              </Inline>
-              <p
-                className="ui-text-body-sm"
-                style={{
-                  margin: 0,
-                  color: 'var(--ui-color-text)',
-                  whiteSpace: 'pre-wrap',
-                  overflowWrap: 'anywhere',
-                }}
-              >
-                {entrada.texto}
-              </p>
-            </Stack>
-          </Stack>
-        ))}
-      </Stack>
-    </div>
-  );
-}
-
-/** Esqueleto de la bitácora: bloques con autor, hora y texto, como la lista real. */
-function CargaBloques({ recurso }: { readonly recurso: string }) {
-  const bloques = [0, 1, 2];
-  return (
-    <div role="status" aria-label={`Cargando ${recurso}`}>
-      <Stack gap={3}>
-        {bloques.map((bloque) => (
-          <Stack key={bloque} gap={2}>
-            <Inline gap={2} align="center">
-              <Skeleton width="6rem" height="1rem" />
-              <Skeleton width="8rem" height="0.875rem" />
-            </Inline>
-            <SkeletonText lines={2} />
-          </Stack>
-        ))}
-      </Stack>
-    </div>
   );
 }
 
