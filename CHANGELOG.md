@@ -1,5 +1,49 @@
 # CHANGELOG
 
+## 2026:12:14 14:00
+
+**Resumen:** E8-T22: ajustes de la revisión del Lead al mapa de posiciones de la escolta (PR #42).
+**Cambios:**
+
+- **Ubicación:** la sección queda debajo de las columnas del detalle; se retira el TODO de `DetalleViaje.tsx`.
+- **Velocidad:** se muestra sin unidad (`textoVelocidad` ya no pinta `km/h` ni recibe la fuente).
+- **`503` o error degradado:** si había posiciones, se conservan marcas y lista con la etiqueta «Última posición conocida» (`Badge` en la lista, segunda línea en la etiqueta de la marca, `title`/`aria-label` del marcador). El aviso ya no dice que el seguimiento GPS no está disponible: dice que no se pudo consultar o actualizar la posición. Los demás errores conservan el error genérico con reintento. `usePosicionesViaje` expone `ultimaConocida`.
+- **Mapa base:** INEGI es el mapa base de producción (DEC-174) y `VITE_MAPA_BASE_*` conserva el respaldo. Se retira el preajuste de OpenStreetMap: `xyz` queda como tipo genérico que exige URL y atribución, y sin ellas cae en INEGI (respuesta del Lead al brief, opción A). Se actualizan `.env.example` y el spec. El comentario de `MapaPosiciones.tsx` cita DEC-174 en lugar del TODO de proveedor abierto.
+- **Escolta:** se corrige el comentario de `usePosicionesViaje`: comparte la clave `['viaje', id, 'escolta']` con `useFichaTecnica` y se revalida en cada montaje.
+- **Pruebas:** `503` sin lectura previa, `503` después de una lectura exitosa (etiqueta y retiro al recuperarse), etiqueta de la marca sin reencuadre, `xyz` incompleto que cae en INEGI y `xyz` completo con el origen configurado.
+
+- **Movimiento y dirección (DEC-165, actualización de la tarjeta):** cada unidad muestra su estado junto a la hora: «En marcha», «Detenido», «Estacionado desde HH:MM» o «Sin señal desde HH:MM». `estacionado` va neutro; `sin_senal` lleva advertencia con icono y texto, sin notificaciones. La dirección va debajo de la hora solo si viene. Los textos son los de DEC-171 #2 y quedan por confirmar para el panel. Mocks `posicionesMovimientoDemo` con los cuatro estados, una unidad sin `movimiento` y direcciones ficticias; `VJ-1001` los sirve en `dev:mock`.
+- **Decisiones:** DEC-175 registrada en el repo de contexto.
+
+**Archivos modificados:**
+
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts,configMapaBase.ts}`, `src/lib/contracts/posiciones.ts`, `src/mocks/posiciones.ts`, `.env.example`
+- Pruebas: `tests/viajes/PosicionesViaje.test.tsx`, `tests/viajes/MapaPosiciones.test.tsx`, `tests/viajes/configMapaBase.test.ts`
+- Spec: `.kiro/specs/e8-t22-mapa-posiciones-escolta/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
+- `CHANGELOG.md`
+
+## 2026:12:11 10:00
+
+**Resumen:** E2-T14: condición «Sin señal» en el detalle del viaje. El panel muestra el aviso con su hora de apertura, retira el falso «Sin incidencias» y refresca el detalle mientras el viaje está en curso para reflejar la apertura y el cierre automáticos.
+**Cambios:**
+
+- **`DetalleViaje`:** aviso `Alert` con título «Sin señal» y `abierta_en` formateada con `formatearFechaHora`. Convive con el aviso de `INCIDENCIA` y no se cierra a mano: desaparece cuando el `bff` deja de devolver la condición.
+- **`ViajeShell`:** «Sin incidencias» solo aparece cuando `condiciones_activas` está vacío. Con `SIN_SENAL` u otra condición se muestran los badges y desaparece el neutro.
+- **`useDetalleViaje` / `detailRefresh`:** refresco de 15 s solo en `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA`; se pausa con la pestaña oculta. Un fallo genérico de refresco conserva el último detalle válido. Con `401`, `403` o `404` el refresco se detiene y el hook deja de entregar el viaje y las condiciones previos; `ViajeShell` ya no necesita su propio filtro.
+- **Dato desactualizado (decisión del Lead, PR #56):** tras dos fallos seguidos del refresco, `DetalleViaje` muestra el aviso «No se pudo actualizar» sobre el último detalle recibido; se retira con el primer refresco exitoso. `refreshFailures.ts` lleva la cuenta por `QueryClient` y viaje, compartida por `ViajeShell` y `DetalleViaje`; `401`, `403` y `404` no cuentan.
+- **Pruebas:** helper de cadencia (12 casos), contador de fallos (4 casos) y `SinSenalDetalle.test.tsx` (16 casos), con el aviso de dato desactualizado tras dos fallos y su retiro al recuperarse: aviso, fecha, encabezado, incidencia sola, ambas condiciones y sus badges, apertura/cierre por refresco, terminal sin intervalo, `500` en refresco con datos conservados y petición contada, reintento en el ciclo siguiente, `403` inicial sin repetición en 30 s, `403` y `404` en refresco que retiran los datos previos y detienen el polling, pausa con la pestaña oculta y condición desconocida.
+
+**Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (151 archivos, 2137 pruebas) y `pnpm build:mock` sin errores. En la corrida completa, `CrearViajeRoles.test.tsx` falló una vez por tiempo; pasa sola (10 de 10, dos corridas) y no toca archivos de este cambio.
+
+**Pendientes registrados en el spec:** GPS caído con «Sin incidencias» (DEC-170, se atiende en E2-T15) y plazo de 60 s → 90 s en E1-HU-040/E2-T14. El Lead confirmó el texto y la variante `warning` del aviso «Sin señal» y la cadencia de 15 s (PR #56, 2026-12-14).
+
+**Archivos modificados:**
+
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/detailRefresh.ts`, `src/features/viajes/detalle/refreshFailures.ts`, `src/features/viajes/ViajeShell.tsx`
+- Pruebas: `src/features/viajes/detalle/detailRefresh.test.ts`, `src/features/viajes/detalle/refreshFailures.test.ts`, `tests/viajes/SinSenalDetalle.test.tsx`
+- Spec: `.kiro/specs/e2-t14-condicion-sin-senal/` (`.config.kiro`, `requirements.md`, `design.md`, `tasks.md`)
+- `CHANGELOG.md`
+
 ## 2026:12:11 04:30
 
 **Resumen:** Título de la pestaña y foco al cambiar de pantalla. Cada ruta conocida actualiza `document.title` con su nombre y el sufijo institucional; al terminar una navegación, el foco llega al `h1` de la nueva pantalla. Los cambios de filtros, pestañas y conversación seleccionada no roban el foco.
@@ -510,6 +554,18 @@
 - `src/features/viajes/evidencia/` (`urlDescarga.ts`, `validarArchivo.ts`, `useEvidenciaViaje.ts`, `EvidenciaViaje.tsx`, `SubirEvidencia.tsx`)
 - `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
 - `CHANGELOG.md`
+
+## 2026:12:04 11:00
+
+**Resumen:** El mapa de posiciones de la escolta deja su formateador propio de hora y antigüedad y usa `src/lib/fechas.ts` (DEC-156 #6-#7), el único módulo de fechas del panel. Se funde `pf-wfi-d` con el PR 43, que ya corrigió la fecha de la tarjeta de servicio.
+
+**Cambios:**
+
+- **Posiciones:** la hora usa `formatearFechaHora` y la antigüedad `formatearRelativo`. Se borran `formatearHoraPosicion` y `antiguedadPosicion` de `formatoPosicion.ts`; quedan `textoRumbo` y `textoVelocidad`, que no son fechas.
+- **Formato visible:** la hora no cambia (`30 nov 2026, 14:05`). La antigüedad pasa de "hace 45 s" a "hace un momento" (menos de 1 min), y a partir de 24 h ya no se repite entre paréntesis.
+- **Pruebas:** `PosicionesViaje.test.tsx` ajustada. La prueba de formato del detalle en `FechaHoraYEta.test.tsx` se conserva: `pf-wfi-d` no prueba el detalle renderizado.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`, `CHANGELOG.md`
 
 ## 2026:12:03 19:00
 
