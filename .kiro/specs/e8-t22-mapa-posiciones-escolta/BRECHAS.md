@@ -18,7 +18,7 @@ Este documento separa las brechas reales del avance ya implementado. Ninguna obl
 
 **Qué existe en el contrato verificado.** `contracts/openapi/bff.yaml` de `v0.1.0-tracer.55`, versión integrada en la rama, declara para `listarPosicionesViaje` respuestas `200`, `401`, `403` y `404`; tampoco la revisión anterior de `v0.1.0-tracer.51` declaraba `503`, ni el último publicado, `v0.1.0-tracer.56` (verificado el 2026-12-14). El Lead lo pidió registrar en la revisión del PR #42. No falta un schema para pintar el aviso.
 
-**Comportamiento decidido para la UI (DEC-175 #3, aprobada por el Lead el 2026-12-15, pendiente de registro).** Con `503` o el error degradado reconocido por el cliente, si ya había posiciones, se conservan las marcas y la lista con la etiqueta «Última posición conocida». El aviso indica que no se pudo consultar o actualizar la posición, no que la escolta carezca de GPS. Los demás errores conservan el error genérico con reintento.
+**Comportamiento decidido para la UI (DEC-175 #3, registrada el 2026-12-15).** Con `503` o el error degradado reconocido por el cliente, si ya había posiciones, se conservan las marcas y la lista con la etiqueta «Última posición conocida». El aviso indica que no se pudo consultar o actualizar la posición, no que la escolta carezca de GPS. Los demás errores conservan el error genérico con reintento.
 
 **Impacto.** La UI puede clasificar el estado HTTP degradado, pero el contrato no documenta ese comportamiento ni una forma de error específica. No se debe inventar un payload.
 
@@ -49,7 +49,7 @@ El checkout local de contratos sigue en una rama feature, commit `d2a3de2`, dist
 
 ## 5. Pendientes fuera del contrato y de la librería
 
-- **Ubicación visual (resuelta):** la sección va debajo de las columnas del detalle, sin pestaña propia (DEC-175 #1, aprobada por el Lead el 2026-12-15, pendiente de registro).
+- **Ubicación visual (resuelta):** la sección va debajo de las columnas del detalle, sin pestaña propia (DEC-175 #1, registrada el 2026-12-15).
 - **Mapa base de producción:** se aplica DEC-174: INEGI es el mapa base de producción del panel interno y `VITE_MAPA_BASE_*` conserva el respaldo (DEC-175 #4). Siguen abiertos la confirmación escrita del INEGI, la disponibilidad, la caché, el plazo, el monto y el proveedor de respaldo. El preajuste de OpenStreetMap se retiró (opción A del brief): `xyz` es un tipo genérico que exige URL y atribución.
 - **`maplibre-gl` sin uso:** sigue en `dependencies` (6.7.0) y el README lo presenta como la librería del mapa (fila de stack y decisión abierta #10). DEC-174 #2 mantiene Leaflet. Se retira en un PR `chore/` aparte, que actualiza la dependencia y el README. La forma de dibujar la incertidumbre (decisión #10) sigue abierta aunque cambie la librería.
 - **Validación integrada (resuelta):** el PR #56 («Sin señal») ya está fusionado en la rama; ver tarea 17.
