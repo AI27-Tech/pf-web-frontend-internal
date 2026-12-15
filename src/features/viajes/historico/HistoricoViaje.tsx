@@ -24,12 +24,9 @@ import {
   Inline,
   Modal,
   Section,
-  SkeletonTable,
   Stack,
-  Table,
   Textarea,
 } from '@ai27-tech/ui';
-import type { Column } from '@ai27-tech/ui';
 
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
@@ -39,28 +36,21 @@ import { formatearFechaHora } from '@/lib/fechas';
 import {
   ErrorAutorizacionInsuficiente,
   ErrorCondicionYaAbierta,
-  ErrorEstadiaNoDisponible,
-  ErrorEstadiaYaCerrada,
   ErrorIncidenciaNoDisponible,
 } from '@/lib/api/historicoViaje';
-import type { Estadia, Incidencia, IncidenciaEntrada } from '@/lib/contracts/historicoViaje';
+import type { Incidencia, IncidenciaEntrada } from '@/lib/contracts/historicoViaje';
 
 import { BitacoraLista } from './bitacora/BitacoraLista';
 import { useNotaBitacora } from './bitacora/useNotaBitacora';
 import { CargaBloques } from './CargaBloques';
-import { duracionEstadia } from './duracionEstadia';
+import { EstadiasTabla } from './estadias/EstadiasTabla';
+import { useEstadias } from './estadias/useEstadias';
 import { DelegacionSesion, SinPermiso, ViajeNoEncontrado } from './estadosPantalla';
 import { EstadiaForm } from './EstadiaForm';
-import { ETIQUETA_EJE, ETIQUETA_MOTIVO } from './etiquetas';
+import { ETIQUETA_MOTIVO } from './etiquetas';
 import { IncidenciaForm } from './IncidenciaForm';
 import { NotaForm } from './NotaForm';
-import {
-  formatearDuracion,
-  ID_NOTA_INCIDENCIA_EN_ATENCION,
-  sufijoCantidad,
-  VARIANTE_EJE,
-} from './presentacion';
-import { useAhora } from './useAhora';
+import { ID_NOTA_INCIDENCIA_EN_ATENCION, sufijoCantidad } from './presentacion';
 import { useAvisarFallo } from './useAvisarFallo';
 import { useHistoricoViaje } from './useHistoricoViaje';
 
@@ -74,9 +64,15 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
   const avisarFallo = useAvisarFallo(avisar);
   const { notaAbierta, setNotaAbierta, registrarNota } = useNotaBitacora(h, avisar, avisarFallo);
+  const {
+    estadiaAbierta,
+    setEstadiaAbierta,
+    estadiaACerrar,
+    setEstadiaACerrar,
+    abrirEstadia,
+    confirmarCierreEstadia,
+  } = useEstadias(h, avisar, avisarFallo);
   const [incidenciaAResolver, setIncidenciaAResolver] = useState<Incidencia | null>(null);
-  const [estadiaACerrar, setEstadiaACerrar] = useState<Estadia | null>(null);
-  const [estadiaAbierta, setEstadiaAbierta] = useState(false);
   const [incidenciaAbierta, setIncidenciaAbierta] = useState(false);
 
   // Req: delegación de sesión no autorizada antes del error genérico.
@@ -102,36 +98,6 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   // `condicion_ya_abierta`): con una `en_atencion`, marcar otra siempre se rechaza.
   const hayIncidenciaEnAtencion =
     h.incidencias.datos?.items.some((incidencia) => incidencia.estado === 'en_atencion') ?? false;
-
-  const abrirEstadia = async (entrada: Parameters<typeof h.abrirEstadia>[0]) => {
-    try {
-      await h.abrirEstadia(entrada);
-      setEstadiaAbierta(false);
-      avisar('Estadía abierta.', 'success');
-    } catch (error) {
-      avisarFallo(error, 'No se pudo abrir la estadía.');
-    }
-  };
-
-  // El cierre es definitivo: la confirmación ya pidió la decisión, así que el modal se cierra
-  // siempre que la llamada termina. Un error se avisa con su toast.
-  const confirmarCierreEstadia = async () => {
-    if (!estadiaACerrar) return;
-    try {
-      await h.cerrarEstadia(estadiaACerrar.id);
-      avisar('Estadía cerrada.', 'success');
-    } catch (error) {
-      // El hook ya relee las estadías en ambos casos; aquí solo se avisa, sin navegar.
-      if (error instanceof ErrorEstadiaYaCerrada) {
-        avisar('La estadía ya estaba cerrada.', 'error');
-      } else if (error instanceof ErrorEstadiaNoDisponible) {
-        avisar('La estadía ya estaba cerrada o no existe.', 'error');
-      } else {
-        avisarFallo(error, 'No se pudo cerrar la estadía.');
-      }
-    }
-    setEstadiaACerrar(null);
-  };
 
   const abrirIncidencia = async (entrada: IncidenciaEntrada) => {
     try {
@@ -322,94 +288,6 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
 
       <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
     </>
-  );
-}
-
-/**
- * Estadías en tabla a ancho completo. Las abiertas muestran el tiempo transcurrido y la
- * acción de cerrar; la duración nunca se califica (DEC-038).
- */
-function EstadiasTabla({
-  estado,
-  onCerrar,
-}: {
-  readonly estado: ReturnType<typeof useHistoricoViaje>['estadias'];
-  /** Sin `onCerrar` (rol de solo lectura) la tabla no ofrece cerrar. */
-  readonly onCerrar: ((estadia: Estadia) => void) | undefined;
-}) {
-  const ahora = useAhora(60_000);
-
-  if (estado.cargando) {
-    return (
-      <div role="status" aria-label="Cargando estadías">
-        <SkeletonTable rows={3} columns={6} density="compact" />
-      </div>
-    );
-  }
-  if (estado.error) {
-    return (
-      <BloqueError mensaje="No se pudieron cargar las estadías." onReintentar={estado.reintentar} />
-    );
-  }
-
-  const items = estado.datos?.items ?? [];
-  const columnas: Column<Estadia>[] = [
-    { key: 'motivo', header: 'Motivo', cell: (e) => ETIQUETA_MOTIVO[e.motivo] },
-    {
-      key: 'autorizacion',
-      header: 'Autorización',
-      cell: (e) => (
-        <Badge variant={VARIANTE_EJE[e.eje_autorizacion]}>{ETIQUETA_EJE[e.eje_autorizacion]}</Badge>
-      ),
-    },
-    { key: 'inicio', header: 'Inicio', cell: (e) => formatearFechaHora(e.inicio) },
-    {
-      key: 'cierre',
-      header: 'Cierre',
-      cell: (e) => (e.cierre ? formatearFechaHora(e.cierre) : '—'),
-    },
-    {
-      key: 'duracion',
-      header: 'Duración',
-      cell: (e) =>
-        e.cierre === null || e.cierre === undefined
-          ? `En curso: ${formatearDuracion(Math.max(0, ahora - Date.parse(e.inicio)))}`
-          : formatearDuracion(duracionEstadia(e)),
-    },
-    {
-      key: 'estado',
-      header: 'Estado',
-      cell: (e) => {
-        const abierta = e.cierre === null || e.cierre === undefined;
-        return (
-          <Badge variant={abierta ? 'warning' : 'neutral'}>{abierta ? 'Abierta' : 'Cerrada'}</Badge>
-        );
-      },
-    },
-    {
-      key: 'accion',
-      header: '',
-      cell: (e) =>
-        onCerrar && (e.cierre === null || e.cierre === undefined) ? (
-          <Button variant="secondary" size="sm" type="button" onClick={() => onCerrar(e)}>
-            Cerrar
-          </Button>
-        ) : null,
-    },
-  ];
-
-  return (
-    <div style={{ maxHeight: '20rem', overflowY: 'auto' }}>
-      <Table<Estadia>
-        columns={columnas}
-        data={items}
-        rowKey={(e) => e.id}
-        stickyHeader
-        density="compact"
-        aria-label="Estadías del viaje"
-        emptyState={<EmptyState size="sm" title="Aún no hay estadías registradas." />}
-      />
-    </div>
   );
 }
 
