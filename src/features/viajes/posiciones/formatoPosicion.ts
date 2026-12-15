@@ -4,6 +4,8 @@
  * Fechas y antigüedad: `@/lib/fechas` (DEC-156 #6-#7).
  * Sin etiqueta `Stale` en este corte (DEC-159 #16.9): solo hora y antigüedad.
  */
+import type { MovimientoEscolta } from '@/lib/contracts/posiciones';
+import { formatearHora } from '@/lib/fechas';
 
 /**
  * Etiqueta de las posiciones que se conservan con `503` o el error degradado del cliente.
@@ -15,6 +17,30 @@ export const ETIQUETA_ULTIMA_CONOCIDA = 'Última posición conocida';
 export function textoRumbo(rumbo: number | null | undefined): string {
   if (rumbo === null || rumbo === undefined || rumbo < 0) return 'sin rumbo';
   return `${rumbo}°`;
+}
+
+/**
+ * Estado de la unidad junto a su hora (DEC-165, tarjeta del corte C). HH:MM es la hora de
+ * `located_at` en la zona del panel. Son los textos que DEC-171 #2 fijó para el cliente;
+ * para el panel siguen como propuesta, por confirmar con el Lead. `null` si no viene
+ * `movimiento`: no se muestra estado.
+ */
+export function textoMovimiento(
+  movimiento: MovimientoEscolta | null | undefined,
+  locatedAt: string,
+): string | null {
+  switch (movimiento) {
+    case 'en_marcha':
+      return 'En marcha';
+    case 'detenido':
+      return 'Detenido';
+    case 'estacionado':
+      return `Estacionado desde ${formatearHora(locatedAt)}`;
+    case 'sin_senal':
+      return `Sin señal desde ${formatearHora(locatedAt)}`;
+    default:
+      return null;
+  }
 }
 
 /**

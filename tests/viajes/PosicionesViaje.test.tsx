@@ -14,11 +14,15 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import { SeccionPosicionesViaje } from '@/features/viajes/posiciones/SeccionPosicionesViaje';
-import { textoRumbo, textoVelocidad } from '@/features/viajes/posiciones/formatoPosicion';
+import {
+  textoMovimiento,
+  textoRumbo,
+  textoVelocidad,
+} from '@/features/viajes/posiciones/formatoPosicion';
 import { onCut, restablecerCorte } from '@/lib/api/sessionCut';
 import { tokenStore } from '@/lib/api/tokenStore';
 import { API_PREFIX, leerCadenciaPolling, POSICIONES_POLLING_MS_DEFECTO } from '@/lib/constants';
-import { posicionesDemo } from '@/mocks/posiciones';
+import { DIRECCION_DEMO, posicionesDemo, posicionesMovimientoDemo } from '@/mocks/posiciones';
 
 const path = (segment: string) => `${API_PREFIX}${segment}`;
 const server = setupServer();
@@ -95,6 +99,16 @@ describe('formato de una posición', () => {
     expect(textoVelocidad(undefined)).toBe('sin dato');
   });
 
+  it('texto de cada movimiento; sin movimiento no hay estado', () => {
+    const iso = '2026-12-15T20:05:00.000Z'; // 14:05 en America/Mexico_City
+    expect(textoMovimiento('en_marcha', iso)).toBe('En marcha');
+    expect(textoMovimiento('detenido', iso)).toBe('Detenido');
+    expect(textoMovimiento('estacionado', iso)).toBe('Estacionado desde 14:05');
+    expect(textoMovimiento('sin_senal', iso)).toBe('Sin señal desde 14:05');
+    expect(textoMovimiento(undefined, iso)).toBeNull();
+    expect(textoMovimiento(null, iso)).toBeNull();
+  });
+
   it('la cadencia del polling usa su propio defecto', () => {
     expect(leerCadenciaPolling(undefined, POSICIONES_POLLING_MS_DEFECTO)).toBe(30_000);
     expect(leerCadenciaPolling('5000', POSICIONES_POLLING_MS_DEFECTO)).toBe(5000);
@@ -117,6 +131,38 @@ describe('SeccionPosicionesViaje', () => {
     expect(items[0]?.textContent).toMatch(/\d{1,2} \w{3} \d{4}, \d{2}:\d{2}/);
     expect(await screen.findByTestId('mapa')).toHaveTextContent('ECO-27 · XYZ-1|UN-1002');
     expect(screen.queryByText(/stale/i)).not.toBeInTheDocument();
+  });
+
+  it('muestra el estado de cada unidad junto a su hora; solo «sin señal» lleva advertencia', async () => {
+    servir(() => HttpResponse.json({ viaje_id: 'VJ-1', posiciones: posicionesMovimientoDemo() }));
+    pintar('monitorista');
+
+    const lista = await screen.findByRole('list', { name: 'Unidades de la escolta' });
+    const [detenido, enMarcha, estacionado, sinSenal, sinMovimiento] =
+      within(lista).getAllByRole('listitem');
+    const advertencia = (item: HTMLElement | undefined) =>
+      item?.querySelector('.lucide-triangle-alert, .lucide-alert-triangle');
+
+    expect(detenido).toHaveTextContent('Detenido');
+    expect(enMarcha).toHaveTextContent('En marcha');
+    expect(estacionado).toHaveTextContent(/Estacionado desde \d{2}:\d{2}/);
+    expect(sinSenal).toHaveTextContent(/Sin señal desde \d{2}:\d{2}/);
+    for (const item of [detenido, enMarcha, estacionado, sinMovimiento]) {
+      expect(advertencia(item)).toBeNull();
+    }
+    expect(advertencia(sinSenal)).not.toBeNull();
+    expect(sinMovimiento).not.toHaveTextContent(/En marcha|Detenido|Estacionado|Sin señal/);
+  });
+
+  it('la dirección va en la lista cuando viene y no se pinta con null o ausente', async () => {
+    servir(() => HttpResponse.json({ viaje_id: 'VJ-1', posiciones: posicionesDemo() }));
+    pintar('monitorista');
+
+    const lista = await screen.findByRole('list', { name: 'Unidades de la escolta' });
+    const [conDireccion, sinDireccion] = within(lista).getAllByRole('listitem');
+    expect(conDireccion).toHaveTextContent(DIRECCION_DEMO);
+    expect(sinDireccion).not.toHaveTextContent(DIRECCION_DEMO);
+    expect(within(lista).getAllByText(DIRECCION_DEMO)).toHaveLength(1);
   });
 
   it('lista vacía: estado vacío, no error', async () => {

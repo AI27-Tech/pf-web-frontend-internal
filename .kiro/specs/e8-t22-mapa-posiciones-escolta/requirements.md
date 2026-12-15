@@ -62,9 +62,12 @@ El frontend consume únicamente la operación publicada por el BFF y clasifica s
 2. THE PosicionesEscolta_UI SHALL identificar cada unidad con el nombre legible del roster y SHALL usar `unidad_id` como respaldo cuando no exista correspondencia en la asignación.
 3. THE PosicionesEscolta_UI SHALL mostrar para cada unidad la hora de `located_at` con el formato vigente del portal y su antigüedad relativa.
 4. THE PosicionesEscolta_UI SHALL NOT mostrar la etiqueta `Stale` ni presentar una posición antigua como si fuera una lectura en vivo.
-5. THE PosicionesEscolta_UI SHALL mostrar la velocidad sin unidad y el rumbo en grados (DEC-175 #2, pendiente de registro). `0` es un valor real; la velocidad ausente se muestra «sin dato» y el rumbo ausente o `-1`, «sin rumbo».
+5. THE PosicionesEscolta_UI SHALL mostrar la velocidad sin unidad y el rumbo en grados (DEC-175 #2). `0` es un valor real; la velocidad ausente se muestra «sin dato» y el rumbo ausente o `-1`, «sin rumbo».
 6. WHEN no existen posiciones, THE PosicionesEscolta_UI SHALL mostrar un estado vacío y SHALL NOT renderizar un mapa vacío ni un error.
 7. THE PosicionesEscolta_UI SHALL mantener una sola representación por `unidad_id` después de cada actualización, sin marcadores duplicados.
+8. WHEN viene `movimiento`, THE PosicionesEscolta_UI SHALL mostrar el estado junto a la hora: «En marcha», «Detenido», «Estacionado desde HH:MM» o «Sin señal desde HH:MM», con HH:MM de `located_at` en la zona del panel (DEC-165; textos de DEC-171 #2, por confirmar para el panel). WHEN no viene, SHALL NOT mostrar estado.
+9. THE PosicionesEscolta_UI SHALL NOT tratar `estacionado` como falla: sin advertencia ni antigüedad resaltada. `sin_senal` SHALL llevar una advertencia visible con icono y texto, no solo color, y SHALL NOT generar notificaciones (la alerta es la condición `SIN_SENAL`, DEC-166).
+10. WHEN viene `direccion`, THE PosicionesEscolta_UI SHALL mostrarla en la lista, debajo de la hora; con `null` o ausente no muestra nada. La dirección es sensible (DEC-165 #5): no va a logs, errores, analítica ni pruebas con datos reales, y no se usa en componentes compartidos con el portal del cliente.
 
 ### Requirement 4: Actualización periódica
 
@@ -89,7 +92,7 @@ El frontend consume únicamente la operación publicada por el BFF y clasifica s
 
 1. WHILE la primera lectura está pendiente, THE PosicionesEscolta_UI SHALL mostrar un estado de carga diferenciado del estado vacío.
 2. WHEN la lectura devuelve una lista vacía, THE PosicionesEscolta_UI SHALL mostrar un `EmptyState` y ningún aviso de error.
-3. IF la lectura falla con `503` o con el error degradado reconocido por el cliente, THEN THE PosicionesEscolta_UI SHALL mostrar un aviso de que no se pudo consultar o actualizar la posición, sin afirmar que la escolta no tiene GPS, y sin desmontar el resto del detalle. IF ya existían posiciones de una lectura anterior, THEN SHALL conservar sus marcas y su lista etiquetadas «Última posición conocida» (DEC-175 #3, pendiente de registro). Los demás errores conservan el error genérico con reintento.
+3. IF la lectura falla con `503` o con el error degradado reconocido por el cliente, THEN THE PosicionesEscolta_UI SHALL mostrar un aviso de que no se pudo consultar o actualizar la posición, sin afirmar que la escolta no tiene GPS, y sin desmontar el resto del detalle. IF ya existían posiciones de una lectura anterior, THEN SHALL conservar sus marcas y su lista etiquetadas «Última posición conocida» (DEC-175 #3). Los demás errores conservan el error genérico con reintento.
 4. IF la lectura falla con un error recuperable distinto de `401`, `403` o `404`, THEN THE PosicionesEscolta_UI SHALL mostrar un error con acción de reintento.
 5. IF una actualización falla después de una lectura exitosa, THEN THE PosicionesEscolta_UI SHALL conservar el último dato válido únicamente cuando el error no invalide el recurso o el acceso.
 6. IF el recurso o el acceso se invalida con `404` o `403`, THEN THE PosicionesEscolta_UI SHALL retirar los datos anteriores de la presentación.

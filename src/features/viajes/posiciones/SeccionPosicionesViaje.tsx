@@ -18,19 +18,26 @@ import {
   CardHeader,
   EmptyState,
   Grid,
+  Inline,
   Skeleton,
   Stack,
 } from '@ai27-tech/ui';
+import { AlertTriangle } from 'lucide-react';
 
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { ApiError, esNoEncontrado, esProhibido } from '@/lib/api/errors';
-import type { PosicionUnidad } from '@/lib/contracts/posiciones';
+import type { MovimientoEscolta, PosicionUnidad } from '@/lib/contracts/posiciones';
 import type { Unidad } from '@/lib/contracts/unidades';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import { formatearFechaHora, formatearRelativo } from '@/lib/fechas';
 import { puede } from '@/lib/permisos';
 import { vehiculoLegible } from '../unidadLegible';
-import { ETIQUETA_ULTIMA_CONOCIDA, textoRumbo, textoVelocidad } from './formatoPosicion';
+import {
+  ETIQUETA_ULTIMA_CONOCIDA,
+  textoMovimiento,
+  textoRumbo,
+  textoVelocidad,
+} from './formatoPosicion';
 import { usePosicionesViaje } from './usePosicionesViaje';
 
 const MapaPosiciones = lazy(() => import('./MapaPosiciones'));
@@ -177,9 +184,24 @@ function ListaPosiciones({
           <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text)', margin: 0 }}>
             {etiquetas.get(p.unidad_id) ?? p.unidad_id}
           </p>
-          <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
-            {textoHoraPosicion(p.located_at, ahora)}
-          </p>
+          <Inline gap={2} align="center">
+            <p
+              className="ui-text-body-xs"
+              style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}
+            >
+              {textoHoraPosicion(p.located_at, ahora)}
+            </p>
+            <EstadoMovimiento movimiento={p.movimiento} locatedAt={p.located_at} />
+          </Inline>
+          {/* Dirección: dato sensible (DEC-165 #5). Solo se pinta; no va a logs ni a errores. */}
+          {p.direccion && (
+            <p
+              className="ui-text-body-xs"
+              style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}
+            >
+              {p.direccion}
+            </p>
+          )}
           <p className="ui-text-body-xs" style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}>
             {`Velocidad: ${textoVelocidad(p.velocidad)} · Rumbo: ${textoRumbo(p.rumbo)}`}
           </p>
@@ -191,6 +213,37 @@ function ListaPosiciones({
         </li>
       ))}
     </Stack>
+  );
+}
+
+/**
+ * Estado de la unidad junto a su hora (DEC-165). `estacionado` no es una falla: va neutro,
+ * sin advertencia. `sin_senal` lleva advertencia con icono y texto, no solo color. Sin
+ * `movimiento` no se muestra nada. No construye alertas: eso es la condición `SIN_SENAL`.
+ */
+function EstadoMovimiento({
+  movimiento,
+  locatedAt,
+}: {
+  movimiento: MovimientoEscolta | null | undefined;
+  locatedAt: string;
+}) {
+  const texto = textoMovimiento(movimiento, locatedAt);
+  if (!texto) return null;
+  if (movimiento === 'sin_senal') {
+    return (
+      <Badge variant="warning" appearance="solid" size="sm">
+        <Inline as="span" gap={1} align="center" wrap={false}>
+          <AlertTriangle size={12} aria-hidden="true" />
+          {texto}
+        </Inline>
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="neutral" appearance="soft" size="sm">
+      {texto}
+    </Badge>
   );
 }
 

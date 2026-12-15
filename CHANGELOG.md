@@ -12,10 +12,13 @@
 - **Escolta:** se corrige el comentario de `usePosicionesViaje`: comparte la clave `['viaje', id, 'escolta']` con `useFichaTecnica` y se revalida en cada montaje.
 - **Pruebas:** `503` sin lectura previa, `503` después de una lectura exitosa (etiqueta y retiro al recuperarse), etiqueta de la marca sin reencuadre, `xyz` incompleto que cae en INEGI y `xyz` completo con el origen configurado.
 
+- **Movimiento y dirección (DEC-165, actualización de la tarjeta):** cada unidad muestra su estado junto a la hora: «En marcha», «Detenido», «Estacionado desde HH:MM» o «Sin señal desde HH:MM». `estacionado` va neutro; `sin_senal` lleva advertencia con icono y texto, sin notificaciones. La dirección va debajo de la hora solo si viene. Los textos son los de DEC-171 #2 y quedan por confirmar para el panel. Mocks `posicionesMovimientoDemo` con los cuatro estados, una unidad sin `movimiento` y direcciones ficticias; `VJ-1001` los sirve en `dev:mock`.
+- **Decisiones:** DEC-175 registrada en el repo de contexto.
+
 **Archivos modificados:**
 
-- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts}`
-- Pruebas: `tests/viajes/PosicionesViaje.test.tsx`, `tests/viajes/MapaPosiciones.test.tsx`
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts,configMapaBase.ts}`, `src/lib/contracts/posiciones.ts`, `src/mocks/posiciones.ts`, `.env.example`
+- Pruebas: `tests/viajes/PosicionesViaje.test.tsx`, `tests/viajes/MapaPosiciones.test.tsx`, `tests/viajes/configMapaBase.test.ts`
 - Spec: `.kiro/specs/e8-t22-mapa-posiciones-escolta/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
 - `CHANGELOG.md`
 

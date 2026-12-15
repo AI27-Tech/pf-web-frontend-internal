@@ -54,6 +54,11 @@ El trabajo parte del PR en borrador #42 (`feat/mapa-posiciones-escolta-maqueta`)
   - Typecheck y lint pasan. El CI (`calidad` y `e2e`) pasó.
   - La revisión manual del detalle con ambas funcionalidades no encontró problemas (tarea 16).
 
+### Actualización de la tarjeta (DEC-165)
+
+- [x] 18. Mostrar `movimiento` y `direccion` de `PosicionUnidad` (contrato `tracer.54` o posterior; la rama usa `tracer.55`). Estado junto a la hora con `textoMovimiento`; `estacionado` neutro; `sin_senal` con advertencia de icono y texto; dirección debajo de la hora solo si viene. Mocks con los cuatro valores, una unidad sin `movimiento` y unidades con y sin dirección, todas ficticias (`posicionesMovimientoDemo`). Pruebas: texto por estado, solo `sin_senal` con advertencia y dirección presente o ausente. Requirement 3, criterios 8 a 10.
+- [ ] 19. Confirmar con el Lead los textos «En marcha», «Detenido» y «Sin señal» para el panel interno; hoy se usan los de DEC-171 #2 (cliente).
+
 ## Notes
 
 ### Estado del avance
