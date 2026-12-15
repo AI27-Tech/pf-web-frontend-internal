@@ -45,5 +45,4 @@ Se buscó en decision-log.md, HARNESS.md y los steering del repo de contexto, y 
 
 ## B-8. Convención de ramas (documentada)
 
-rgos-context/git-workflow.md (§3) solo admite eat/, ix/ y chore/, y asigna los refactores sin cambio de comportamiento a chore/. La rama se renombró a chore/viajes-secciones-y-avisos. Adoptar
-efactor/ como convención permanente exige actualizar primero esa guía. La búsqueda de B-6 sobre ramas no cubrió rgos-context/git-workflow.md; sí existe esa guía.
+`argos-context/git-workflow.md` (§3) solo admite `feat/`, `fix/` y `chore/`, y asigna los refactores sin cambio de comportamiento a `chore/`. La rama se renombró a `chore/viajes-secciones-y-avisos`. Adoptar `refactor/` como convención permanente exige actualizar primero esa guía. La búsqueda de B-6 sobre ramas no cubrió `argos-context/git-workflow.md`; sí existe esa guía.
