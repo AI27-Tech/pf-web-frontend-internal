@@ -83,6 +83,29 @@ describe('polling de la bandeja (P6)', () => {
     expect(screen.getByRole('row', { name: /Abierta/ })).toBeInTheDocument();
     expect(llamadas).toBeGreaterThan(1);
   });
+
+  it('actualiza el contador del título sin mover el foco', async () => {
+    let items = [CASO, { ...CASO, id: 'em-2' }];
+    let cursor: string | null = 'siguiente';
+    server.use(
+      http.get(path('/panel/emergencias'), () =>
+        HttpResponse.json({ items, cursor_siguiente: cursor }),
+      ),
+    );
+
+    render(<BandejaEmergencias />);
+    await waitFor(() => expect(document.title).toBe('(2+) Emergencias · AI27 · Panel interno'));
+
+    const heading = screen.getByRole('heading', { name: /Bandeja de Emergencias/ });
+    heading.tabIndex = -1;
+    heading.focus();
+
+    items = [CASO];
+    cursor = null;
+
+    await waitFor(() => expect(document.title).toBe('(1) Emergencias · AI27 · Panel interno'));
+    expect(heading).toHaveFocus();
+  });
 });
 
 describe('crearPollingEmergencias', () => {

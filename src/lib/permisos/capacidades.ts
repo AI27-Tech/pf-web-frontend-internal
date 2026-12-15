@@ -119,6 +119,8 @@ const BASE = {
   // M13: catálogos
   'catalogos.ver': [JO, COO],
   'catalogos.escribir': [COO],
+  // Enlace de vehículos de Motive (E2-T12, DEC-163): independiente de catalogos.escribir.
+  'catalogos.enlazarMotive': [JO, COO],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Capacidad = keyof typeof BASE;

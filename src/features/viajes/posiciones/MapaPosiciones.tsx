@@ -1,18 +1,19 @@
+// BRECHA-UI: @ai27-tech/ui no ofrece un mapa interactivo; integración local con Leaflet.
 /*
  * Mapa de la escolta con Leaflet (DEC-159, corte C; librería elegida por el Lead). Se carga
  * de forma perezosa desde `SeccionPosicionesViaje` para no meter Leaflet en el bundle
  * inicial ni en jsdom.
  *
- * Mapa base: servicio en línea del INEGI para la prueba (DEC-159 #16.10.1), con la
- * atribución de sus Términos de Libre Uso. Origen configurable en `configMapaBase.ts`.
- * TODO(Angel/Lead): es un servidor ajeno y sin garantía de servicio publicada; la
- * decisión del proveedor para producción sigue abierta.
+ * Mapa base: servicio en línea del INEGI, también para producción (DEC-174), con la
+ * atribución de sus Términos de Libre Uso. Origen configurable en `configMapaBase.ts`
+ * (`VITE_MAPA_BASE_*`) por si el INEGI no confirma el uso productivo.
  */
 
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { configMapaBase } from './configMapaBase';
+import { ETIQUETA_ULTIMA_CONOCIDA } from './formatoPosicion';
 
 export interface SeccionMarca {
   readonly titulo: string;
@@ -27,6 +28,8 @@ export interface MarcaUnidad {
   readonly lon: number;
   readonly secciones?: readonly SeccionMarca[];
   readonly alternable?: { readonly expandida: boolean };
+  /** La posición viene de una lectura anterior a un `503` o error degradado: última conocida. */
+  readonly ultimaConocida?: boolean;
 }
 
 /** Escapa la etiqueta antes de meterla al HTML del `divIcon`. */
@@ -136,6 +139,8 @@ export default function MapaPosiciones({
   useEffect(() => {
     alAlternar.current = onAlternarFicha;
   });
+  // Unidades con las que se encuadró el mapa por última vez (ver el efecto de las marcas).
+  const unidadesEncuadradas = useRef<string | null>(null);
 
   useEffect(() => {
     if (!contenedor.current) return;
@@ -161,25 +166,33 @@ export default function MapaPosiciones({
 
   useEffect(() => {
     const instancia = mapa.current;
-    if (!instancia || marcas.length === 0) return;
+    if (!instancia) return;
+    if (marcas.length === 0) {
+      unidadesEncuadradas.current = null;
+      return;
+    }
     // Sin interpolación: cada vuelta del polling reemplaza las marcas en su posición reportada.
     // `divIcon` evita los PNG por defecto, que el bundler no resuelve. El punto queda en el
     // anclaje exacto (centro del ícono de 16 px); la etiqueta se desplaza a su derecha.
     const capa = L.layerGroup(
       marcas.map((marca) => {
+        const sufijo = marca.ultimaConocida ? ` (${ETIQUETA_ULTIMA_CONOCIDA.toLowerCase()})` : '';
         const nombre = escaparHtml(marca.etiqueta);
+        const texto = marca.ultimaConocida
+          ? `${nombre}<br>${escaparHtml(ETIQUETA_ULTIMA_CONOCIDA)}`
+          : nombre;
         const puntero = L.marker([marca.lat, marca.lon], {
-          title: `Unidad ${marca.etiqueta}`,
-          alt: `Unidad ${marca.etiqueta}`,
+          title: `Unidad ${marca.etiqueta}${sufijo}`,
+          alt: `Unidad ${marca.etiqueta}${sufijo}`,
           icon: L.divIcon({
             className: '',
             iconSize: [16, 16],
             iconAnchor: [8, 8],
             html:
-              `<span role="img" aria-label="Unidad ${nombre}" style="position:absolute;left:-8px;top:-8px;` +
+              `<span role="img" aria-label="Unidad ${nombre}${escaparHtml(sufijo)}" style="position:absolute;left:-8px;top:-8px;` +
               'width:16px;height:16px;box-sizing:border-box;border-radius:50%;' +
-              'background:var(--ui-color-primary,#1d4ed8);border:3px solid var(--ui-color-surface,#fff);' +
-              'box-shadow:0 0 0 1.5px var(--ui-color-text,#111),0 1px 4px rgba(0,0,0,.5)"></span>' +
+              'background:var(--ui-color-primary);border:3px solid var(--ui-color-surface);' +
+              'box-shadow:0 0 0 1.5px var(--ui-color-text)"></span>' +
               // Con ficha, usa el vidrio de los paneles del dashboard (clase `ficha-vidrio` en
               // `globals.css`); sin ficha, la etiqueta simple con la superficie de la librería.
               (marca.secciones && marca.secciones.length > 0
@@ -189,7 +202,7 @@ export default function MapaPosiciones({
                       : 'padding:8px 10px;min-width:13rem;'
                   }white-space:nowrap">${htmlSecciones(marca.secciones, marca.alternable)}</span>`
                 : '<span class="ui-text-body-xs ficha-vidrio" style="position:absolute;left:22px;top:-6px;' +
-                  `padding:2px 8px;white-space:nowrap">${nombre}</span>`),
+                  `padding:2px 8px;white-space:nowrap">${texto}</span>`),
           }),
         });
         puntero.on('click', (evento) => {
@@ -217,21 +230,34 @@ export default function MapaPosiciones({
         });
         enfocadaAplicada.current = unidadEnfocada;
       }
+      unidadesEncuadradas.current = null;
       return () => {
         capa.remove();
       };
     }
     enfocadaAplicada.current = undefined;
     const limites = L.latLngBounds(marcas.map((m) => [m.lat, m.lon] as [number, number]));
-    // Margen amplio, sobre todo a la derecha, para que ninguna etiqueta quede cortada.
-    // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom 15. El relleno
-    // de los paneles se suma al margen para encuadrar en el área libre.
-    instancia.fitBounds(limites, {
-      paddingTopLeft: [60 + izquierda, 60],
-      paddingBottomRight: [200 + derecha, 60 + abajo],
-      maxZoom: marcas.length === 1 ? ZOOM_ENFOQUE : 17,
-      animate: false,
-    });
+    // El polling actualiza coordenadas, pero no debe deshacer el zoom o paneo del usuario.
+    // Solo se reencuadra cuando cambia el conjunto de unidades de la escolta (o al salir del
+    // enfoque de un viaje). El relleno de los paneles se suma al margen para encuadrar en el área
+    // libre.
+    const firmaUnidades = [...new Set(marcas.map((m) => m.unidadId))].sort().join('|');
+    if (unidadesEncuadradas.current !== firmaUnidades) {
+      // Margen amplio, sobre todo a la derecha, para que ninguna etiqueta quede cortada.
+      // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom 15.
+      const hayPaneles = izquierda > 0 || derecha > 0 || abajo > 0;
+      // `setView` no admite relleno: con una sola unidad solo sirve si ningún panel tapa el mapa.
+      if (marcas.length === 1 && !hayPaneles)
+        instancia.setView(limites.getCenter(), ZOOM_ENFOQUE, { animate: false });
+      else
+        instancia.fitBounds(limites, {
+          paddingTopLeft: [60 + izquierda, 60],
+          paddingBottomRight: [200 + derecha, 60 + abajo],
+          maxZoom: marcas.length === 1 ? ZOOM_ENFOQUE : 17,
+          animate: false,
+        });
+      unidadesEncuadradas.current = firmaUnidades;
+    }
     return () => {
       capa.remove();
     };
