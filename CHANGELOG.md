@@ -17,6 +17,28 @@
 - Spec: `.kiro/specs/viajes-secciones-y-avisos/` (`.config.kiro`, `requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
 - `CHANGELOG.md`
 
+## 2026:12:14 14:00
+
+**Resumen:** E8-T22: ajustes de la revisión del Lead al mapa de posiciones de la escolta (PR #42).
+**Cambios:**
+
+- **Ubicación:** la sección queda debajo de las columnas del detalle; se retira el TODO de `DetalleViaje.tsx`.
+- **Velocidad:** se muestra sin unidad (`textoVelocidad` ya no pinta `km/h` ni recibe la fuente).
+- **`503` o error degradado:** si había posiciones, se conservan marcas y lista con la etiqueta «Última posición conocida» (`Badge` en la lista, segunda línea en la etiqueta de la marca, `title`/`aria-label` del marcador). El aviso ya no dice que el seguimiento GPS no está disponible: dice que no se pudo consultar o actualizar la posición. Los demás errores conservan el error genérico con reintento. `usePosicionesViaje` expone `ultimaConocida`.
+- **Mapa base:** INEGI es el mapa base de producción (DEC-174) y `VITE_MAPA_BASE_*` conserva el respaldo. Se retira el preajuste de OpenStreetMap: `xyz` queda como tipo genérico que exige URL y atribución, y sin ellas cae en INEGI (respuesta del Lead al brief, opción A). Se actualizan `.env.example` y el spec. El comentario de `MapaPosiciones.tsx` cita DEC-174 en lugar del TODO de proveedor abierto.
+- **Escolta:** se corrige el comentario de `usePosicionesViaje`: comparte la clave `['viaje', id, 'escolta']` con `useFichaTecnica` y se revalida en cada montaje.
+- **Pruebas:** `503` sin lectura previa, `503` después de una lectura exitosa (etiqueta y retiro al recuperarse), etiqueta de la marca sin reencuadre, `xyz` incompleto que cae en INEGI y `xyz` completo con el origen configurado.
+
+- **Movimiento y dirección (DEC-165, actualización de la tarjeta):** cada unidad muestra su estado junto a la hora: «En marcha», «Detenido», «Estacionado desde HH:MM» o «Sin señal desde HH:MM». `estacionado` va neutro; `sin_senal` lleva advertencia con icono y texto, sin notificaciones. La dirección va debajo de la hora solo si viene. Los textos son los de DEC-171 #2 y quedan por confirmar para el panel. Mocks `posicionesMovimientoDemo` con los cuatro estados, una unidad sin `movimiento` y direcciones ficticias; `VJ-1001` los sirve en `dev:mock`.
+- **Decisiones:** DEC-175 registrada en el repo de contexto.
+
+**Archivos modificados:**
+
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts,configMapaBase.ts}`, `src/lib/contracts/posiciones.ts`, `src/mocks/posiciones.ts`, `.env.example`
+- Pruebas: `tests/viajes/PosicionesViaje.test.tsx`, `tests/viajes/MapaPosiciones.test.tsx`, `tests/viajes/configMapaBase.test.ts`
+- Spec: `.kiro/specs/e8-t22-mapa-posiciones-escolta/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
+- `CHANGELOG.md`
+
 ## 2026:12:11 10:00
 
 **Resumen:** E2-T14: condición «Sin señal» en el detalle del viaje. El panel muestra el aviso con su hora de apertura, retira el falso «Sin incidencias» y refresca el detalle mientras el viaje está en curso para reflejar la apertura y el cierre automáticos.
@@ -38,6 +60,23 @@
 - Pruebas: `src/features/viajes/detalle/detailRefresh.test.ts`, `src/features/viajes/detalle/refreshFailures.test.ts`, `tests/viajes/SinSenalDetalle.test.tsx`
 - Spec: `.kiro/specs/e2-t14-condicion-sin-senal/` (`.config.kiro`, `requirements.md`, `design.md`, `tasks.md`)
 - `CHANGELOG.md`
+
+## 2026:12:11 04:30
+
+**Resumen:** Título de la pestaña y foco al cambiar de pantalla. Cada ruta conocida actualiza `document.title` con su nombre y el sufijo institucional; al terminar una navegación, el foco llega al `h1` de la nueva pantalla. Los cambios de filtros, pestañas y conversación seleccionada no roban el foco.
+**Cambios:**
+
+- **`src/lib/navigation/screenMetadata.ts` (nuevo):** resolvedor puro de títulos por ruta, rutas dinámicas con identificador, detalle de solicitud por `?id=` e identidad de pantalla. Rutas desconocidas conservan `AI27 · Panel interno`.
+- **`src/app/shell/ScreenAccessibility.tsx` (nuevo):** mantiene el título y se suscribe a `onRendered` del router para enfocar después de rutas con carga diferida. Enfoca `main h1` o `main` como respaldo; no agrega UI ni regiones vivas.
+- **`src/routes/__root.tsx`:** monta `ScreenAccessibility` antes de `Outlet`.
+- **`BandejaEmergencias.tsx`:** el contador de casos abiertos se compone con el título institucional completo. Al salir ya no restaura un título capturado que podría pisar el de la pantalla destino.
+- **Pruebas:** `screen-metadata.test.ts`, `screen-accessibility.test.tsx` y `e2e/screen-navigation.spec.ts`; se amplía `BandejaEmergencias.test.tsx` con el contador y la salida de la bandeja.
+  **Decisiones:** sin cambios de contrato ni de `@ai27-tech/ui`; no se declara `BRECHA-UI` porque el foco es responsabilidad del portal. `/solicitudes?id=` sí cambia la identidad de pantalla; `vista`, `conversacion`, `seccion`, filtros y paginación no.
+  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (150 archivos, 2147 pruebas) y `playwright e2e/screen-navigation.spec.ts` (1/1) sin errores. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG.
+  **Archivos modificados:**
+- `src/app/shell/ScreenAccessibility.tsx`, `src/lib/navigation/screenMetadata.ts`, `src/routes/__root.tsx`, `src/features/emergencias/BandejaEmergencias.tsx`
+- `tests/layout/screen-metadata.test.ts`, `tests/layout/screen-accessibility.test.tsx`, `tests/emergencias/BandejaEmergencias.test.tsx`, `tests/emergencias/polling.test.tsx`, `e2e/screen-navigation.spec.ts`
+- `.kiro/specs/titulo-pestana-foco-navegacion/`, `CHANGELOG.md`
 
 ## 2026:12:10 17:51
 
@@ -532,6 +571,18 @@
 - `src/features/viajes/evidencia/` (`urlDescarga.ts`, `validarArchivo.ts`, `useEvidenciaViaje.ts`, `EvidenciaViaje.tsx`, `SubirEvidencia.tsx`)
 - `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
 - `CHANGELOG.md`
+
+## 2026:12:04 11:00
+
+**Resumen:** El mapa de posiciones de la escolta deja su formateador propio de hora y antigüedad y usa `src/lib/fechas.ts` (DEC-156 #6-#7), el único módulo de fechas del panel. Se funde `pf-wfi-d` con el PR 43, que ya corrigió la fecha de la tarjeta de servicio.
+
+**Cambios:**
+
+- **Posiciones:** la hora usa `formatearFechaHora` y la antigüedad `formatearRelativo`. Se borran `formatearHoraPosicion` y `antiguedadPosicion` de `formatoPosicion.ts`; quedan `textoRumbo` y `textoVelocidad`, que no son fechas.
+- **Formato visible:** la hora no cambia (`30 nov 2026, 14:05`). La antigüedad pasa de "hace 45 s" a "hace un momento" (menos de 1 min), y a partir de 24 h ya no se repite entre paréntesis.
+- **Pruebas:** `PosicionesViaje.test.tsx` ajustada. La prueba de formato del detalle en `FechaHoraYEta.test.tsx` se conserva: `pf-wfi-d` no prueba el detalle renderizado.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`, `CHANGELOG.md`
 
 ## 2026:12:03 19:00
 

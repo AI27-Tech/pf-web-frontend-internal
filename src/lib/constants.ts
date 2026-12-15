@@ -16,17 +16,29 @@ export const CONVERSACIONES_POLLING_MS_DEFECTO = 15_000;
  * (vacío, texto, cero, negativo, decimal, notación científica) usa el defecto.
  * La cadencia es configuración del cliente, no parte del contrato (E8-T15, Req 11.3).
  */
-export function leerCadenciaPolling(valor: unknown): number {
+export function leerCadenciaPolling(
+  valor: unknown,
+  defecto: number = CONVERSACIONES_POLLING_MS_DEFECTO,
+): number {
   if (typeof valor !== 'string' || !/^\d+$/.test(valor.trim())) {
-    return CONVERSACIONES_POLLING_MS_DEFECTO;
+    return defecto;
   }
   const ms = Number(valor.trim());
-  return Number.isSafeInteger(ms) && ms > 0 ? ms : CONVERSACIONES_POLLING_MS_DEFECTO;
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : defecto;
 }
 
 /** Cadencia del polling de la bandeja de conversaciones (`VITE_CONVERSACIONES_POLLING_MS`). */
 export const CONVERSACIONES_POLLING_MS: number = leerCadenciaPolling(
   import.meta.env.VITE_CONVERSACIONES_POLLING_MS,
+);
+
+/** Cadencia por defecto del polling de posiciones de la escolta (DEC-159, corte C). */
+export const POSICIONES_POLLING_MS_DEFECTO = 30_000;
+
+/** Cadencia del polling de posiciones en el detalle del viaje (`VITE_POSICIONES_POLLING_MS`). */
+export const POSICIONES_POLLING_MS: number = leerCadenciaPolling(
+  import.meta.env.VITE_POSICIONES_POLLING_MS,
+  POSICIONES_POLLING_MS_DEFECTO,
 );
 
 /** Prefijo de versión de la superficie HTTP de bff. */
