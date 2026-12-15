@@ -7,10 +7,10 @@
 
 - **Ubicación:** la sección queda debajo de las columnas del detalle; se retira el TODO de `DetalleViaje.tsx`.
 - **Velocidad:** se muestra sin unidad (`textoVelocidad` ya no pinta `km/h` ni recibe la fuente).
-- **`503` / degradado:** si había posiciones, se conservan marcas y lista con la etiqueta «Última posición conocida» (`Badge` en la lista, segunda línea en la etiqueta de la marca, `title`/`aria-label` del marcador). El aviso ya no dice que el seguimiento GPS no está disponible: dice que no se pudo consultar o actualizar la posición. `usePosicionesViaje` expone `ultimaConocida`.
-- **Mapa base:** el comentario de `MapaPosiciones.tsx` cita DEC-174 (INEGI también en producción) en lugar del TODO de proveedor abierto.
+- **`503` o error degradado:** si había posiciones, se conservan marcas y lista con la etiqueta «Última posición conocida» (`Badge` en la lista, segunda línea en la etiqueta de la marca, `title`/`aria-label` del marcador). El aviso ya no dice que el seguimiento GPS no está disponible: dice que no se pudo consultar o actualizar la posición. Los demás errores conservan el error genérico con reintento. `usePosicionesViaje` expone `ultimaConocida`.
+- **Mapa base:** INEGI es el mapa base de producción (DEC-174) y `VITE_MAPA_BASE_*` conserva el respaldo. Se retira el preajuste de OpenStreetMap: `xyz` queda como tipo genérico que exige URL y atribución, y sin ellas cae en INEGI (respuesta del Lead al brief, opción A). Se actualizan `.env.example` y el spec. El comentario de `MapaPosiciones.tsx` cita DEC-174 en lugar del TODO de proveedor abierto.
 - **Escolta:** se corrige el comentario de `usePosicionesViaje`: comparte la clave `['viaje', id, 'escolta']` con `useFichaTecnica` y se revalida en cada montaje.
-- **Pruebas:** `503` sin lectura previa, `503` después de una lectura exitosa (etiqueta y retiro al recuperarse) y etiqueta de la marca sin reencuadre.
+- **Pruebas:** `503` sin lectura previa, `503` después de una lectura exitosa (etiqueta y retiro al recuperarse), etiqueta de la marca sin reencuadre, `xyz` incompleto que cae en INEGI y `xyz` completo con el origen configurado.
 
 **Archivos modificados:**
 
