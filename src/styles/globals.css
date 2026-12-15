@@ -484,3 +484,27 @@ body {
 [class*='_footer_']:has(> [data-sesion-sidebar]) {
   border-top: 0;
 }
+
+/* Pestañas del histórico del viaje (dashboard). */
+[role='tab'][data-pestana='primary'] {
+  --pestana: var(--ui-color-primary);
+  --pestana-texto: var(--ui-color-primary);
+  --pestana-fondo: color-mix(in srgb, var(--ui-color-primary) 18%, transparent);
+}
+[role='tab'][data-pestana='danger'] {
+  --pestana: var(--ui-color-danger);
+  --pestana-texto: var(--ui-color-danger-text, var(--ui-color-danger));
+  --pestana-fondo: var(--ui-color-danger-container, transparent);
+}
+[role='tab'][data-pestana='warning'] {
+  --pestana: var(--ui-color-warning);
+  --pestana-texto: var(--ui-color-warning-text, var(--ui-color-warning));
+  --pestana-fondo: var(--ui-color-warning-container, transparent);
+}
+[role='tab'][data-pestana][aria-selected='true'] {
+  border-bottom-color: var(--pestana);
+}
+[role='tab'][data-pestana] [class*='_badge_'] {
+  background-color: var(--pestana-fondo);
+  color: var(--pestana-texto);
+}

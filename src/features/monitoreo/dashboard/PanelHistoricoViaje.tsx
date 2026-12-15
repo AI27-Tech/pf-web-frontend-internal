@@ -407,13 +407,25 @@ function ContenidoHistorico({
         style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
       >
         <TabList aria-label="Histórico del viaje">
-          <Tab value="bitacora" badge={numeroPestana(h.bitacora.datos?.items.length)}>
+          <Tab
+            value="bitacora"
+            data-pestana="primary"
+            badge={numeroPestana(h.bitacora.datos?.items.length)}
+          >
             Bitácora
           </Tab>
-          <Tab value="incidencias" badge={numeroPestana(h.incidencias.datos?.items.length)}>
+          <Tab
+            value="incidencias"
+            data-pestana="danger"
+            badge={numeroPestana(h.incidencias.datos?.items.length)}
+          >
             Incidencias
           </Tab>
-          <Tab value="estadias" badge={numeroPestana(h.estadias.datos?.items.length)}>
+          <Tab
+            value="estadias"
+            data-pestana="warning"
+            badge={numeroPestana(h.estadias.datos?.items.length)}
+          >
             Estadías
           </Tab>
         </TabList>
