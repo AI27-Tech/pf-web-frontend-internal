@@ -5,10 +5,11 @@
  * formularios, permisos y avisos que la pestaña. Un botón que no está disponible no se muestra.
  */
 import { useEffect, useState, type ReactNode } from 'react';
+import { CircleCheck, Clock, Headset, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react';
+import type { Rol } from '@ai27-tech/contracts/roles';
 import {
   Badge,
   Button,
-  Divider,
   EmptyState,
   Inline,
   Modal,
@@ -22,6 +23,7 @@ import {
 } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
+import { ETIQUETAS_ROL } from '@/lib/etiquetasRol';
 import { formatearFechaHora } from '@/lib/fechas';
 import { puede } from '@/lib/permisos';
 import {
@@ -43,6 +45,7 @@ import { ETIQUETA_EJE, ETIQUETA_MOTIVO, VARIANTE_EJE } from '@/features/viajes/h
 import { EstadiaForm } from '@/features/viajes/historico/EstadiaForm';
 import { IncidenciaForm } from '@/features/viajes/historico/IncidenciaForm';
 import { NotaForm } from '@/features/viajes/historico/NotaForm';
+import { RegistroLista, type RegistroItem } from './RegistroLista';
 import { ResolucionForm } from '@/features/viajes/historico/ResolucionForm';
 import {
   useHistoricoViaje,
@@ -54,6 +57,16 @@ import type {
   PaginaIncidencias,
 } from '@/lib/contracts/historicoViaje';
 
+const panelPestana = {
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  paddingTop: 'var(--ui-space-4)',
+} as const;
+
+const listaPestana = { flex: 1, minHeight: 0, overflowY: 'auto' } as const;
+
 const textoSecundario = { margin: 0, color: 'var(--ui-color-text-muted)' } as const;
 
 /** Número de la pestaña. */
@@ -64,7 +77,7 @@ function numeroPestana(cantidad: number | undefined): string | undefined {
 /** Fila con el botón principal de la pestaña. */
 function AccionPestana({ children }: { readonly children: ReactNode }) {
   return (
-    <Inline gap={0} justify="end" wrap={false} style={{ marginBottom: 'var(--ui-space-3)' }}>
+    <Inline gap={0} wrap={false} style={{ marginTop: 'var(--ui-space-3)', flex: 'none' }}>
       {children}
     </Inline>
   );
@@ -119,6 +132,33 @@ function estadoDeLista<T>({
   return null;
 }
 
+function rolDeAutor(autor: string): Rol | null {
+  const texto = autor.toLowerCase();
+  const rol = (Object.keys(ETIQUETAS_ROL) as Rol[]).find((r) =>
+    texto.includes(ETIQUETAS_ROL[r].toLowerCase()),
+  );
+  return rol ?? null;
+}
+
+function iconoDeAutor(rol: Rol | null): ReactNode {
+  if (rol === 'monitorista') return <Headset size={12} aria-hidden="true" />;
+  if (rol === 'administrador') return <ShieldCheck size={12} aria-hidden="true" />;
+  return <UserRound size={12} aria-hidden="true" />;
+}
+
+/** Más reciente primero. */
+function masRecientePrimero<T>(items: readonly T[], marca: (item: T) => string): T[] {
+  return [...items].sort((a, b) => Date.parse(marca(b)) - Date.parse(marca(a)));
+}
+
+function Etiquetas({ children }: { readonly children: ReactNode }) {
+  return (
+    <Inline gap={2} wrap>
+      {children}
+    </Inline>
+  );
+}
+
 function Bitacora({ estado }: { readonly estado: HistoricoQueryState<PaginaBitacora> }) {
   const vacia = estadoDeLista({
     estado,
@@ -127,36 +167,15 @@ function Bitacora({ estado }: { readonly estado: HistoricoQueryState<PaginaBitac
     vacioMensaje: 'Aún no hay notas en la bitácora.',
   });
   if (vacia) return vacia;
-  return (
-    <Stack gap={3}>
-      {(estado.datos?.items ?? []).map((entrada: EntradaBitacora, indice) => (
-        <Stack key={entrada.id} gap={3}>
-          {indice > 0 && <Divider />}
-          <Stack gap={1}>
-            <Inline gap={2} align="center" wrap>
-              <span className="ui-text-label-md" style={{ color: 'var(--ui-color-text)' }}>
-                {entrada.autor}
-              </span>
-              <time dateTime={entrada.ts} className="ui-text-body-xs" style={textoSecundario}>
-                {formatearFechaHora(entrada.ts)}
-              </time>
-            </Inline>
-            <p
-              className="ui-text-body-sm"
-              style={{
-                margin: 0,
-                color: 'var(--ui-color-text)',
-                whiteSpace: 'pre-wrap',
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {entrada.texto}
-            </p>
-          </Stack>
-        </Stack>
-      ))}
-    </Stack>
+  const items = masRecientePrimero(estado.datos?.items ?? [], (e: EntradaBitacora) => e.ts).map(
+    (entrada): RegistroItem => ({
+      id: entrada.id,
+      icono: iconoDeAutor(rolDeAutor(entrada.autor)),
+      titulo: entrada.texto,
+      detalle: `${formatearFechaHora(entrada.ts)} · ${entrada.autor}`,
+    }),
   );
+  return <RegistroLista items={items} etiqueta="Notas de la bitácora" />;
 }
 
 function Incidencias({
@@ -173,49 +192,41 @@ function Incidencias({
     vacioMensaje: 'No hay incidencias registradas en este viaje.',
   });
   if (vacia) return vacia;
-  return (
-    <Stack gap={3}>
-      {(estado.datos?.items ?? []).map((incidencia: Incidencia, indice) => {
-        const resuelta = incidencia.estado === 'resuelta';
-        return (
-          <Stack key={incidencia.id} gap={3}>
-            {indice > 0 && <Divider />}
-            <Stack gap={1}>
-              <Inline gap={2} align="center" wrap>
-                <span className="ui-text-label-md" style={{ color: 'var(--ui-color-text)' }}>
-                  {incidencia.tipo_interno}
-                </span>
-                <Badge variant={resuelta ? 'neutral' : 'warning'}>
-                  {resuelta ? 'Resuelta' : 'En atención'}
-                </Badge>
-              </Inline>
-              <p className="ui-text-body-xs" style={textoSecundario}>
-                Abierta en {formatearFechaHora(incidencia.abierta_en)}
-                {incidencia.resuelta_en
-                  ? ` · Resuelta en ${formatearFechaHora(incidencia.resuelta_en)}`
-                  : ''}
-              </p>
-            </Stack>
-            {!resuelta && onResolver && (
-              <Inline gap={0} wrap={false}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  type="button"
-                  onClick={() => onResolver(incidencia)}
-                >
-                  Resolver incidencia
-                </Button>
-              </Inline>
-            )}
-          </Stack>
-        );
-      })}
-    </Stack>
+  const items = masRecientePrimero(estado.datos?.items ?? [], (i: Incidencia) => i.abierta_en).map(
+    (incidencia): RegistroItem => {
+      const resuelta = incidencia.estado === 'resuelta';
+      return {
+        id: incidencia.id,
+        icono: resuelta ? (
+          <CircleCheck size={12} aria-hidden="true" />
+        ) : (
+          <TriangleAlert size={12} aria-hidden="true" />
+        ),
+        alerta: !resuelta,
+        titulo: incidencia.tipo_interno,
+        detalle: `${resuelta ? 'Resuelta' : 'En atención'} · Abierta ${formatearFechaHora(
+          incidencia.abierta_en,
+        )}${incidencia.resuelta_en ? ` · Resuelta ${formatearFechaHora(incidencia.resuelta_en)}` : ''}`,
+        extra:
+          !resuelta && onResolver ? (
+            <Inline gap={0} wrap={false}>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                onClick={() => onResolver(incidencia)}
+              >
+                Resolver incidencia
+              </Button>
+            </Inline>
+          ) : undefined,
+      };
+    },
   );
+  return <RegistroLista items={items} etiqueta="Incidencias del viaje" />;
 }
 
-/** Una estadía como bloque. */
+/** Cada estadía es un registro. La duración no se califica (DEC-038). */
 function Estadias({
   estado,
   onCerrar,
@@ -231,35 +242,26 @@ function Estadias({
     vacioMensaje: 'Aún no hay estadías registradas.',
   });
   if (vacia) return vacia;
-  return (
-    <Stack gap={3}>
-      {(estado.datos?.items ?? []).map((estadia: Estadia, indice) => {
-        const abierta = estadia.cierre === null || estadia.cierre === undefined;
-        return (
-          <Stack key={estadia.id} gap={3}>
-            {indice > 0 && <Divider />}
-            <Stack gap={1}>
-              <Inline gap={2} align="center" wrap>
-                <span className="ui-text-label-md" style={{ color: 'var(--ui-color-text)' }}>
-                  {ETIQUETA_MOTIVO[estadia.motivo]}
-                </span>
-                <Badge variant={VARIANTE_EJE[estadia.eje_autorizacion]}>
-                  {ETIQUETA_EJE[estadia.eje_autorizacion]}
-                </Badge>
-                <Badge variant={abierta ? 'warning' : 'neutral'}>
-                  {abierta ? 'Abierta' : 'Cerrada'}
-                </Badge>
-              </Inline>
-              <p className="ui-text-body-xs" style={textoSecundario}>
-                Inicio {formatearFechaHora(estadia.inicio)}
-                {abierta ? '' : ` · Cierre ${formatearFechaHora(estadia.cierre ?? '')}`}
-              </p>
-              <p className="ui-text-body-xs" style={textoSecundario}>
-                {abierta
-                  ? `En curso: ${formatearDuracion(Math.max(0, ahora - Date.parse(estadia.inicio)))}`
-                  : `Duración: ${formatearDuracion(duracionEstadia(estadia))}`}
-              </p>
-            </Stack>
+  const items = masRecientePrimero(estado.datos?.items ?? [], (e: Estadia) => e.inicio).map(
+    (estadia): RegistroItem => {
+      const abierta = estadia.cierre === null || estadia.cierre === undefined;
+      const duracion = abierta
+        ? `En curso: ${formatearDuracion(Math.max(0, ahora - Date.parse(estadia.inicio)))}`
+        : `Duración: ${formatearDuracion(duracionEstadia(estadia))}`;
+      return {
+        id: estadia.id,
+        icono: <Clock size={12} aria-hidden="true" />,
+        titulo: ETIQUETA_MOTIVO[estadia.motivo],
+        detalle: `Inicio ${formatearFechaHora(estadia.inicio)}${
+          abierta ? '' : ` · Cierre ${formatearFechaHora(estadia.cierre ?? '')}`
+        } · ${duracion}`,
+        extra: (
+          <Stack gap={2}>
+            <Etiquetas>
+              <Badge variant={VARIANTE_EJE[estadia.eje_autorizacion]}>
+                {ETIQUETA_EJE[estadia.eje_autorizacion]}
+              </Badge>
+            </Etiquetas>
             {abierta && onCerrar && (
               <Inline gap={0} wrap={false}>
                 <Button
@@ -273,10 +275,11 @@ function Estadias({
               </Inline>
             )}
           </Stack>
-        );
-      })}
-    </Stack>
+        ),
+      };
+    },
   );
+  return <RegistroLista items={items} etiqueta="Estadías del viaje" />;
 }
 
 interface AvisosPanel {
@@ -398,7 +401,11 @@ function ContenidoHistorico({
 
   return (
     <>
-      <Tabs value={pestana} onChange={setPestana}>
+      <Tabs
+        value={pestana}
+        onChange={setPestana}
+        style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
+      >
         <TabList aria-label="Histórico del viaje">
           <Tab value="bitacora" badge={numeroPestana(h.bitacora.datos?.items.length)}>
             Bitácora
@@ -410,41 +417,62 @@ function ContenidoHistorico({
             Estadías
           </Tab>
         </TabList>
-        <TabPanel value="bitacora" style={{ paddingTop: 'var(--ui-space-4)' }}>
+        <TabPanel value="bitacora" style={panelPestana}>
+          <div style={listaPestana}>
+            <Bitacora estado={h.bitacora} />
+          </div>
           {puedeRegistrarNota && (
             <AccionPestana>
-              <Button variant="primary" type="button" onClick={() => setNotaAbierta(true)}>
+              <Button
+                fullWidth
+                variant="primary"
+                type="button"
+                onClick={() => setNotaAbierta(true)}
+              >
                 Nueva nota
               </Button>
             </AccionPestana>
           )}
-          <Bitacora estado={h.bitacora} />
         </TabPanel>
-        <TabPanel value="incidencias" style={{ paddingTop: 'var(--ui-space-4)' }}>
+        <TabPanel value="incidencias" style={panelPestana}>
+          <div style={listaPestana}>
+            <Incidencias
+              estado={h.incidencias}
+              onResolver={puedeCorregir ? setIncidenciaAResolver : undefined}
+            />
+          </div>
           {puedeAbrirIncidencia && (
             <AccionPestana>
-              <Button variant="secondary" type="button" onClick={() => setIncidenciaAbierta(true)}>
+              <Button
+                fullWidth
+                variant="secondary"
+                type="button"
+                onClick={() => setIncidenciaAbierta(true)}
+              >
                 Marcar incidencia
               </Button>
             </AccionPestana>
           )}
-          <Incidencias
-            estado={h.incidencias}
-            onResolver={puedeCorregir ? setIncidenciaAResolver : undefined}
-          />
         </TabPanel>
-        <TabPanel value="estadias" style={{ paddingTop: 'var(--ui-space-4)' }}>
+        <TabPanel value="estadias" style={panelPestana}>
+          <div style={listaPestana}>
+            <Estadias
+              estado={h.estadias}
+              onCerrar={puedeOperarEstadia ? setEstadiaACerrar : undefined}
+            />
+          </div>
           {puedeOperarEstadia && (
             <AccionPestana>
-              <Button variant="secondary" type="button" onClick={() => setEstadiaAbierta(true)}>
+              <Button
+                fullWidth
+                variant="secondary"
+                type="button"
+                onClick={() => setEstadiaAbierta(true)}
+              >
                 Abrir estadía
               </Button>
             </AccionPestana>
           )}
-          <Estadias
-            estado={h.estadias}
-            onCerrar={puedeOperarEstadia ? setEstadiaACerrar : undefined}
-          />
         </TabPanel>
       </Tabs>
 

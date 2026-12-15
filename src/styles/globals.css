@@ -359,14 +359,30 @@ body {
   right: var(--ui-space-4, 1rem);
   bottom: 1.75rem;
   z-index: 1000;
-  overflow-y: auto;
-  padding: var(--ui-space-4, 1rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: var(--ui-radius-md, 8px);
   background-color: var(--ui-color-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   transition:
     transform 250ms ease,
     visibility 0s linear 0s;
+}
+.panel-derecho-flotante__historico {
+  flex: 3 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--ui-space-4, 1rem);
+}
+.panel-derecho-flotante__ruta {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--ui-space-3, 0.75rem) var(--ui-space-4, 1rem);
+  border-top: 1px solid var(--ui-color-border);
 }
 .panel-derecho-flotante[data-abierto='false'] {
   transform: translateX(calc(100% + 2rem));

@@ -245,8 +245,6 @@ export function PanelDetalleViaje({
   const terminal = esTerminal(viaje.estado as EstadoViaje);
   const puedeEditarEta = puede(usuario?.rol, 'viaje.eta') && !terminal;
   const puedeEditarFecha = puede(usuario?.rol, 'viaje.fechaHora') && !terminal;
-  const tenue = { color: 'var(--ui-color-text-muted)', fontSize: '0.75rem' } as const;
-  const valorRuta = { color: 'var(--ui-color-text)' } as const;
 
   return (
     <>
@@ -277,94 +275,65 @@ export function PanelDetalleViaje({
               aria-label="Progreso del viaje"
             />
           </div>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'flex-end',
-              columnGap: 'var(--ui-space-4, 1rem)',
-              rowGap: 'var(--ui-space-2)',
-              paddingLeft: 'max(0px, calc((100% + 4.4rem) / 10 - 4.2rem))',
-            }}
-          >
-            <Dato
-              etiqueta="Fecha y hora del servicio"
-              icono={<CalendarClock size={14} aria-hidden style={{ flex: 'none' }} />}
-              accion={
-                puedeEditarFecha ? (
-                  <IconoEditar
-                    etiqueta="Editar fecha y hora del servicio"
-                    onClick={() => setModal('fecha')}
-                  />
-                ) : undefined
-              }
-            >
-              <strong>
-                {viaje.fecha_hora_servicio
-                  ? formatearFechaHora(viaje.fecha_hora_servicio)
-                  : 'Sin fecha'}
-              </strong>
-            </Dato>
-            <Dato
-              etiqueta="ETA estimado"
-              icono={<Clock size={14} aria-hidden style={{ flex: 'none' }} />}
-              accion={
-                puedeEditarEta ? (
-                  <IconoEditar etiqueta="Editar ETA estimado" onClick={() => setModal('eta')} />
-                ) : undefined
-              }
-            >
-              <strong>
-                {viaje.eta_estimado ? formatearFechaHora(viaje.eta_estimado) : 'Sin ETA'}
-              </strong>
-            </Dato>
-            <Dato etiqueta="Datos del servicio">
-              <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--ui-space-3)' }}>
-                <span>
-                  Cliente: <strong>{cliente ?? VACIO}</strong>
-                </span>
-                <span>
-                  Tipo: <strong>{etiquetaTipoServicio(viaje.tipo_servicio) ?? VACIO}</strong>
-                </span>
-              </div>
-            </Dato>
-          </div>
         </div>
         <div
-          aria-label="Ruta"
+          aria-label="Datos del servicio"
           role="group"
           style={{
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
-            gap: 'var(--ui-space-2)',
+            gap: 'var(--ui-space-1)',
             paddingLeft: 'var(--ui-space-4)',
             borderLeft: '1px solid var(--ui-color-border)',
           }}
         >
-          <div>
-            <div className="ui-text-body-xs" style={tenue}>
-              Origen
-            </div>
-            <div className="ui-text-body-sm" style={valorRuta}>
-              {viaje.origen}
-            </div>
+          <Dato
+            etiqueta="Fecha y hora del servicio"
+            icono={<CalendarClock size={14} aria-hidden style={{ flex: 'none' }} />}
+            accion={
+              puedeEditarFecha ? (
+                <IconoEditar
+                  etiqueta="Editar fecha y hora del servicio"
+                  onClick={() => setModal('fecha')}
+                />
+              ) : undefined
+            }
+          >
+            <strong>
+              {viaje.fecha_hora_servicio
+                ? formatearFechaHora(viaje.fecha_hora_servicio)
+                : 'Sin fecha'}
+            </strong>
+          </Dato>
+          <Dato
+            etiqueta="ETA estimado"
+            icono={<Clock size={14} aria-hidden style={{ flex: 'none' }} />}
+            accion={
+              puedeEditarEta ? (
+                <IconoEditar etiqueta="Editar ETA estimado" onClick={() => setModal('eta')} />
+              ) : undefined
+            }
+          >
+            <strong>
+              {viaje.eta_estimado ? formatearFechaHora(viaje.eta_estimado) : 'Sin ETA'}
+            </strong>
+          </Dato>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              columnGap: 'var(--ui-space-4)',
+              rowGap: 'var(--ui-space-2)',
+            }}
+          >
+            <Dato etiqueta="Cliente">
+              <strong>{cliente ?? VACIO}</strong>
+            </Dato>
+            <Dato etiqueta="Tipo de servicio">
+              <strong>{etiquetaTipoServicio(viaje.tipo_servicio) ?? VACIO}</strong>
+            </Dato>
           </div>
-          {viaje.destinos.map((destino, indice) => (
-            <div key={destino.numero_envio ?? `parada-${indice}`}>
-              <div className="ui-text-body-xs" style={tenue}>
-                Parada {indice + 1}
-              </div>
-              <div className="ui-text-body-sm" style={valorRuta}>
-                {destino.nombre}
-              </div>
-              {destino.numero_envio && (
-                <div className="ui-text-body-xs" style={tenue}>
-                  Envío: {destino.numero_envio}
-                </div>
-              )}
-            </div>
-          ))}
         </div>
       </div>
       <Modal open={modal === 'eta'} onClose={() => setModal(null)} title="Fijar ETA manual">

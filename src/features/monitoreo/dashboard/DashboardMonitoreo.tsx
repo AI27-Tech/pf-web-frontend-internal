@@ -29,6 +29,7 @@ import type { SeccionMarca } from '@/features/viajes/posiciones/MapaPosiciones';
 import { MenuAccionesViaje } from './MenuAccionesViaje';
 import { PanelDetalleViaje } from './PanelDetalleViaje';
 import { PanelHistoricoViaje } from './PanelHistoricoViaje';
+import { PanelRutaViaje } from './PanelRutaViaje';
 import { FilaKpis } from './FilaKpis';
 import { FiltrosDashboard } from './FiltrosDashboard';
 import { filtrarViajes, FILTROS_INICIALES, type FiltrosViajes } from './filtrosViajes';
@@ -385,11 +386,18 @@ function DashboardAutorizado() {
               style={{ width: ANCHO_LATERAL }}
             >
               {ultimoViaje && (
-                <PanelHistoricoViaje
-                  viajeId={ultimoViaje}
-                  avisar={avisar}
-                  avisarFalloDeAccion={avisarFalloDeAccion}
-                />
+                <>
+                  <div className="panel-derecho-flotante__historico">
+                    <PanelHistoricoViaje
+                      viajeId={ultimoViaje}
+                      avisar={avisar}
+                      avisarFalloDeAccion={avisarFalloDeAccion}
+                    />
+                  </div>
+                  <div className="panel-derecho-flotante__ruta">
+                    <PanelRutaViaje viajeId={ultimoViaje} />
+                  </div>
+                </>
               )}
             </div>
           </>

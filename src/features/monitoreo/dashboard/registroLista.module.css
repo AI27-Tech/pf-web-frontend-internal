@@ -1,0 +1,67 @@
+/* Lista de registros del histórico. */
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.registro {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: var(--ui-space-3);
+  padding-bottom: var(--ui-space-5);
+}
+
+/* Línea continua que une un ícono con el siguiente. */
+.registro:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc(0.75rem - 0.5px);
+  top: 1.75rem;
+  bottom: 0.25rem;
+  width: 1px;
+  background: var(--ui-color-border);
+}
+
+.registro:last-child {
+  padding-bottom: 0;
+}
+
+.icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--ui-color-border);
+  border-radius: 50%;
+  color: var(--ui-color-text-muted);
+  background: var(--ui-color-surface, transparent);
+}
+
+.iconoAlerta {
+  color: var(--ui-color-warning, var(--ui-color-text));
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  color: var(--ui-color-text);
+  overflow-wrap: anywhere;
+}
+
+.detalle {
+  margin: 0;
+  color: var(--ui-color-text-muted);
+}
+
+.extra {
+  margin-top: var(--ui-space-1);
+}
