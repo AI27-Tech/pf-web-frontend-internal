@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScreenAccessibility } from '@/app/shell/ScreenAccessibility';
+import { BandejaEmergencias } from '@/features/emergencias/BandejaEmergencias';
 
 const router = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -25,7 +26,29 @@ const router = vi.hoisted(() => {
   };
 });
 
+vi.mock('@/context/SessionContext', () => ({ useSession: () => ({ usuario: null }) }));
+vi.mock('@/features/emergencias/useBandejaEmergencias', () => ({
+  useBandejaEmergencias: () => ({
+    items: [
+      { id: 'em-1', estado: 'abierta' },
+      { id: 'em-2', estado: 'abierta' },
+    ],
+    cursor: null,
+    cargando: false,
+    cargandoMas: false,
+    error: null,
+    desactualizada: false,
+    actualizadoEn: null,
+    cargarMas: vi.fn(),
+    reintentar: vi.fn(),
+  }),
+}));
+vi.mock('@/features/emergencias/ListaCasos', () => ({ ListaCasos: () => null }));
+vi.mock('@/features/emergencias/EstadisticasBandeja', () => ({
+  EstadisticasBandeja: () => null,
+}));
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children }: { children?: unknown }) => <a>{children as never}</a>,
   useRouter: () => router,
   useRouterState: ({
     select,
@@ -220,5 +243,18 @@ describe('ScreenAccessibility', () => {
 
     expect(document.title).toBe('Solicitud SOL-9 · AI27 · Panel interno');
     expect(screen.getByRole('heading', { name: 'Solicitud SOL-9' })).toHaveFocus();
+  });
+
+  it('conserva el contador de emergencias al entrar desde otra pantalla', () => {
+    const view = render(<View title="Viajes" />);
+    router.pathname = '/emergencias';
+    view.rerender(
+      <>
+        <View title="Emergencias" />
+        <BandejaEmergencias />
+      </>,
+    );
+    completeNavigation();
+    expect(document.title).toBe('(2) Emergencias · AI27 · Panel interno');
   });
 });
