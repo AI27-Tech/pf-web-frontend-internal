@@ -6,7 +6,7 @@ Refactor sin cambio de comportamiento, en dos fases. La **Fase 1** (mecanismo de
 
 ## Estado de avance
 
-Spec generado el 2026-12-14. Tareas 1 a 5.4 hechas (2026-12-15): mecanismo de avisos, migración y división del histórico, verificación completa y CHANGELOG. Falta abrir el PR de la Fase 1 (5.5). Rama: `chore/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`, con `pf-wfi-d` (`1da9a3b`, PR #56) incorporado por merge en `4b3c5ca`).
+Spec generado el 2026-12-14. Tareas 1 a 5.4 hechas (2026-12-15): mecanismo de avisos, migración y división del histórico, verificación completa y CHANGELOG. PR de la Fase 1 abierto: #58 (5.5). Tarjeta de seguimiento para `CrearViaje.tsx` y `FichaTecnicaViaje.tsx` creada (https://trello.com/c/2vDrtDLu), parte de la tarea 6.1. Faltan en 6.1 el criterio de la tarjeta y la reestimación. Rama: `chore/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`, con `pf-wfi-d` (`1da9a3b`, PR #56) incorporado por merge en `4b3c5ca`).
 
 Decisiones del Lead del 2026-12-15 incorporadas: límite de 400 líneas acotado a `detalle/`, `historico/` y `src/lib/avisos/`; merge (no rebase) de `pf-wfi-d`; rama `chore/`; prueba de caracterización del orden de avisos antes de extraer el detalle. Sin pendientes que bloqueen la Fase 1.
 
@@ -45,14 +45,14 @@ Decisiones del Lead del 2026-12-15 incorporadas: límite de 400 líneas acotado 
   - [x] 4.5 Dejar `HistoricoViaje.tsx` como composición. Revisar que no queden imports sin uso.
     - _Requirements: R4.1_
 
-- [ ] 5. Cierre de la Fase 1
+- [x] 5. Cierre de la Fase 1
   - [x] 5.1 `typecheck`, `lint` y suite completa en verde.
     - _Requirements: R6.3_
   - [x] 5.2 Medir líneas de `historico/` y de `src/lib/avisos/`: ningún archivo sobre 400.
     - _Requirements: R4.4_
   - [x] 5.3 Entrada en `CHANGELOG.md` y marca de las tareas.
   - [x] 5.4 Sin avisos pendientes a terceros: B-1 solo se documenta; B-2 y B-4 ya están decididos (`BRECHAS.md`).
-  - [ ] 5.5 Abrir el PR de la Fase 1 a `pf-wfi-d`, independiente de la Fase 2, con la lista de archivos movidos y sin cambios de comportamiento. Título propuesto: `[Chore] [Interno] Histórico del viaje por secciones y avisos unificados` (confirmar el tipo contra la plantilla de PR).
+  - [x] 5.5 Abrir el PR de la Fase 1 a `pf-wfi-d`, independiente de la Fase 2, con la lista de archivos movidos y sin cambios de comportamiento. Título propuesto: `[Chore] [Interno] Histórico del viaje por secciones y avisos unificados` (confirmar el tipo contra la plantilla de PR).
 
 ### Fase 2: detalle (#56 ya incorporado; atenta a #42 y E2-T15)
 
