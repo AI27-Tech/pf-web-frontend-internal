@@ -13,7 +13,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -49,7 +48,6 @@ import {
   ErrorIncidenciaNoDisponible,
 } from '@/lib/api/historicoViaje';
 import type {
-  EjeAutorizacionEstadia,
   EntradaBitacora,
   Estadia,
   Incidencia,
@@ -57,88 +55,22 @@ import type {
 } from '@/lib/contracts/historicoViaje';
 
 import { duracionEstadia } from './duracionEstadia';
+import { DelegacionSesion, SinPermiso, ViajeNoEncontrado } from './estadosPantalla';
 import { EstadiaForm } from './EstadiaForm';
 import { ETIQUETA_EJE, ETIQUETA_MOTIVO } from './etiquetas';
 import { IncidenciaForm } from './IncidenciaForm';
 import { NotaForm } from './NotaForm';
+import {
+  formatearDuracion,
+  ID_NOTA_INCIDENCIA_EN_ATENCION,
+  sufijoCantidad,
+  VARIANTE_EJE,
+} from './presentacion';
+import { useAhora } from './useAhora';
 import { useHistoricoViaje } from './useHistoricoViaje';
 
 export interface HistoricoViajeProps {
   readonly id: string;
-}
-
-/** Id de la nota que explica por qué "Marcar incidencia" está deshabilitado. */
-const ID_NOTA_INCIDENCIA_EN_ATENCION = 'nota-incidencia-en-atencion';
-
-/** Variante del badge de autorización: lo que requiere atención se ve de inmediato. */
-const VARIANTE_EJE: Record<EjeAutorizacionEstadia, 'secure' | 'alert' | 'warning'> = {
-  autorizada: 'secure',
-  no_autorizada: 'alert',
-  antes_200km: 'warning',
-};
-
-/** Formatea una duración en ms a "Xh Ym"; null si no es derivable. */
-function formatearDuracion(ms: number | null): string {
-  if (ms === null) return '—';
-  const totalMin = Math.floor(ms / 60_000);
-  const horas = Math.floor(totalMin / 60);
-  const minutos = totalMin % 60;
-  return horas > 0 ? `${horas}h ${minutos}m` : `${minutos}m`;
-}
-
-/** Cantidad entre paréntesis en el título de la sección; vacía mientras la lista carga. */
-function sufijoCantidad(cantidad: number | undefined): string {
-  return cantidad === undefined ? '' : ` (${cantidad})`;
-}
-
-/** Tiempo actual que se actualiza cada `intervaloMs`; alimenta la duración de lo abierto. */
-function useAhora(intervaloMs: number): number {
-  const [ahora, setAhora] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setAhora(Date.now()), intervaloMs);
-    return () => clearInterval(id);
-  }, [intervaloMs]);
-  return ahora;
-}
-
-/** Delegación al AppShell cuando la sesión no autoriza (401/sesión finalizada). */
-function DelegacionSesion() {
-  return (
-    <Card variant="outlined">
-      <CardBody>
-        <Alert variant="danger">
-          Tu sesión no está autorizada. Vuelve a iniciar sesión para ver el histórico.
-        </Alert>
-      </CardBody>
-    </Card>
-  );
-}
-
-/** Sin permiso (403): la sesión es válida pero el rol no tiene acceso al histórico. */
-function SinPermiso() {
-  return (
-    <Card variant="outlined">
-      <CardBody>
-        <Alert variant="danger">No tienes permiso para ver el histórico de este viaje.</Alert>
-      </CardBody>
-    </Card>
-  );
-}
-
-/** No encontrado (404): el viaje no existe o queda fuera del alcance. No sugiere un permiso. */
-function ViajeNoEncontrado() {
-  return (
-    <Card variant="outlined">
-      <CardBody>
-        <EmptyState
-          role="status"
-          size="sm"
-          title="Viaje no encontrado"
-          description="Revisa el identificador o vuelve a la lista de viajes."
-        />
-      </CardBody>
-    </Card>
-  );
 }
 
 export function HistoricoViaje({ id }: HistoricoViajeProps) {
