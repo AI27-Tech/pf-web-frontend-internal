@@ -15,6 +15,11 @@ const path = (segment: string) => `${API_PREFIX}${segment}`;
 const server = setupServer();
 let currentRole: Rol = Rol.JefeOperativo;
 
+// La sección de posiciones pide `/posiciones`; aquí no se ejercita.
+vi.mock('@/features/viajes/posiciones/SeccionPosicionesViaje', () => ({
+  SeccionPosicionesViaje: () => null,
+}));
+
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
     sesion: { accessToken: 'token-de-prueba' },
