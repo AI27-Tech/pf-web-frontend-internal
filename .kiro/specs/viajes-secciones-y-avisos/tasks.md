@@ -6,9 +6,9 @@ Refactor sin cambio de comportamiento, en dos fases. La **Fase 1** (mecanismo de
 
 ## Estado de avance
 
-Spec generado el 2026-12-14. Tareas 1 a 3 hechas (2026-12-15): mecanismo de avisos y migración del histórico. Siguen las divisiones del histórico (tarea 4). Rama: `refactor/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`, con `pf-wfi-d` (`1da9a3b`, PR #56) incorporado por merge en `4b3c5ca`). Convención de ramas acordada por el equipo: prefijo `refactor/` para refactors.
+Spec generado el 2026-12-14. Tareas 1 a 3 hechas (2026-12-15): mecanismo de avisos y migración del histórico. Siguen las divisiones del histórico (tarea 4). Rama: `chore/viajes-secciones-y-avisos` (desde `pf-wfi-d` en `8448682`, con `pf-wfi-d` (`1da9a3b`, PR #56) incorporado por merge en `4b3c5ca`).
 
-Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas (`BRECHAS.md`, B-2).
+Decisiones del Lead del 2026-12-15 incorporadas: límite de 400 líneas acotado a `detalle/`, `historico/` y `src/lib/avisos/`; merge (no rebase) de `pf-wfi-d`; rama `chore/`; prueba de caracterización del orden de avisos antes de extraer el detalle. Sin pendientes que bloqueen la Fase 1.
 
 ## Tasks
 
@@ -51,17 +51,17 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
   - [ ] 5.2 Medir líneas de `historico/` y de `src/lib/avisos/`: ningún archivo sobre 400.
     - _Requirements: R4.4_
   - [ ] 5.3 Entrada en `CHANGELOG.md` y marca de las tareas.
-  - [ ] 5.4 Avisar a Fabricio de B-2 y B-4. La brecha B-1 (librería) solo queda documentada en `BRECHAS.md`.
-  - [ ] 5.5 Abrir el PR de la Fase 1 a `pf-wfi-d`, con la lista de archivos movidos y sin cambios de comportamiento. Título propuesto: `[Refactor] [Interno] Histórico del viaje por secciones y avisos unificados`.
+  - [ ] 5.4 Sin avisos pendientes a terceros: B-1 solo se documenta; B-2 y B-4 ya están decididos (`BRECHAS.md`).
+  - [ ] 5.5 Abrir el PR de la Fase 1 a `pf-wfi-d`, independiente de la Fase 2, con la lista de archivos movidos y sin cambios de comportamiento. Título propuesto: `[Chore] [Interno] Histórico del viaje por secciones y avisos unificados` (confirmar el tipo contra la plantilla de PR).
 
 ### Fase 2: detalle (#56 ya incorporado; atenta a #42 y E2-T15)
 
 - [ ] 6. Preparación
-  - [ ] 6.1 Confirmar el alcance del límite de 400 líneas (B-2).
+  - [ ] 6.1 Preparar el cierre de la tarjeta (decisión del Lead, 2026-12-15): actualizar el criterio de Trello para que nombre `detalle/`, `historico/` y `src/lib/avisos/`; crear y enlazar una tarjeta de seguimiento para `CrearViaje.tsx` y `FichaTecnicaViaje.tsx`; reestimar por fase. Bloquea el cierre de la Fase 2 y de la tarjeta, no su desarrollo.
     - _Requirements: R7.1_
-  - [ ] 6.2 Traer `pf-wfi-d` de nuevo (merge, la rama ya está publicada). Incorporar #42 y el PR 4 de E2-T15 si ya entraron. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4 con lo que haya cambiado.
+  - [ ] 6.2 Trabajar sobre la `pf-wfi-d` más reciente: traerla con merge, nunca rebase de la rama publicada. Si #42 entró, conservar su sección de posiciones. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4.
     - _Requirements: R5.4_
-  - [ ] 6.3 Correr la línea base de nuevo y anotarla.
+  - [ ] 6.3 Correr la línea base de nuevo y anotarla. Agregar la prueba de caracterización del orden `INCIDENCIA` → `SIN_SENAL` → emergencias en `DetalleViaje` y dejarla en verde **antes** de la tarea 7. Un commit propio.
 
 - [ ] 7. Detalle: migrar los avisos
   - [ ] 7.1 Reemplazar el manejo de toasts de `DetalleViaje.tsx` por `useAvisos` y `ContenedorAvisos`.
@@ -87,16 +87,16 @@ Pendiente de decisión antes de la tarea 6.1: alcance del límite de 400 líneas
 - [ ] 9. Cierre de la Fase 2
   - [ ] 9.1 `typecheck`, `lint` y suite completa en verde, tests sin cambios de lógica.
     - _Requirements: R6_
-  - [ ] 9.2 Medir líneas de `detalle/`, y del módulo completo si B-2 lo exige.
+  - [ ] 9.2 Medir líneas de `detalle/`, `historico/` y `src/lib/avisos/`: ningún archivo sobre 400.
     - _Requirements: R5.3, R7_
   - [ ] 9.3 Actualizar `CHANGELOG.md` y marcar las tareas.
-  - [ ] 9.4 Abrir el PR de la Fase 2. Título propuesto: `[Refactor] [Interno] Detalle del viaje por secciones`.
-  - [ ] 9.5 Mover la tarjeta de Trello a Done y avisar a quien tiene «Rediseño de Viajes», que va después.
+  - [ ] 9.4 Abrir el PR de la Fase 2. Título propuesto: `[Chore] [Interno] Detalle del viaje por secciones`. Si #42 entra antes, merge de `pf-wfi-d` y repetir la línea base; si entra la Fase 2 primero, #42 la incorpora.
+  - [ ] 9.5 Con 6.1 hecha, mover la tarjeta de Trello a Done y avisar a quien tiene «Rediseño de Viajes», que se desbloquea cuando la Fase 2 esté mergeada.
 
 ## Grafo de dependencias
 
 `1.1, 1.2 → 2.1 → 2.2 → 2.3 → 3.1 → 3.2 → 4.1 → 4.2 → 4.3 → 4.4 → 4.5 → 5.1 → 5.2 → 5.3 → 5.4 → 5.5`
-`5.5 → 6.1, 6.2 → 6.3 → 7.1 → 7.2 → 8.1 → … → 8.7 → 9.1 → 9.2 → 9.3 → 9.4 → 9.5`
+`5.5 → 6.2 → 6.3 → 7.1 → 7.2 → 8.1 → … → 8.7 → 9.1 → 9.2 → 9.3 → 9.4 → 9.5` (6.1 debe estar hecha antes de 9.5)
 
 ## Notas
 

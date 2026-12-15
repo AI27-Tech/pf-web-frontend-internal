@@ -11,11 +11,11 @@ Verificado el 2026-12-14 contra `pf-wfi-d` (`1da9a3b`, con #56), contexto en `ca
 - **En contra:** un manejador global (proveedor) haría que los avisos sobrevivan a la navegación, que es una decisión de diseño de la librería. Si solo lo necesita un portal, mantener el hook local cuesta poco (unas 40 líneas).
 - **Estado:** solo documentada. No se notifica al equipo de la librería desde este spec. Si publican un manejador, se reemplaza `useAvisos` y se borra el local.
 
-## B-2. Alcance del límite de 400 líneas (pendiente de decisión)
+## B-2. Alcance del límite de 400 líneas (DECIDIDO el 2026-12-15)
 
 - **Contradicción:** el criterio dice «ningún archivo del módulo de viajes supera 400 líneas». Hoy lo superan `CrearViaje.tsx` (677) y `FichaTecnicaViaje.tsx` (617), además de detalle e histórico. La descripción de la tarjeta solo pide dividir detalle e histórico y menciona `CrearViaje` y `FichaEditor` como «también grandes».
-- **Asunción de este spec:** el límite aplica a `detalle/` e `historico/`. `CrearViaje` y `FichaTecnicaViaje` quedan fuera.
-- **Decide:** Fabricio (Lead). Si el límite aplica a todo el módulo, la tarjeta deja de ser M · 1.5 d y hay que dividirla.
+- **Decisión del Lead (2026-12-15):** el límite aplica a `detalle/`, `historico/` y `src/lib/avisos/`. `CrearViaje.tsx` y `FichaTecnicaViaje.tsx` quedan fuera de esta entrega, no del objetivo general.
+- **Pendiente antes de cerrar la tarjeta (bloquea la Fase 2 y el Done, no la Fase 1):** (1) actualizar el criterio en Trello para que nombre las rutas; (2) crear y enlazar una tarjeta de seguimiento para `CrearViaje.tsx` y `FichaTecnicaViaje.tsx`; (3) reestimar por fase con las cifras actuales.
 
 ## B-3. Cifras desactualizadas en la tarjeta
 
@@ -25,7 +25,7 @@ La tarjeta cita 797, 577, 447 y 410 líneas. El código tiene 958, 767, 677 y 36
 
 - #56 (Sin señal, E2-T14): **mergeado el 2026-12-14**, ya incorporado. Agregó `desactualizado`, `sinSenalAbierta` y dos `Alert` en el detalle.
 - #42 (mapa de posiciones, borrador) edita `DetalleViaje.tsx` y tests de `tests/viajes`.
-- **Acción:** la Fase 2 ya no espera a #56. Queda #42; pedir a Fabricio el orden de merge de #42 y del PR 4 de E2-T15.
+- **Secuencia acordada con el Lead (2026-12-15):** terminar y abrir el PR de la Fase 1 por separado; no detener la Fase 2 por #42 (ya no es borrador, mergeable, «aprobar con cambios», sin fecha verificada); trabajar sobre la `pf-wfi-d` más reciente. Si #42 entra antes, merge de `pf-wfi-d` (sin rebase de la rama publicada), conservar su sección de posiciones y repetir la línea base. Si la Fase 2 entra primero, #42 incorpora esos cambios antes de su merge. «Rediseño de Viajes» se desbloquea cuando la Fase 2 esté mergeada.
 
 ## B-5. Solapamiento con otras tarjetas
 
@@ -42,3 +42,8 @@ Se buscó en decision-log.md, HARNESS.md y los steering del repo de contexto, y 
 - El último tag es `v0.1.0-tracer.56` (E2-T15, DEC-170): agrega `canal` a `ViajeDetalle` y `PosicionesViaje`. El panel fija `tracer.55`, así que no lo usa todavía. No se sube el pin en este spec.
 - Efecto en esta tarea: E2-T15 PR 4 agregará un aviso de canal caído en `DetalleViaje` y exige que el panel **conserve `canal`** cuando reemplaza el detalle con la respuesta de `transicionarViaje`, `fijarEta` o `completarFechaHora` (esas respuestas lo omiten). Los hooks de ETA, fecha y hora y transición de la Fase 2 no deben perder ese dato.
 - El checkout de `pf-pkg-contracts` está en la rama `feat/ficha-tecnica-e-historico-tracer21` (60 commits por delante de su remoto), no en el tag. Para leer el contrato que aplica se usó `git show v0.1.0-tracer.56:...`.
+
+## B-8. Convención de ramas (documentada)
+
+rgos-context/git-workflow.md (§3) solo admite eat/, ix/ y chore/, y asigna los refactores sin cambio de comportamiento a chore/. La rama se renombró a chore/viajes-secciones-y-avisos. Adoptar
+efactor/ como convención permanente exige actualizar primero esa guía. La búsqueda de B-6 sobre ramas no cubrió rgos-context/git-workflow.md; sí existe esa guía.

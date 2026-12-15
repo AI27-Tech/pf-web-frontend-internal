@@ -71,4 +71,6 @@ Refactor del módulo de viajes del panel interno: dividir `HistoricoViaje.tsx` y
 
 ### R7. Límite de 400 líneas
 
-7.1. La tarjeta pide que «ningún archivo del módulo de viajes supere 400 líneas». Hoy lo superan `DetalleViaje.tsx`, `HistoricoViaje.tsx`, `CrearViaje.tsx` (677) y `FichaTecnicaViaje.tsx` (617). **[PENDIENTE DE DECISIÓN]** si el límite cubre todo `src/features/viajes` o solo detalle e histórico (ver `BRECHAS.md`, B-2). Este spec asume **solo detalle e histórico** y deja `CrearViaje` y `FichaTecnicaViaje` fuera.
+7.1. **Decidido por el Lead (2026-12-15).** El límite de 400 líneas aplica a `src/features/viajes/detalle/`, `src/features/viajes/historico/` y `src/lib/avisos/`. `CrearViaje.tsx` (677) y `FichaTecnicaViaje.tsx` (617) quedan fuera de esta entrega, no del objetivo general.
+7.2. Antes de cerrar la tarjeta, el criterio de aceptación SHALL nombrar esas rutas. Mientras diga «ningún archivo del módulo de viajes», la tarjeta no se mueve a Done declarándolo cumplido. Esto bloquea el cierre de la Fase 2 y de la tarjeta, no la Fase 1.
+7.3. Antes de cerrar la tarjeta SHALL existir una tarjeta de seguimiento enlazada para CrearViaje.tsx y FichaTecnicaViaje.tsx, y la estimación SHALL reestimarse por fase con las cifras actuales (M · 1.5 d ya no es confiable).

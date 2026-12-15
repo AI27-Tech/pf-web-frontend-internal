@@ -8,7 +8,7 @@ Refactor sin cambio de comportamiento del módulo de viajes. Tres piezas:
 2. **División de `HistoricoViaje.tsx`** (767 líneas) en componentes y hooks por sección. Fase 1.
 3. **División de `DetalleViaje.tsx`** (958 líneas con el PR #56) en secciones con un hook cada una. Fase 2.
 
-El punto de partida es `pf-wfi-d` en `1da9a3b` (incluye el PR #56, mergeado el 2026-12-14). Rama: `refactor/viajes-secciones-y-avisos`.
+El punto de partida es `pf-wfi-d` en `1da9a3b` (incluye el PR #56, mergeado el 2026-12-14). Rama: `chore/viajes-secciones-y-avisos` (`git-workflow.md` asigna los refactores a `chore/`).
 
 ## Estado actual verificado
 
@@ -123,7 +123,7 @@ Las secciones que ya viven en otros archivos (`AvisoActivacionEmergencia`, el ca
 - **Nuevas (Fase 1):** `useAvisos.test.ts` con temporizadores falsos: auto-cierre a 4 s, duración personalizada, cierre manual cancela el temporizador, desmontaje cancela los pendientes y no hay `act` ni advertencia de estado, varios avisos independientes. `ContenedorAvisos.test.tsx`: pinta variante y título, llama a `onCerrar`.
 - **Existentes:** `HistoricoViaje.test.tsx`, `HistoricoRoles.test.tsx` y `historicoViaje.unit.test.ts` pasan sin cambio de lógica. Es la red de seguridad del refactor.
 - **Antes de empezar cada fase:** correr la suite de viajes y anotar el resultado base. Si algo falla antes del refactor, se reporta y no se arregla aquí.
-- **Medición:** un chequeo (script o paso del PR) que lista los archivos de `detalle/` y `historico/` con más de 400 líneas.
+- **Caracterización antes de extraer el detalle (decisión del Lead, 2026-12-15):** una prueba que fija el orden de render `INCIDENCIA` → `SIN_SENAL` → emergencias en `DetalleViaje`, escrita y en verde **antes** de la primera extracción de la Fase 2. Las pruebas de temporizadores no detectan cambios en el orden de render ni de efectos.`n- **Medición:** un chequeo (script o paso del PR) que lista los archivos de `detalle/`, `historico/`y`src/lib/avisos/` con más de 400 líneas.
 
 ## Riesgos
 
