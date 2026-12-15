@@ -21,7 +21,7 @@ DetalleViaje
        │         └─ obtenerAsignacion (nombre legible del roster)
        ├─ clasificación de carga / vacío / 401 / 403 / 404 / 503 / error
        ├─ MapaPosiciones (lazy, Leaflet)
-       │    ├─ configMapaBase (WMS INEGI de prueba u OSM/XYZ)
+       │    ├─ configMapaBase (WMS INEGI; XYZ genérico de respaldo)
        │    └─ una capa de marcadores por lectura
        └─ ListaPosiciones (equivalente textual)
 ```
@@ -33,7 +33,7 @@ La consulta de posiciones y la de asignación se ejecutan solo con sesión y cap
 - **`SeccionPosicionesViaje`**: orquesta capacidad, estado, datos y errores. Resuelve nombres con `vehiculoLegible`, construye las marcas y oculta toda la sección ante `403`. Integra `Card`, `CardHeader`, `CardBody`, `Alert`, `EmptyState`, `Skeleton` y `Stack` de `@ai27-tech/ui`.
 - **`usePosicionesViaje`**: encapsula la lectura de posiciones y asignación. Usa `retry: false`, habilita la consulta por sesión/capacidad y define el intervalo a partir de `enCurso`.
 - **`MapaPosiciones`**: crea y destruye el mapa, configura teselas y reemplaza la capa de marcadores. Escapa la etiqueta antes de construir el HTML del `divIcon` y evita depender de los PNG predeterminados de Leaflet.
-- **`configMapaBase`**: función pura que selecciona WMS/XYZ y combina URL, capa y atribución del entorno con los valores de prueba.
+- **`configMapaBase`**: función pura. Por defecto, WMS del INEGI con URL, capa y atribución sustituibles por entorno. `xyz` solo se acepta con URL y atribución explícitas; si falta alguna, cae en INEGI.
 - **`ListaPosiciones`**: muestra nombre, hora/antigüedad, velocidad y rumbo. Es la alternativa textual al mapa.
 - **`formatoPosicion`**: centraliza `textoRumbo` y `textoVelocidad`, incluyendo `0` como valor real y `-1` como ausencia de rumbo.
 - **`api/posiciones.ts` y `contracts/posiciones.ts`**: únicos puntos de acceso HTTP y alias de los schemas generados.

@@ -20,7 +20,7 @@ El frontend consume únicamente la operación publicada por el BFF y clasifica s
 - **En curso**: `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` o `EN_DESCARGA`.
 - **Antigüedad**: tiempo transcurrido desde `located_at`, calculado por el portal. No equivale a una etiqueta de frescura del backend.
 - **BFF**: única frontera HTTP del panel. Aplica audiencia, rol y alcance; sus respuestas son la autoridad.
-- **Mapa base**: teselas WMS o XYZ configurables. En la prueba se usa INEGI; OpenStreetMap queda como alternativa configurable.
+- **Mapa base**: INEGI (WMS) es el mapa base de producción del panel interno (DEC-174). `VITE_MAPA_BASE_*` conserva el respaldo: un origen XYZ genérico con URL y atribución explícitas. No hay alternativa de OpenStreetMap público (DEC-159 #16.10).
 - **Brecha**: capacidad o definición que falta en el contrato, la librería o la documentación. Se reporta y no se rellena con superficie inventada.
 
 ## Requirements
@@ -104,7 +104,7 @@ El frontend consume únicamente la operación publicada por el BFF y clasifica s
 1. THE PosicionesEscolta_UI SHALL usar Leaflet como motor de mapa, conforme a DEC-159 #16.10.
 2. THE PosicionesEscolta_UI SHALL cargar el componente del mapa de forma diferida y mostrar un placeholder mientras se descarga.
 3. THE PosicionesEscolta_UI SHALL usar el servicio WMS del INEGI como mapa base de prueba y SHALL mostrar su atribución obligatoria.
-4. THE PosicionesEscolta_UI SHALL permitir configurar origen WMS u OSM/XYZ, capa, atribución y zoom mediante la configuración existente.
+4. THE PosicionesEscolta_UI SHALL usar INEGI por defecto y SHALL permitir configurar por `VITE_MAPA_BASE_*` la URL, la capa y la atribución del WMS, o un origen XYZ genérico. IF el tipo es `xyz` y falta la URL o la atribución, THEN SHALL usar INEGI. THE PosicionesEscolta_UI SHALL NOT ofrecer OpenStreetMap público como origen preconfigurado.
 5. THE PosicionesEscolta_UI SHALL mantener el origen de teselas fuera del código de marcadores y SHALL NOT fijar un proveedor productivo no confirmado.
 6. THE PosicionesEscolta_UI SHALL destruir la instancia del mapa y sus capas al desmontar la sección.
 
@@ -153,7 +153,7 @@ Dado que una unidad cambia de coordenadas, cuando llega la siguiente lectura, en
 Dado que el polling está activo, cuando el viaje cambia a un estado terminal, entonces se detiene la programación y se conserva únicamente el resultado válido de la lectura correspondiente.
 
 **Escenario 4. Configuración del mapa base**
-Dado que se configuran variables válidas de OSM/XYZ, cuando se monta el mapa, entonces se usa ese origen y se conserva la atribución configurada.
+Dado `VITE_MAPA_BASE_TIPO=xyz` con URL y atribución, cuando se monta el mapa, entonces se usa ese origen con la atribución configurada. Dado `xyz` sin URL o sin atribución, entonces se usa INEGI.
 
 ### Escenarios negativos y de borde
 
