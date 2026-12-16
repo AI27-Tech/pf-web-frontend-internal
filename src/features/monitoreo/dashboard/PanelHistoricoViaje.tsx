@@ -40,13 +40,14 @@ import type {
   Incidencia,
   IncidenciaEntrada,
 } from '@/lib/contracts/historicoViaje';
-import { duracionEstadia, formatearDuracion } from '@/features/viajes/historico/duracionEstadia';
-import { ETIQUETA_EJE, ETIQUETA_MOTIVO, VARIANTE_EJE } from '@/features/viajes/historico/etiquetas';
+import { duracionEstadia } from '@/features/viajes/historico/duracionEstadia';
+import { formatearDuracion, VARIANTE_EJE } from '@/features/viajes/historico/presentacion';
+import { ETIQUETA_EJE, ETIQUETA_MOTIVO } from '@/features/viajes/historico/etiquetas';
 import { EstadiaForm } from '@/features/viajes/historico/EstadiaForm';
 import { IncidenciaForm } from '@/features/viajes/historico/IncidenciaForm';
 import { NotaForm } from '@/features/viajes/historico/NotaForm';
 import { RegistroLista, type RegistroItem } from './RegistroLista';
-import { ResolucionForm } from '@/features/viajes/historico/ResolucionForm';
+import { ResolucionForm } from '@/features/viajes/historico/incidencias/ResolucionForm';
 import {
   useHistoricoViaje,
   type HistoricoQueryState,

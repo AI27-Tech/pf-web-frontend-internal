@@ -14,12 +14,3 @@ export function duracionEstadia(
 
   return Math.max(0, fin - inicio);
 }
-
-/** Formatea una duración en ms a "Xh Ym". */
-export function formatearDuracion(ms: number | null): string {
-  if (ms === null) return '—';
-  const totalMin = Math.floor(ms / 60_000);
-  const horas = Math.floor(totalMin / 60);
-  const minutos = totalMin % 60;
-  return horas > 0 ? `${horas}h ${minutos}m` : `${minutos}m`;
-}

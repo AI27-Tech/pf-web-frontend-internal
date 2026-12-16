@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
+
 import { Button, Form, FormField, Inline, Stack, Textarea } from '@ai27-tech/ui';
 
-/** Formulario de resolución dentro del modal. */
+/** Formulario de resolución dentro del modal; resolución obligatoria (el contrato la exige). */
 export function ResolucionForm({
   enviando,
   onConfirmar,
