@@ -200,12 +200,14 @@ describe('mock del bff: sin token ninguna operación responde 200', () => {
     ['viajes', 'POST', '/viajes/VJ-1003/estadias'],
     ['viajes', 'PATCH', '/viajes/VJ-1003/estadias/EST-1'],
     // conversaciones
+    ['conversaciones', 'GET', '/bandeja/trabajo'],
     ['conversaciones', 'GET', '/conversaciones/CNV-1'],
     ['conversaciones', 'GET', '/conversaciones/CNV-1/mensajes'],
     ['conversaciones', 'POST', '/conversaciones/CNV-1/mensajes'],
     ['conversaciones', 'POST', '/conversaciones/CNV-1/reclamos'],
     ['conversaciones', 'POST', '/conversaciones/CNV-1/atendida'],
     ['conversaciones', 'POST', '/conversaciones/CNV-1/recibos/leido'],
+    ['conversaciones', 'DELETE', '/conversaciones/CNV-1/reclamos/RCL-1'],
     // emergencias
     ['emergencias', 'GET', '/panel/emergencias'],
     ['emergencias', 'GET', '/panel/emergencias/EMG-1'],
@@ -213,6 +215,9 @@ describe('mock del bff: sin token ninguna operación responde 200', () => {
     ['emergencias', 'POST', '/panel/emergencias/EMG-1/reclamos'],
     ['emergencias', 'POST', '/panel/emergencias/EMG-1/resolucion'],
     ['emergencias', 'POST', '/panel/emergencias/EMG-1/cierre'],
+    ['emergencias', 'DELETE', '/panel/emergencias/EMG-1/reclamos/RCL-1'],
+    ['emergencias', 'POST', '/panel/viajes/VJ-1003/emergencias'],
+    ['emergencias', 'POST', '/panel/viajes/VJ-1003/emergencias/EMG-1/notas'],
     // clientes
     ['clientes', 'GET', '/clientes'],
   ];
