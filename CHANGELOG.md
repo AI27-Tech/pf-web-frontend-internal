@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:16 12:30
+
+**Resumen:** Revisión del PR #59. `GET /gps` del modo mock exige token y rol, y se cubren con 401 las rutas de conversaciones y emergencias que faltaban.
+**Cambios:**
+
+- **`src/lib/permisos/capacidades.ts`:** capacidad `gps.listar` (JO, MON, SUP, COO, REA y ADM; ejecutivo y cotizacion reciben 403 según `bff.yaml` `listarGps`, DEC-158 #1).
+- **`src/mocks/handlers.ts`:** `GET /gps` responde 401 sin token válido y 403 sin la capacidad.
+- **`src/mocks/alcance.ts`:** el encabezado ya no dice que un token no decodificable pasa sin restricción.
+- **`tests/mocks/erroresBff.test.ts`:** 401 de `GET /gps`, `GET /bandeja/trabajo`, `DELETE /conversaciones/:id/reclamos/:rid`, `DELETE /panel/emergencias/:eid/reclamos/:rid`, `POST /panel/viajes/:id/emergencias` y `POST /panel/viajes/:id/emergencias/:eid/notas`; 403 y 200 de `GET /gps`.
+- **`src/lib/permisos/permisos.test.ts`:** fila de `gps.listar`.
+  **Verificación:** `tsc --noEmit` y `vitest run` sin errores (158 archivos, 2273 pruebas).
+  **Archivos modificados:** `src/lib/permisos/capacidades.ts`, `permisos.test.ts`, `src/mocks/handlers.ts`, `alcance.ts`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
+
 ## 2026:12:16 09:50
 
 **Resumen:** Modo mock: ninguna operación acepta una petición sin token válido. Se elimina `permitirSinToken` de `autorizarMock`; viajes, conversaciones, emergencias y clientes responden 401 `no_autorizado` con la forma `{ codigo, mensaje }`.
