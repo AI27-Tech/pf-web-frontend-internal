@@ -38,6 +38,7 @@ interface Aviso {
   readonly id: string;
   readonly mensaje: string;
   readonly variante: VarianteAviso;
+  readonly duracionMs: number;
 }
 
 interface OpcionesAviso {
