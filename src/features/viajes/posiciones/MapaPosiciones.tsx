@@ -4,9 +4,9 @@
  * de forma perezosa desde `SeccionPosicionesViaje` para no meter Leaflet en el bundle
  * inicial ni en jsdom.
  *
- * Mapa base: servicio en línea del INEGI, también para producción (DEC-174), con la
- * atribución de sus Términos de Libre Uso. Origen configurable en `configMapaBase.ts`
- * (`VITE_MAPA_BASE_*`) por si el INEGI no confirma el uso productivo.
+ * Mapa base: OpenStreetMap estándar por defecto, con su atribución visible (pendiente de
+ * aprobación del Lead: contradice DEC-174). INEGI y otros proveedores se configuran en
+ * `configMapaBase.ts` (`VITE_MAPA_BASE_*`).
  */
 
 import { useEffect, useRef } from 'react';
@@ -246,7 +246,8 @@ export default function MapaPosiciones({
     const firmaUnidades = [...new Set(marcas.map((m) => m.unidadId))].sort().join('|');
     if (unidadesEncuadradas.current !== firmaUnidades) {
       // Margen amplio, sobre todo a la derecha, para que ninguna etiqueta quede cortada.
-      // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom 15.
+      // El encuadre no pasa de zoom 17 (el máximo del INEGI, el más bajo de los proveedores).
+      // Una sola unidad: zoom 15.
       const hayPaneles = izquierda > 0 || derecha > 0 || abajo > 0;
       // `setView` no admite relleno: con una sola unidad solo sirve si ningún panel tapa el mapa.
       if (marcas.length === 1 && !hayPaneles)

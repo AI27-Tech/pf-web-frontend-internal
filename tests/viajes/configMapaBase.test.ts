@@ -2,8 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { configMapaBase } from '../../src/features/viajes/posiciones/configMapaBase';
 
 describe('configMapaBase', () => {
-  it('por defecto usa el WMS en caché del INEGI con su atribución', () => {
+  it('por defecto usa OpenStreetMap estándar con su atribución', () => {
     const c = configMapaBase({});
+    expect(c).toMatchObject({
+      tipo: 'xyz',
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      formato: 'image/png',
+      maxZoom: 19,
+    });
+    expect(c.atribucion).toContain('OpenStreetMap');
+    expect(c.atribucion).toContain('https://www.openstreetmap.org/copyright');
+  });
+
+  it('wms usa el WMS en caché del INEGI con su atribución', () => {
+    const c = configMapaBase({ VITE_MAPA_BASE_TIPO: 'wms' });
     expect(c.tipo).toBe('wms');
     expect(c.url).toBe('https://gaia.inegi.org.mx/mdmCache/service/wms');
     expect(c.capa).toBe('MapaBaseTopograficov61_sinsombreado');
@@ -13,8 +25,9 @@ describe('configMapaBase', () => {
     expect(c.atribucion).toContain('terminos_info.pdf');
   });
 
-  it('las variables sustituyen el origen y la atribución; los vacíos se ignoran', () => {
+  it('con wms, las variables sustituyen el origen y la atribución; los vacíos se ignoran', () => {
     const c = configMapaBase({
+      VITE_MAPA_BASE_TIPO: 'wms',
       VITE_MAPA_BASE_URL: 'https://mapas.ejemplo/wms',
       VITE_MAPA_BASE_CAPA: 'otra',
       VITE_MAPA_BASE_ATRIBUCION: 'Propia',
@@ -24,20 +37,20 @@ describe('configMapaBase', () => {
       capa: 'otra',
       atribucion: 'Propia',
     });
-    expect(configMapaBase({ VITE_MAPA_BASE_URL: '  ' }).url).toContain('gaia.inegi.org.mx');
+    expect(configMapaBase({ VITE_MAPA_BASE_TIPO: 'wms', VITE_MAPA_BASE_URL: '  ' }).url).toContain(
+      'gaia.inegi.org.mx',
+    );
   });
 
-  it('xyz sin URL o sin atribución cae en INEGI; nunca en OpenStreetMap público', () => {
-    const inegi = configMapaBase({});
+  it('xyz sin URL o sin atribución cae en OpenStreetMap', () => {
+    const osm = configMapaBase({});
     for (const env of [
       { VITE_MAPA_BASE_TIPO: 'xyz' },
       { VITE_MAPA_BASE_TIPO: 'xyz', VITE_MAPA_BASE_URL: 'https://tiles.ejemplo/{z}/{x}/{y}.png' },
       { VITE_MAPA_BASE_TIPO: 'xyz', VITE_MAPA_BASE_ATRIBUCION: 'Proveedor' },
       { VITE_MAPA_BASE_TIPO: 'xyz', VITE_MAPA_BASE_URL: ' ', VITE_MAPA_BASE_ATRIBUCION: ' ' },
     ]) {
-      const c = configMapaBase(env);
-      expect(c).toEqual(inegi);
-      expect(c.url).not.toContain('openstreetmap');
+      expect(configMapaBase(env)).toEqual(osm);
     }
   });
 
@@ -54,7 +67,7 @@ describe('configMapaBase', () => {
     });
   });
 
-  it('un tipo desconocido cae en wms', () => {
-    expect(configMapaBase({ VITE_MAPA_BASE_TIPO: 'raro' }).tipo).toBe('wms');
+  it('un tipo desconocido cae en OpenStreetMap', () => {
+    expect(configMapaBase({ VITE_MAPA_BASE_TIPO: 'raro' })).toEqual(configMapaBase({}));
   });
 });

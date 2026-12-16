@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MapaPosiciones, { type MarcaUnidad } from '@/features/viajes/posiciones/MapaPosiciones';
 
@@ -51,7 +51,13 @@ const A: MarcaUnidad = { unidadId: 'UN-1', etiqueta: 'ECO-1', lat: 19.4, lon: -9
 const B: MarcaUnidad = { unidadId: 'UN-2', etiqueta: 'ECO-2', lat: 19.5, lon: -99.2 };
 const C: MarcaUnidad = { unidadId: 'UN-3', etiqueta: 'ECO-3', lat: 19.6, lon: -99.3 };
 
+// El mapa base sale de `import.meta.env`: sin esto, un `.env.local` cambiaría el resultado.
+const VARIABLES_MAPA_BASE = ['TIPO', 'URL', 'CAPA', 'ATRIBUCION'].map((v) => `VITE_MAPA_BASE_${v}`);
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 beforeEach(() => {
+  for (const variable of VARIABLES_MAPA_BASE) vi.stubEnv(variable, undefined);
   leaflet.capas.length = 0;
   leaflet.setView.mockClear();
   leaflet.fitBounds.mockClear();
@@ -70,9 +76,9 @@ describe('MapaPosiciones', () => {
     const vista = render(<MapaPosiciones marcas={[A, B]} />);
 
     expect(leaflet.map).toHaveBeenCalledTimes(1);
-    expect(leaflet.wms).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ attribution: expect.stringContaining('INEGI') }),
+    expect(leaflet.xyz).toHaveBeenCalledWith(
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      expect.objectContaining({ attribution: expect.stringContaining('OpenStreetMap') }),
     );
     expect(leaflet.marker).toHaveBeenCalledWith(
       [A.lat, A.lon],

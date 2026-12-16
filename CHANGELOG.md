@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:16 12:30
+
+**Resumen:** El mapa base por defecto pasa del INEGI a OpenStreetMap estándar, también en producción. Decisión de Product Management, pendiente de aprobación del Lead: contradice DEC-174 (INEGI en producción) y DEC-159 #16.10 (los tiles públicos de OSM no admiten tráfico productivo).
+**Cambios:**
+
+- **`configMapaBase`:** sin variables, usa `https://tile.openstreetmap.org/{z}/{x}/{y}.png` con la atribución «© OpenStreetMap contributors» y zoom máximo 19. INEGI se elige con `VITE_MAPA_BASE_TIPO=wms`, con los mismos valores de antes. `xyz` con URL y atribución usa otro proveedor; con solo una de las dos, o con un tipo desconocido, usa OpenStreetMap.
+- **Comentarios:** `configMapaBase.ts` y `MapaPosiciones.tsx` citan la decisión pendiente y las condiciones de la Tile Usage Policy de la OSMF. `.env.example` documenta OSM por defecto e INEGI como opción.
+- **Pruebas:** `configMapaBase.test.ts` pasa a OSM por defecto e INEGI con `wms`. `MapaPosiciones.test.tsx` espera OSM y borra `VITE_MAPA_BASE_*` durante la prueba, así que ya no depende del `.env.local` de cada quien.
+  **Decisiones:** sin registrar. Antes del merge: aprobación del Lead y una DEC que reemplace DEC-174. La Tile Usage Policy de la OSMF no da SLA, puede bloquear sin aviso si el uso degrada el servicio y prohíbe la descarga masiva; recomienda que la URL se pueda cambiar sin publicar otra versión, y eso ya se cumple con `VITE_MAPA_BASE_*`.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/configMapaBase.ts`, `src/features/viajes/posiciones/MapaPosiciones.tsx`, `.env.example`
+- `tests/viajes/configMapaBase.test.ts`, `tests/viajes/MapaPosiciones.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:16 11:30
 
 **Resumen:** Rediseño del dashboard de monitoreo. El mapa ocupa toda el área de contenido y el resto flota sobre él: lista de viajes, detalle, histórico, ruta y menú de acciones. Cada viaje en curso tiene su punto en el mapa, ligado a su número. Solo datos que la plataforma ya entrega. Sustituye la entrada «parte 1» de este rediseño.
@@ -7,7 +20,7 @@
 
 - **Mapa (`MapaPosiciones`):** `DashboardMonitoreo` pinta la escolta de cada viaje en curso del reporte. El punto lleva el número del viaje si la unidad está en su escolta, y el de la unidad si no. Un clic en el punto abre ese viaje. Solo el viaje abierto muestra la ficha completa, con botón para plegarla; los demás muestran una línea. `construirMarcas` (`marcasMapa.ts`) arma las marcas. La ficha se pliega o se muestra con un botón de icono y el encuadre deja libre la zona que tapan los paneles.
 - **Lecturas:** `usePosicionesViajes` hace una lectura de posiciones y una de escolta por viaje en curso, con las mismas claves de caché que `usePosicionesViaje`. Un 403 o 404 invalida solo ese viaje; un 503 o error degradado conserva la última lectura como «última posición conocida». Mientras el contrato no tenga lectura de flota (`.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`), son N lecturas desde el navegador.
-- **Lista flotante (`TarjetaViajes`):** viajes del reporte con los filtros Estado y Creado (`FiltrosDashboard`), paginación y un botón para ocultarla. El filtro por cliente y el enlace «Ver todos los viajes» ya no existen en el diseño. Con el reporte vacío, `MensajeVacio` distingue «sin clientes asignados» de «sin viajes» (DEC-149 #24).
+- **Lista flotante (`TarjetaViajes`):** viajes del reporte con búsqueda por número de viaje y los filtros Estado y Creado (`FiltrosDashboard`), paginación y un botón para ocultarla. El filtro por cliente y el enlace «Ver todos los viajes» ya no existen en el diseño. Con el reporte vacío, `MensajeVacio` distingue «sin clientes asignados» de «sin viajes» (DEC-149 #24).
 - **Cabecera:** título con el indicador de frescura del reporte (`IndicadorFrescura`) y, a la derecha, los KPIs (`FilaKpis`) o, con un viaje abierto, el menú de acciones (`MenuAccionesViaje`).
 - **Viaje abierto:** panel inferior con el detalle (`PanelDetalleViaje`, con los avisos «Sin señal» y «No se pudo actualizar»), y panel derecho con el histórico (`PanelHistoricoViaje`, pestañas con color) y la ruta (`PanelRutaViaje`). La bitácora usa `RegistroLista`.
 - **Menú lateral:** `SesionSidebar` sustituye a `SessionTopbar`: la sesión va en el menú lateral y se retira la barra superior.
