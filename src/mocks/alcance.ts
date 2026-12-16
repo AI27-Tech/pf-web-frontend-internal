@@ -6,8 +6,8 @@
  * que existe). El alcance sale del directorio (`directorio.ts`), no de una lista por rol,
  * así que cambia cuando el Jefe Operativo o el Administrador reasignan clientes.
  *
- * Como en `autorizarMock`, una petición con token no decodificable pasa sin restricción:
- * lo usan las pruebas que llaman con un token de mentira. Un token decodificable siempre se
+ * Como en `autorizarMock`, una petición sin token válido (ausente o no decodificable)
+ * responde `401 no_autorizado`; ya no pasa sin restricción. Un token decodificable siempre se
  * evalúa.
  */
 import { HttpResponse } from 'msw';
