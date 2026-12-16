@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 2026:12:15 16:41
+
+**Resumen:** Refactor sin cambio de comportamiento, Fase 1 de «Detalle y histórico del viaje: separar secciones y unificar avisos». Un solo mecanismo de avisos con limpieza de temporizadores y `HistoricoViaje` dividido por sección. El detalle del viaje queda para la Fase 2.
+**Cambios:**
+
+- **`src/lib/avisos` (nuevo):** `useAvisos` (lista de avisos, `avisar` con variante por defecto `error` y `duracionMs` opcional, 4 s por defecto; `cerrar`) y `ContenedorAvisos`. Reemplaza el manejo de toasts propio del histórico. El cierre automático lo programa cada `Toast` de `@ai27-tech/ui` con `duration`, que cancela su temporizador al desmontarse; ya no se actualiza estado de un componente desmontado.
+- **`HistoricoViaje`:** pasa de 767 a 240 líneas y queda como composición. Se separan estados de pantalla (`estadosPantalla.tsx`), presentación (`presentacion.ts`), `useAhora`, `CargaBloques`, `useAvisarFallo`, la bitácora (`BitacoraLista`, `useNotaBitacora`), las estadías (`EstadiasTabla`, `useEstadias`) y las incidencias (`IncidenciasLista`, `ResolucionForm`, `useIncidencias`). Mismo marcado, textos y permisos. Ningún archivo de `historico/` ni de `src/lib/avisos/` supera 400 líneas.
+- **Spec:** `.kiro/specs/viajes-secciones-y-avisos/` con requisitos, diseño, tareas y brechas. Decisiones del Lead del 2026-12-15 incorporadas (límite de 400 líneas acotado a `detalle/`, `historico/` y `src/lib/avisos/`; merge y no rebase de `pf-wfi-d`; rama `chore/`; prueba de caracterización del orden de avisos antes de extraer el detalle).
+  **Verificación:** `typecheck`, `lint` y `vitest run` completos sin errores (158 archivos, 2225 pruebas, tras traer `pf-wfi-d` con #42 y #57). Las 48 pruebas del histórico pasan sin cambios en su lógica; se agregan 9 pruebas del mecanismo de avisos con temporizadores falsos.
+  **Pendientes registrados en el spec:** Fase 2 (detalle) y, antes de cerrar la tarjeta, actualizar el criterio de aceptación, crear la tarjeta de seguimiento para `CrearViaje.tsx` y `FichaTecnicaViaje.tsx`, y reestimar por fase.
+  **Archivos modificados:**
+- Código nuevo: `src/lib/avisos/useAvisos.ts`, `src/lib/avisos/ContenedorAvisos.tsx`, `src/lib/avisos/index.ts`, `src/features/viajes/historico/estadosPantalla.tsx`, `presentacion.ts`, `useAhora.ts`, `CargaBloques.tsx`, `tiposSeccion.ts`, `useAvisarFallo.ts`, `bitacora/BitacoraLista.tsx`, `bitacora/useNotaBitacora.ts`, `estadias/EstadiasTabla.tsx`, `estadias/useEstadias.ts`, `incidencias/IncidenciasLista.tsx`, `incidencias/ResolucionForm.tsx`, `incidencias/useIncidencias.ts`
+- Código editado: `src/features/viajes/historico/HistoricoViaje.tsx`
+- Pruebas nuevas: `src/lib/avisos/avisos.test.tsx`
+- Spec: `.kiro/specs/viajes-secciones-y-avisos/` (`.config.kiro`, `requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
+- `CHANGELOG.md`
+
 ## 2026:12:14 14:00
 
 **Resumen:** E8-T22: ajustes de la revisión del Lead al mapa de posiciones de la escolta (PR #42).
