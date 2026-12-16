@@ -251,7 +251,8 @@ describe('Fijar ETA manual', () => {
 
 describe('Fecha y hora del servicio', () => {
   const ui = (onConfirm = vi.fn().mockResolvedValue(undefined)) =>
-    enModal('Fecha y hora del servicio', (cerrar) => (
+    // Mismo título que monta `DetalleViaje.tsx` en producción.
+    enModal('Completar fecha y hora del servicio', (cerrar) => (
       <FechaHoraForm
         fechaHoraActual="2099-01-01T18:00:00Z"
         onConfirm={onConfirm}
@@ -260,7 +261,7 @@ describe('Fecha y hora del servicio', () => {
     ));
 
   it('foco, trampa de foco, Escape y retorno del foco', async () => {
-    await verificarFocoYTeclado('Fecha y hora del servicio', ui());
+    await verificarFocoYTeclado('Completar fecha y hora del servicio', ui());
   });
 
   it('el fallo se anuncia y queda enlazado al campo', async () => {
