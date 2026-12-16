@@ -23,6 +23,13 @@ import { ApiError, esProhibido } from '@/lib/api/errors';
 import { obtenerFicha } from '@/lib/api/fichaTecnica';
 import { puede } from '@/lib/permisos';
 import { ESTADOS_EN_CURSO } from '@/features/viajes/posiciones/estadosEnCurso';
+import {
+  ETIQUETA_ULTIMA_CONOCIDA,
+  textoMovimiento,
+  textoRumbo,
+  textoVelocidad,
+} from '@/features/viajes/posiciones/formatoPosicion';
+import { textoHoraPosicion } from '@/features/viajes/posiciones/textoHoraPosicion';
 import { usePosicionesViaje } from '@/features/viajes/posiciones/usePosicionesViaje';
 import { custodiosLegibles } from '@/features/viajes/unidadLegible';
 import type { SeccionMarca } from '@/features/viajes/posiciones/MapaPosiciones';
@@ -142,15 +149,35 @@ function DashboardAutorizado() {
     const unidades = new Map(posiciones.escolta.map((u) => [u.id, u]));
     return posiciones.posiciones.map((p) => {
       const unidad = unidades.get(p.unidad_id);
+      // Líneas extra del resumen: posición vieja (503) y unidad sin señal (DEC-165, PR #42 y #56).
+      const sinSenal = p.movimiento === 'sin_senal';
+      const avisos = [
+        ...(posiciones.ultimaConocida ? [{ etiqueta: '', valor: ETIQUETA_ULTIMA_CONOCIDA }] : []),
+        ...(sinSenal
+          ? [{ etiqueta: '', valor: textoMovimiento('sin_senal', p.located_at) ?? '' }]
+          : []),
+      ];
       const resumen: SeccionMarca | undefined = unidad
         ? {
             titulo: 'Escolta',
             filas: [
               { etiqueta: 'Viaje', valor: viajeId ?? VACIO },
               { etiqueta: 'Unidad', valor: unidad.vehiculo?.economico || unidad.vehiculo_id },
+              ...avisos,
             ],
           }
         : undefined;
+      const estado = sinSenal ? null : textoMovimiento(p.movimiento, p.located_at);
+      const posicion: SeccionMarca = {
+        titulo: 'Posición',
+        filas: [
+          ...(estado ? [{ etiqueta: 'Estado', valor: estado }] : []),
+          { etiqueta: 'Reporte', valor: textoHoraPosicion(p.located_at) },
+          { etiqueta: 'Velocidad', valor: textoVelocidad(p.velocidad) },
+          { etiqueta: 'Rumbo', valor: textoRumbo(p.rumbo) },
+          ...(p.direccion ? [{ etiqueta: 'Dirección', valor: p.direccion }] : []),
+        ],
+      };
       const completa = verDetalleEnMapa && fichaExpandida;
       const secciones: SeccionMarca[] | undefined = !resumen
         ? undefined
@@ -167,6 +194,7 @@ function DashboardAutorizado() {
                     : [{ etiqueta: 'Custodio', valor: VACIO }]),
                 ],
               },
+              posicion,
               {
                 titulo: 'Tracto',
                 filas: tractoInformado(tracto)
@@ -191,6 +219,8 @@ function DashboardAutorizado() {
         etiqueta: unidad && viajeId ? viajeId : p.unidad_id,
         lat: p.lat,
         lon: p.lon,
+        ultimaConocida: posiciones.ultimaConocida,
+        ...(sinSenal && { sinSenal }),
         ...(secciones && { secciones }),
         ...(secciones && verDetalleEnMapa && { alternable: { expandida: fichaExpandida } }),
       };
@@ -198,6 +228,7 @@ function DashboardAutorizado() {
   }, [
     posiciones.posiciones,
     posiciones.escolta,
+    posiciones.ultimaConocida,
     verDetalleEnMapa,
     fichaExpandida,
     viajeId,
@@ -269,7 +300,9 @@ function DashboardAutorizado() {
             {errorPosiciones && (
               <Alert variant="warning">
                 {degradado
-                  ? 'El seguimiento GPS no está disponible por ahora.'
+                  ? posiciones.ultimaConocida
+                    ? 'No se pudo actualizar la posición de la escolta. Se muestra la última posición conocida de cada unidad.'
+                    : 'No se pudo consultar la posición de la escolta por ahora. Se mostrará en cuanto el servicio responda.'
                   : 'No se pudo cargar la posición de la escolta.'}
               </Alert>
             )}
@@ -298,6 +331,25 @@ function DashboardAutorizado() {
             />
           </Suspense>
         </div>
+        {verDetalleEnMapa && !cargando && !posiciones.error && marcas.length === 0 && (
+          <div
+            role="status"
+            className="ficha-vidrio ui-text-body-xs"
+            style={{
+              position: 'absolute',
+              top: 'var(--ui-space-4)',
+              left: '4rem',
+              zIndex: 1000,
+              padding: '8px 12px',
+              maxWidth: '18rem',
+            }}
+          >
+            <strong>Sin posición de la escolta</strong>
+            <div style={{ color: 'var(--ui-color-text-muted)' }}>
+              Se muestra cuando el viaje está en curso y la escolta reporta posición.
+            </div>
+          </div>
+        )}
         {/* Lista de viajes flotante sobre el mapa, por encima de los paneles de Leaflet. */}
         {!sinReporte && (
           <div

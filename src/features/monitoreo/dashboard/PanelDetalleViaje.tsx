@@ -1,7 +1,7 @@
 /* Contenido del panel inferior del dashboard (maqueta). */
 import { useState, type ReactNode } from 'react';
 import { CalendarClock, Clock, Pencil } from 'lucide-react';
-import { Modal, Skeleton, Timeline } from '@ai27-tech/ui';
+import { Alert, Modal, Skeleton, Timeline } from '@ai27-tech/ui';
 import { useSession } from '@/context/SessionContext';
 import { ApiError, esProhibido } from '@/lib/api/errors';
 import { ErrorTransicion } from '@/lib/api/viajeDetalle';
@@ -246,8 +246,34 @@ export function PanelDetalleViaje({
   const puedeEditarEta = puede(usuario?.rol, 'viaje.eta') && !terminal;
   const puedeEditarFecha = puede(usuario?.rol, 'viaje.fechaHora') && !terminal;
 
+  // La condición `SIN_SENAL` la abren y cierran en `operacion`; aquí solo se presenta (PR #56).
+  const sinSenalAbierta = d.condicionesActivas.find((c) => c.tipo === 'SIN_SENAL');
+
   return (
     <>
+      {(d.desactualizado || sinSenalAbierta) && (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--ui-space-2)',
+            marginBottom: 'var(--ui-space-3)',
+          }}
+        >
+          {d.desactualizado && (
+            <Alert variant="warning" title="No se pudo actualizar">
+              Mostramos los últimos datos recibidos; seguimos intentando.
+            </Alert>
+          )}
+          {sinSenalAbierta && (
+            <Alert variant="warning" title="Sin señal">
+              {`Sin señal de la escolta desde ${formatearFechaHora(sinSenalAbierta.abierta_en)}. `}
+              Una unidad dejó de reportar su posición; la condición se cierra sola cuando todas
+              vuelven a reportar.
+            </Alert>
+          )}
+        </div>
+      )}
       <div
         style={{
           display: 'grid',

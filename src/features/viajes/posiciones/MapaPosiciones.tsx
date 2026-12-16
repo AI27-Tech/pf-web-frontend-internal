@@ -30,6 +30,8 @@ export interface MarcaUnidad {
   readonly alternable?: { readonly expandida: boolean };
   /** La posición viene de una lectura anterior a un `503` o error degradado: última conocida. */
   readonly ultimaConocida?: boolean;
+  /** La unidad reporta `sin_senal`: el punto va en advertencia. */
+  readonly sinSenal?: boolean;
 }
 
 /** Escapa la etiqueta antes de meterla al HTML del `divIcon`. */
@@ -191,16 +193,16 @@ export default function MapaPosiciones({
             html:
               `<span role="img" aria-label="Unidad ${nombre}${escaparHtml(sufijo)}" style="position:absolute;left:-8px;top:-8px;` +
               'width:16px;height:16px;box-sizing:border-box;border-radius:50%;' +
-              'background:var(--ui-color-primary);border:3px solid var(--ui-color-surface);' +
+              `background:var(${marca.sinSenal ? '--ui-color-warning' : '--ui-color-primary'});border:3px solid var(--ui-color-surface);` +
               'box-shadow:0 0 0 1.5px var(--ui-color-text)"></span>' +
               // Con ficha, usa el vidrio de los paneles del dashboard (clase `ficha-vidrio` en
               // `globals.css`); sin ficha, la etiqueta simple con la superficie de la librería.
               (marca.secciones && marca.secciones.length > 0
-                ? `<span class="ui-text-body-xs ficha-vidrio" style="position:absolute;left:22px;top:-6px;${
+                ? `<span class="ui-text-body-xs ficha-vidrio" style="position:absolute;left:22px;top:8px;transform:translateY(-50%);${
                     marca.secciones.some((seccion) => seccion.enLinea)
                       ? 'padding:6px 10px;'
-                      : 'padding:8px 10px;min-width:13rem;'
-                  }white-space:nowrap">${htmlSecciones(marca.secciones, marca.alternable)}</span>`
+                      : 'padding:8px 10px;min-width:13rem;max-width:22rem;'
+                  }white-space:${marca.secciones.some((seccion) => seccion.enLinea) ? 'nowrap' : 'normal'}">${htmlSecciones(marca.secciones, marca.alternable)}</span>`
                 : '<span class="ui-text-body-xs ficha-vidrio" style="position:absolute;left:22px;top:-6px;' +
                   `padding:2px 8px;white-space:nowrap">${texto}</span>`),
           }),
