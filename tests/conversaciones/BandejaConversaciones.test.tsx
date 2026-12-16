@@ -32,6 +32,7 @@ import { BandejaConversaciones } from '@/features/conversaciones/BandejaConversa
 import { TEXTOS_ERROR_CONVERSACIONES } from '@/lib/api/conversacionesTextos';
 import { onCut, restablecerCorte } from '@/lib/api/sessionCut';
 import { API_PREFIX } from '@/lib/constants';
+import { Rol } from '@/lib/contracts';
 import {
   CLIENTE_SIN_NOMBRE_DEMO,
   CONVERSACIONES_DEMO_IDS as ID,
@@ -40,6 +41,7 @@ import {
   compactarVentanaConversacionesMock,
   forzarFalloConversaciones,
   listarMensajesMock,
+  mockAccessToken,
   reiniciarConversacionesMock,
   simularLiberacionDeOtraPersonaMock,
   simularMensajeDeClienteMock,
@@ -64,8 +66,9 @@ const entorno = vi.hoisted(() => {
   const usuario = { id: 'usr-demo-1', rol: 'ejecutivo', audiencia: 'interno' };
   return {
     polling,
+    // El token real se firma en iniciarSesionComo (beforeEach), porque aquí aún no hay imports.
     // Objeto estable entre renders: `useNombresCliente` depende de la identidad de `sesion`.
-    valorSesion: { sesion: { accessToken: 'token-de-prueba', usuario }, usuario } as {
+    valorSesion: { sesion: { accessToken: '', usuario }, usuario } as {
       sesion: { accessToken: string; usuario: { id: string; rol: string; audiencia: string } };
       usuario: { id: string; rol: string; audiencia: string };
     },
@@ -118,7 +121,7 @@ async function dispararPolling() {
 
 function iniciarSesionComo(id: string, rol = 'ejecutivo') {
   const usuario = { id, rol, audiencia: 'interno' };
-  entorno.valorSesion = { sesion: { accessToken: 'token-de-prueba', usuario }, usuario };
+  entorno.valorSesion = { sesion: { accessToken: mockAccessToken(rol as Rol), usuario }, usuario };
   cambiarSujetoConversacionesMock(id);
 }
 

@@ -71,7 +71,7 @@ export function denegarAccesoViaje(
   viajeId: string,
   capacidad: Capacidad,
 ): Response | null {
-  const denegado = autorizarMock(request, capacidad, { permitirSinToken: true });
+  const denegado = autorizarMock(request, capacidad);
   if (denegado) return denegado;
   const registro = obtenerAlmacen().viajes[viajeId];
   if (!registro || !viajeEnAlcance(registro, request)) return viajeNoEncontrado();

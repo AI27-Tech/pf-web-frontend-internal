@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026:12:16 09:50
+
+**Resumen:** Modo mock: ninguna operación acepta una petición sin token válido. Se elimina `permitirSinToken` de `autorizarMock`; viajes, conversaciones, emergencias y clientes responden 401 `no_autorizado` con la forma `{ codigo, mensaje }`.
+**Cambios:**
+
+- **`src/mocks/autorizacion.ts`:** `autorizarMock` ya no recibe opciones.
+- **`alcance.ts`, `handlers.ts`, `emergencias.ts`:** se quitan las 17 llamadas con `{ permitirSinToken: true }`. El 403 por rol sigue saliendo del token.
+- **`BandejaConversaciones.test.tsx`:** firma la sesión con `mockAccessToken(rol)` en lugar de `'token-de-prueba'`.
+- **`tests/mocks/erroresBff.test.ts`:** 32 pruebas de 401 sin token (viajes, conversaciones, emergencias y clientes).
+  **Verificación:** `bff.yaml` tracer.53 declara 401 en las operaciones de conversaciones, mensajes, emergencias y `listarClientes`. `typecheck`, `lint` y `vitest run` sin errores (158 archivos, 2257 pruebas).
+  **Archivos modificados:** `src/mocks/autorizacion.ts`, `alcance.ts`, `handlers.ts`, `emergencias.ts`, `tests/conversaciones/BandejaConversaciones.test.tsx`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
+
 ## 2026:12:15 16:41
 
 **Resumen:** Refactor sin cambio de comportamiento, Fase 1 de «Detalle y histórico del viaje: separar secciones y unificar avisos». Un solo mecanismo de avisos con limpieza de temporizadores y `HistoricoViaje` dividido por sección. El detalle del viaje queda para la Fase 2.

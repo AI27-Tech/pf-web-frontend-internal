@@ -166,7 +166,7 @@ function numeroDeQuery(url: URL, nombre: string): number | undefined {
 export const handlersConversaciones = [
   // GET /bandeja/trabajo — bootstrap (sin `desde_revision`) o catch-up (con ella).
   http.get(path('/bandeja/trabajo'), ({ request }) => {
-    const sinPermiso = autorizarMock(request, 'conversacion.leer', { permitirSinToken: true });
+    const sinPermiso = autorizarMock(request, 'conversacion.leer');
     if (sinPermiso) return sinPermiso;
     const url = new URL(request.url);
     const desde = numeroDeQuery(url, 'desde_revision');
@@ -183,7 +183,7 @@ export const handlersConversaciones = [
   // GET /conversaciones/{id}
   http.get(path('/conversaciones/:id'), ({ params, request }) => {
     const { id } = params as { id: string };
-    const denegado = autorizarMock(request, 'conversacion.leer', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'conversacion.leer');
     if (denegado) return denegado;
     const forzada = interceptar('obtener', { conversacionId: id });
     if (forzada) return forzada;
@@ -195,7 +195,7 @@ export const handlersConversaciones = [
   // GET /conversaciones/{id}/mensajes — `antes_de` (historial) y `despues_de` (catch-up).
   http.get(path('/conversaciones/:id/mensajes'), ({ params, request }) => {
     const { id } = params as { id: string };
-    const denegado = autorizarMock(request, 'conversacion.leer', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'conversacion.leer');
     if (denegado) return denegado;
     const url = new URL(request.url);
     const query = Object.fromEntries(url.searchParams.entries());
@@ -216,7 +216,7 @@ export const handlersConversaciones = [
   // POST /conversaciones/{id}/mensajes — 201 al crear, 200 en el reintento idempotente.
   http.post(path('/conversaciones/:id/mensajes'), async ({ params, request }) => {
     const { id } = params as { id: string };
-    const denegado = autorizarMock(request, 'conversacion.operar', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'conversacion.operar');
     if (denegado) return denegado;
     const cuerpo = await leerCuerpo(request);
     const forzada = interceptar('enviar', { conversacionId: id, cuerpo });
@@ -231,7 +231,7 @@ export const handlersConversaciones = [
   // POST /conversaciones/{id}/reclamos
   http.post(path('/conversaciones/:id/reclamos'), async ({ params, request }) => {
     const { id } = params as { id: string };
-    const denegado = autorizarMock(request, 'conversacion.operar', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'conversacion.operar');
     if (denegado) return denegado;
     const cuerpo = await leerCuerpo(request);
     const forzada = interceptar('reclamar', { conversacionId: id, cuerpo });
@@ -244,7 +244,7 @@ export const handlersConversaciones = [
   // DELETE /conversaciones/{id}/reclamos/{rid}?version_esperada=
   http.delete(path('/conversaciones/:id/reclamos/:rid'), ({ params, request }) => {
     const { id, rid } = params as { id: string; rid: string };
-    const denegado = autorizarMock(request, 'conversacion.operar', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'conversacion.operar');
     if (denegado) return denegado;
     const url = new URL(request.url);
     const query = Object.fromEntries(url.searchParams.entries());
@@ -258,7 +258,7 @@ export const handlersConversaciones = [
   // POST /conversaciones/{id}/atendida
   http.post(path('/conversaciones/:id/atendida'), async ({ params, request }) => {
     const { id } = params as { id: string };
-    const denegado = autorizarMock(request, 'conversacion.atender', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'conversacion.atender');
     if (denegado) return denegado;
     const cuerpo = await leerCuerpo(request);
     const forzada = interceptar('atendida', { conversacionId: id, cuerpo });
@@ -271,7 +271,7 @@ export const handlersConversaciones = [
   // POST /conversaciones/{id}/recibos/leido y /entregado
   http.post(path('/conversaciones/:id/recibos/:tipo'), async ({ params, request }) => {
     const { id } = params as { id: string };
-    const denegado = autorizarMock(request, 'conversacion.atender', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'conversacion.atender');
     if (denegado) return denegado;
     const cuerpo = await leerCuerpo(request);
     const forzada = interceptar('recibo', { conversacionId: id, cuerpo });
@@ -295,7 +295,7 @@ export const handlers = [
     // DEC-152 #15 (tracer.48): cualquier rol interno lista todos los clientes activos, sin
     // filtro por alcance; lo usan la bandeja (nombres) y el alta de viaje. La guarda real
     // vive en `autorizarMock` con la capacidad `clientes.listar`.
-    const denegado = autorizarMock(request, 'clientes.listar', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'clientes.listar');
     if (denegado) return denegado;
     const url = new URL(request.url);
     return HttpResponse.json(listarClientesMock(url.searchParams.get('cursor')), { status: 200 });
