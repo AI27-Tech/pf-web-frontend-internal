@@ -132,6 +132,24 @@ describe('mock del bff: los errores usan { codigo, mensaje }', () => {
   });
 });
 
+describe('mock del bff: POST /viajes/:id/transiciones sin token', () => {
+  it.each([
+    ['cuerpo vacío', undefined],
+    ['JSON inválido', '{no es json'],
+  ])('con %s responde 401 no_autorizado y no lanza', async (_caso, cuerpo) => {
+    const respuesta = await fetch(
+      `${window.location.origin}${API_PREFIX}/viajes/VJ-1003/transiciones`,
+      {
+        method: 'POST',
+        ...(cuerpo === undefined
+          ? {}
+          : { headers: { 'Content-Type': 'application/json' }, body: cuerpo }),
+      },
+    );
+    await esperarError(respuesta, 401, 'no_autorizado');
+  });
+});
+
 describe('mock del bff: catálogo de GPS', () => {
   it('GET /gps con un rol sin acceso (ejecutivo) responde 403 prohibido', async () => {
     await esperarError(await llamar('GET', '/gps', { rol: EJE }), 403, 'prohibido');

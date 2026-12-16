@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026:12:16 13:30
+
+**Resumen:** Revisión del PR #59. `POST /viajes/:id/transiciones` del mock responde 401 sin token aunque el cuerpo esté vacío o sea JSON inválido.
+**Cambios:**
+
+- **`src/mocks/handlers.ts`:** el handler lee el cuerpo con `leerCuerpo` (tolerante) antes de la guarda, porque la capacidad depende de `a_estado`. Antes `request.json()` lanzaba `SyntaxError` y no se llegaba al 401.
+- **`tests/mocks/erroresBff.test.ts`:** pruebas de 401 sin token con cuerpo vacío y con JSON inválido.
+  **Archivos modificados:** `src/mocks/handlers.ts`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
+
 ## 2026:12:16 12:30
 
 **Resumen:** Revisión del PR #59. `GET /gps` del modo mock exige token y rol, y se cubren con 401 las rutas de conversaciones y emergencias que faltaban.

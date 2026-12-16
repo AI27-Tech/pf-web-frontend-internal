@@ -417,8 +417,10 @@ export const handlers = [
   // El cierre exige `motivo_cierre` y aplica sus guardas contractuales.
   http.post(path('/viajes/:id/transiciones'), async ({ params, request }) => {
     const { id } = params as { id: string };
-    const body = (await request.json()) as Partial<TransicionEntrada>;
-    const a_estado = body.a_estado ?? '';
+    // La capacidad depende del destino y por eso se lee el cuerpo antes de la guarda. `leerCuerpo`
+    // tolera un cuerpo vacío o inválido: sin token debe llegar a la guarda y responder 401.
+    const body = (await leerCuerpo(request)) as Partial<TransicionEntrada>;
+    const a_estado = typeof body.a_estado === 'string' ? body.a_estado : '';
     // La capacidad depende del destino: avanzar, marcar apto y cerrar no son del mismo rol.
     const denegado = denegarAccesoViaje(
       request,
