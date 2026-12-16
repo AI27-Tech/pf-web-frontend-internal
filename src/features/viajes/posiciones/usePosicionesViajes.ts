@@ -44,6 +44,9 @@ export function usePosicionesViajes(
   const accessToken = sesion?.accessToken ?? '';
   const habilitado = opciones.habilitado && accessToken.length > 0;
 
+  // TODO(flota): una lectura de posiciones y una de escolta por viaje (2N). El Lead acepta ese
+  // costo de forma temporal (revisión del PR #60, 2026-12-16) hasta la lectura de flota del `bff`:
+  // https://trello.com/c/RGBzHpdh. Al llegar, solo cambia este hook.
   const posicionesQ = useQueries({
     queries: ids.map((id) => ({
       queryKey: ['viaje', id, 'posiciones'],

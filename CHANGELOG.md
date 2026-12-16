@@ -1,17 +1,19 @@
 # CHANGELOG
 
-## 2026:12:16 12:30
+## 2026:12:16 13:00
 
-**Resumen:** El mapa base por defecto pasa del INEGI a OpenStreetMap estándar, también en producción. Decisión de Product Management, pendiente de aprobación del Lead: contradice DEC-174 (INEGI en producción) y DEC-159 #16.10 (los tiles públicos de OSM no admiten tráfico productivo).
+**Resumen:** Ajustes de la revisión del PR #60. El mapa base vuelve al INEGI por defecto, la ficha compacta del mapa muestra la dirección, y las lecturas por viaje y los estilos propios quedan enlazados a sus tarjetas. Reemplaza la entrada de OpenStreetMap por defecto (12:30), que el Lead no aprobó.
 **Cambios:**
 
-- **`configMapaBase`:** sin variables, usa `https://tile.openstreetmap.org/{z}/{x}/{y}.png` con la atribución «© OpenStreetMap contributors» y zoom máximo 19. INEGI se elige con `VITE_MAPA_BASE_TIPO=wms`, con los mismos valores de antes. `xyz` con URL y atribución usa otro proveedor; con solo una de las dos, o con un tipo desconocido, usa OpenStreetMap.
-- **Comentarios:** `configMapaBase.ts` y `MapaPosiciones.tsx` citan la decisión pendiente y las condiciones de la Tile Usage Policy de la OSMF. `.env.example` documenta OSM por defecto e INEGI como opción.
-- **Pruebas:** `configMapaBase.test.ts` pasa a OSM por defecto e INEGI con `wms`. `MapaPosiciones.test.tsx` espera OSM y borra `VITE_MAPA_BASE_*` durante la prueba, así que ya no depende del `.env.local` de cada quien.
-  **Decisiones:** sin registrar. Antes del merge: aprobación del Lead y una DEC que reemplace DEC-174. La Tile Usage Policy de la OSMF no da SLA, puede bloquear sin aviso si el uso degrada el servicio y prohíbe la descarga masiva; recomienda que la URL se pueda cambiar sin publicar otra versión, y eso ya se cumple con `VITE_MAPA_BASE_*`.
+- **Mapa base (decisión del Lead):** INEGI por defecto; OpenStreetMap solo para pruebas o con un proveedor autorizado, por `VITE_MAPA_BASE_*`. `configMapaBase.ts`, `MapaPosiciones.tsx`, `configMapaBase.test.ts` y `.env.example` vuelven a como estaban antes de la entrada de las 12:30. `MapaPosiciones.test.tsx` espera el WMS del INEGI y sigue borrando `VITE_MAPA_BASE_*` durante la prueba, así que ya no depende del `.env.local` de cada quien.
+- **Dirección en la ficha compacta (decisión del Lead):** `marcasMapa.ts` pasa la `direccion` como `nota` de la ficha en línea; `MapaPosiciones` la pinta debajo de la línea, escapada, con ancho máximo de 18 rem. Sin dirección no se agrega nada.
+- **Lecturas por viaje (decisión del Lead):** se acepta el costo 2N temporal. `usePosicionesViajes` lleva un `TODO(flota)` enlazado a la tarjeta [Contrato] de la lectura de flota (https://trello.com/c/RGBzHpdh).
+- **Posición vieja o ausente (decisión del Lead):** se confirma el comportamiento actual, sin cambios.
+- **Estilos propios:** `globals.css` marca como `BRECHA-UI` el bloque del dashboard (vidrio con colores fijos y selectores `_footer_` y `_badge_`) y lo enlaza a la tarjeta [Librería] (https://trello.com/c/Y8K0l7pi).
+- **Pruebas:** dirección en la ficha compacta solo si viene, y nota escapada en el HTML del marcador.
   **Archivos modificados:**
-- `src/features/viajes/posiciones/configMapaBase.ts`, `src/features/viajes/posiciones/MapaPosiciones.tsx`, `.env.example`
-- `tests/viajes/configMapaBase.test.ts`, `tests/viajes/MapaPosiciones.test.tsx`, `CHANGELOG.md`
+- `src/features/viajes/posiciones/` (`configMapaBase.ts`, `MapaPosiciones.tsx`, `usePosicionesViajes.ts`), `src/features/monitoreo/dashboard/marcasMapa.ts`, `src/styles/globals.css`
+- `tests/viajes/` (`configMapaBase.test.ts`, `MapaPosiciones.test.tsx`, `marcasMapa.test.ts`), `CHANGELOG.md`
 
 ## 2026:12:16 11:30
 

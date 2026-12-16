@@ -129,7 +129,8 @@ export function construirMarcas(
                     ],
               },
             ]
-          : [{ ...resumen, titulo: '', enLinea: true }];
+          : // Ficha compacta: una línea y, si viene, la dirección debajo (decisión del Lead, PR #60).
+            [{ ...resumen, titulo: '', enLinea: true, ...(p.direccion && { nota: p.direccion }) }];
 
       marcas.push({
         unidadId: p.unidad_id,

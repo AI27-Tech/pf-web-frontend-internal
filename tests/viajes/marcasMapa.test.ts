@@ -75,6 +75,25 @@ describe('construirMarcas', () => {
     expect(abierto?.alternable).toEqual({ expandida: true });
   });
 
+  it('la ficha compacta lleva la dirección debajo solo si viene', () => {
+    const { marcas } = construirMarcas(
+      [
+        viaje('VJ-1', {
+          posiciones: [posicion('UN-1', { direccion: 'Av. Reforma 1, CDMX' })],
+          escolta: [unidad('UN-1', 'P-101')],
+        }),
+        viaje('VJ-2', { posiciones: [posicion('UN-2')], escolta: [unidad('UN-2', 'P-102')] }),
+      ],
+      SIN_APERTURA,
+    );
+    expect(marcas[0]?.secciones?.[0]).toMatchObject({
+      enLinea: true,
+      nota: 'Av. Reforma 1, CDMX',
+    });
+    expect(marcas[0]?.secciones?.[0]?.filas.map((f) => f.valor)).toEqual(['VJ-1', 'P-101']);
+    expect(marcas[1]?.secciones?.[0]?.nota).toBeUndefined();
+  });
+
   it('una unidad fuera de la escolta se rotula con su id y no trae ficha', () => {
     const { marcas } = construirMarcas(
       [viaje('VJ-1', { posiciones: [posicion('UN-9')] })],

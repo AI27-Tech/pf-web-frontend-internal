@@ -76,9 +76,9 @@ describe('MapaPosiciones', () => {
     const vista = render(<MapaPosiciones marcas={[A, B]} />);
 
     expect(leaflet.map).toHaveBeenCalledTimes(1);
-    expect(leaflet.xyz).toHaveBeenCalledWith(
-      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      expect.objectContaining({ attribution: expect.stringContaining('OpenStreetMap') }),
+    expect(leaflet.wms).toHaveBeenCalledWith(
+      'https://gaia.inegi.org.mx/mdmCache/service/wms',
+      expect.objectContaining({ attribution: expect.stringContaining('INEGI') }),
     );
     expect(leaflet.marker).toHaveBeenCalledWith(
       [A.lat, A.lon],
@@ -137,6 +137,28 @@ describe('MapaPosiciones', () => {
     expect(leaflet.fitBounds).toHaveBeenCalledTimes(1);
   });
 
+  it('la ficha en línea pinta la nota debajo, escapada', () => {
+    render(
+      <MapaPosiciones
+        marcas={[
+          {
+            ...A,
+            secciones: [
+              {
+                titulo: '',
+                enLinea: true,
+                nota: 'Av. Insurgentes <Sur> 100',
+                filas: [{ etiqueta: '', valor: 'VJ-1' }],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(leaflet.divIcon).toHaveBeenLastCalledWith(
+      expect.objectContaining({ html: expect.stringContaining('Av. Insurgentes &lt;Sur&gt; 100') }),
+    );
+  });
   it('usa setView para una sola unidad y vuelve a encuadrar si cambia la escolta', () => {
     const vista = render(<MapaPosiciones marcas={[A]} />);
 

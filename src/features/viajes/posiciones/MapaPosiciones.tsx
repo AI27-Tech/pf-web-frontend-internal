@@ -4,9 +4,9 @@
  * de forma perezosa desde `SeccionPosicionesViaje` para no meter Leaflet en el bundle
  * inicial ni en jsdom.
  *
- * Mapa base: OpenStreetMap estándar por defecto, con su atribución visible (pendiente de
- * aprobación del Lead: contradice DEC-174). INEGI y otros proveedores se configuran en
- * `configMapaBase.ts` (`VITE_MAPA_BASE_*`).
+ * Mapa base: servicio en línea del INEGI, también para producción (DEC-174), con la
+ * atribución de sus Términos de Libre Uso. Origen configurable en `configMapaBase.ts`
+ * (`VITE_MAPA_BASE_*`) por si el INEGI no confirma el uso productivo.
  */
 
 import { useEffect, useRef } from 'react';
@@ -18,6 +18,8 @@ import { ETIQUETA_ULTIMA_CONOCIDA } from './formatoPosicion';
 export interface SeccionMarca {
   readonly titulo: string;
   readonly enLinea?: boolean;
+  /** Solo con `enLinea`: texto secundario debajo de la línea (p. ej. la dirección). */
+  readonly nota?: string;
   readonly filas: readonly { readonly etiqueta: string; readonly valor: string }[];
 }
 
@@ -68,7 +70,11 @@ function htmlSecciones(
         const datos = seccion.filas
           .map((fila) => `<span>${escaparHtml(fila.valor)}</span>`)
           .join(`<span style="${apagado};margin:0 6px">·</span>`);
-        return `<div style="display:flex;align-items:center">${datos}${boton}</div>`;
+        // La línea no se parte; la nota sí, con un ancho máximo para no ensanchar la ficha.
+        const nota = seccion.nota
+          ? `<div style="${apagado};margin-top:2px;white-space:normal;width:max-content;max-width:18rem">${escaparHtml(seccion.nota)}</div>`
+          : '';
+        return `<div style="display:flex;align-items:center">${datos}${boton}</div>${nota}`;
       }
       const filas = seccion.filas
         .map((fila) =>
@@ -246,8 +252,7 @@ export default function MapaPosiciones({
     const firmaUnidades = [...new Set(marcas.map((m) => m.unidadId))].sort().join('|');
     if (unidadesEncuadradas.current !== firmaUnidades) {
       // Margen amplio, sobre todo a la derecha, para que ninguna etiqueta quede cortada.
-      // El encuadre no pasa de zoom 17 (el máximo del INEGI, el más bajo de los proveedores).
-      // Una sola unidad: zoom 15.
+      // maxZoom 17: el INEGI no sirve más cerca (verificado). Una sola unidad: zoom 15.
       const hayPaneles = izquierda > 0 || derecha > 0 || abajo > 0;
       // `setView` no admite relleno: con una sola unidad solo sirve si ningún panel tapa el mapa.
       if (marcas.length === 1 && !hayPaneles)

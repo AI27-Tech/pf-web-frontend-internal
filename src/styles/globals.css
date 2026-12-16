@@ -290,6 +290,11 @@ body {
   height: 100%;
 }
 
+/* BRECHA-UI: de aquí al final, estilos propios del dashboard de monitoreo que la librería no
+ * ofrece: superficie de vidrio con colores fijos, paneles flotantes, botones de icono, pestañas con
+ * tono y pie del sidebar sin borde. Las reglas `[class*='_footer_']` y `[class*='_badge_']` leen
+ * nombres internos de la librería y se rompen sin aviso si cambia su build. Ticket:
+ * https://trello.com/c/Y8K0l7pi. Al publicarse, se borran estas reglas. */
 /* Tabla de viajes del dashboard sin contorno ni líneas divisoras. */
 .tabla-sin-lineas,
 .tabla-sin-lineas * {
