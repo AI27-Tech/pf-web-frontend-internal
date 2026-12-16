@@ -132,6 +132,15 @@ describe('mock del bff: los errores usan { codigo, mensaje }', () => {
   });
 });
 
+describe('mock del bff: catálogo de GPS', () => {
+  it('GET /gps con un rol sin acceso (ejecutivo) responde 403 prohibido', async () => {
+    await esperarError(await llamar('GET', '/gps', { rol: EJE }), 403, 'prohibido');
+  });
+  it('GET /gps con un rol de monitoreo responde 200', async () => {
+    expect((await llamar('GET', '/gps', { rol: MON })).status).toBe(200);
+  });
+});
+
 describe('mock del bff: reportes', () => {
   const RUTAS = [
     '/reportes/viajes?en_curso=true',
@@ -218,6 +227,8 @@ describe('mock del bff: sin token ninguna operación responde 200', () => {
     ['emergencias', 'DELETE', '/panel/emergencias/EMG-1/reclamos/RCL-1'],
     ['emergencias', 'POST', '/panel/viajes/VJ-1003/emergencias'],
     ['emergencias', 'POST', '/panel/viajes/VJ-1003/emergencias/EMG-1/notas'],
+    // catálogo de GPS
+    ['gps', 'GET', '/gps'],
     // clientes
     ['clientes', 'GET', '/clientes'],
   ];

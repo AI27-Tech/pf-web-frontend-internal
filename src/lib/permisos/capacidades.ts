@@ -54,6 +54,8 @@ const BASE = {
   // M5: ficha técnica y bitácora
   'viaje.ficha.ver': [JO, ...MONITOREO],
   'viaje.ficha.editar': MONITOREO,
+  // Catálogo de GPS para la ficha (bff.yaml `listarGps`, DEC-158 #1): ejecutivo y cotizacion reciben 403.
+  'gps.listar': [JO, ...MONITOREO, REA],
   'viaje.bitacora.registrar': MONITOREO,
   // Posición de la escolta en el detalle (DEC-159, corte C): REA, COT y EJE reciben 403.
   'viaje.posiciones.ver': [JO, ...MONITOREO],

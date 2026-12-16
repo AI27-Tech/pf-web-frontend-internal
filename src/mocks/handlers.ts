@@ -352,7 +352,9 @@ export const handlers = [
   }),
 
   // GET /gps — catálogo registrado; el wrapper vuelve a filtrar activos como defensa.
-  http.get(path('/gps'), () => {
+  http.get(path('/gps'), ({ request }) => {
+    const denegado = autorizarMock(request, 'gps.listar');
+    if (denegado) return denegado;
     return HttpResponse.json(listarGpsMock(), { status: 200 });
   }),
 
