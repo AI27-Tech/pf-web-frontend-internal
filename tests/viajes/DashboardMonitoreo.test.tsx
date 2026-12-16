@@ -22,15 +22,10 @@ vi.mock('@/context/SessionContext', () => ({
   }),
 }));
 
-// El enlace «Ver todos los viajes» usa el router. Aquí solo se verifica el texto.
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
-    <a href={to} className={className}>
-      {children}
-    </a>
-  ),
+// Leaflet no corre en jsdom: el mapa se sustituye por un contenedor. Aquí no se prueba el mapa.
+vi.mock('@/features/viajes/posiciones/MapaPosiciones', () => ({
+  default: ({ etiqueta }: { etiqueta?: string }) => <div role="region" aria-label={etiqueta} />,
 }));
-
 const path = (segment: string) => `${API_PREFIX}${segment}`;
 const server = setupServer();
 const solicitudes: string[] = [];
@@ -55,7 +50,6 @@ const FILAS = [
     creado_en: '2026-11-03T18:00:00.000Z',
   },
 ];
-const SOLO_UN_CLIENTE = FILAS.map((fila) => ({ ...fila, cliente_id: 'CLI-1' }));
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 beforeEach(() => {
@@ -71,6 +65,10 @@ beforeEach(() => {
         cursor_siguiente: null,
       }),
     ),
+    http.get(path('/viajes/:id/posiciones'), ({ params }) =>
+      HttpResponse.json({ viaje_id: params.id, posiciones: [] }),
+    ),
+    http.get(path('/viajes/:id/asignacion'), () => HttpResponse.json({ unidades: [] })),
     http.get(path('/reportes/viajes'), ({ request }) => {
       solicitudes.push(new URL(request.url).search);
       return HttpResponse.json({
@@ -114,8 +112,7 @@ describe('DashboardMonitoreo · acceso por rol', () => {
   });
 });
 
-// TODO(rediseño): KPIs, filtros y tabla desconectados; se reactivan al volver a conectarlos.
-describe.skip('DashboardMonitoreo · vista en curso', () => {
+describe('DashboardMonitoreo · vista en curso', () => {
   it('pide solo reporteViajes en_curso=true y muestra las KPI de tránsito y aprobados', async () => {
     renderDashboard();
 
@@ -155,15 +152,14 @@ describe.skip('DashboardMonitoreo · vista en curso', () => {
 
   it('la fecha se rotula como creación: en curso ningún viaje tiene cierre', async () => {
     renderDashboard();
-    await screen.findByRole('table', { name: 'Viajes del reporte' });
-    // «Creado» es a la vez el filtro y la columna de la tabla; el rótulo de cierre no aparece.
-    expect(screen.getAllByText('Creado').length).toBeGreaterThan(1);
+    const tabla = await screen.findByRole('table', { name: 'Viajes del reporte' });
+    // «Creado» es a la vez el filtro (con dos puntos) y la columna de la tabla.
+    expect(screen.getByLabelText('Creado:')).toBeInTheDocument();
+    expect(within(tabla).getByRole('columnheader', { name: 'Creado' })).toBeInTheDocument();
     expect(screen.queryByText('Creado o cerrado')).not.toBeInTheDocument();
   });
 });
-
-// TODO(rediseño): KPIs, filtros y tabla desconectados; se reactivan al volver a conectarlos.
-describe.skip('DashboardMonitoreo · una sola vista', () => {
+describe('DashboardMonitoreo · una sola vista', () => {
   it('no ofrece selector de vista ni pestañas, y no consulta reporteEstados', async () => {
     renderDashboard();
     await screen.findByRole('table', { name: 'Viajes del reporte' });
@@ -185,54 +181,11 @@ describe.skip('DashboardMonitoreo · una sola vista', () => {
     expect(within(tabla).getByText('Bebidas del Sur')).toBeInTheDocument();
   });
 
-  it('con viajes de dos clientes ofrece el filtro de cliente y filtra por él', async () => {
-    renderDashboard();
-    await screen.findByRole('table', { name: 'Viajes del reporte' });
-    const user = userEvent.setup();
-    // El cliente es el único filtro con búsqueda ("searchable"): un combobox y no un botón.
-    await user.click(await screen.findByRole('combobox'));
-    await user.click(await screen.findByRole('option', { name: 'Bebidas del Sur' }));
-    const tabla = screen.getByRole('table', { name: 'Viajes del reporte' });
-    expect(within(tabla).getByText('VJ-B')).toBeInTheDocument();
-    expect(within(tabla).queryByText('VJ-A')).not.toBeInTheDocument();
-    expect(within(tabla).queryByText('VJ-C')).not.toBeInTheDocument();
-  });
-
-  it('con viajes de un solo cliente no ofrece el filtro de cliente', async () => {
-    server.use(
-      http.get(path('/reportes/viajes'), () =>
-        HttpResponse.json({
-          filas: SOLO_UN_CLIENTE,
-          total: SOLO_UN_CLIENTE.length,
-          proyeccion_al: '2026-11-04T10:00:00.000Z',
-          stale: false,
-        }),
-      ),
-    );
-    renderDashboard();
-    await screen.findByRole('table', { name: 'Viajes del reporte' });
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    // Solo quedan Estado y Creado.
-    expect(
-      screen.getAllByRole('button').filter((b) => b.className.includes('_trigger_')),
-    ).toHaveLength(2);
-  });
+  // El rediseño reemplazó el filtro por cliente con la búsqueda por viaje. `filtrosViajes` aún
+  // sabe filtrar por cliente (y lo prueba); falta la decisión de Producto de si vuelve a la barra.
+  it.todo('con viajes de dos clientes ofrece el filtro de cliente y filtra por él');
 });
-
-// TODO(rediseño): KPIs, filtros y tabla desconectados; se reactivan al volver a conectarlos.
-describe.skip('DashboardMonitoreo · enlace a la bandeja', () => {
-  it('«Ver todos los viajes» es un hipervínculo a /viajes con aspecto de enlace', async () => {
-    renderDashboard();
-    await screen.findByRole('table', { name: 'Viajes del reporte' });
-    const enlace = screen.getByRole('link', { name: 'Ver todos los viajes' });
-    expect(enlace).toHaveAttribute('href', '/viajes');
-    // El reinicio de estilos de Tailwind deja los enlaces como texto: color primario y subrayado.
-    expect(enlace).toHaveClass('text-primary', 'underline');
-  });
-});
-
-// TODO(rediseño): KPIs, filtros y tabla desconectados; se reactivan al volver a conectarlos.
-describe.skip('DashboardMonitoreo · estados de la vista', () => {
+describe('DashboardMonitoreo · estados de la vista', () => {
   it('sin viajes muestra el mensaje de vacío', async () => {
     server.use(
       http.get(path('/reportes/viajes'), () =>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pagination, Table, type Column } from '@ai27-tech/ui';
 
 import type { FilaViaje } from '@/lib/contracts/reportes';
@@ -17,6 +18,7 @@ export interface TarjetaViajesProps {
   readonly onPaginaChange: (pagina: number) => void;
   readonly onTamanoChange: (tamano: number) => void;
   readonly onSeleccionar?: (viajeId: string) => void;
+  readonly vacio?: ReactNode;
 }
 
 function columnasViajes(nombresCliente: Readonly<Record<string, string>>): Column<FilaViaje>[] {
@@ -60,6 +62,7 @@ export function TarjetaViajes({
   onPaginaChange,
   onTamanoChange,
   onSeleccionar,
+  vacio,
 }: TarjetaViajesProps) {
   const total = filas?.length ?? 0;
   const visibles = filas ? paginar(filas, pagina, tamano) : [];
@@ -68,18 +71,24 @@ export function TarjetaViajes({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-        <Table<FilaViaje>
-          className="tabla-sin-lineas"
-          aria-label="Viajes del reporte"
-          data={visibles}
-          rowKey={(fila) => fila.viaje_id}
-          columns={columnasViajes(nombresCliente)}
-          hoverable
-          {...(onSeleccionar && { onRowClick: (fila: FilaViaje) => onSeleccionar(fila.viaje_id) })}
-          stickyHeader
-          loading={filas === null}
-          loadingRows={tamano}
-        />
+        {vacio ? (
+          <div style={{ padding: 'var(--ui-space-4)' }}>{vacio}</div>
+        ) : (
+          <Table<FilaViaje>
+            className="tabla-sin-lineas"
+            aria-label="Viajes del reporte"
+            data={visibles}
+            rowKey={(fila) => fila.viaje_id}
+            columns={columnasViajes(nombresCliente)}
+            hoverable
+            {...(onSeleccionar && {
+              onRowClick: (fila: FilaViaje) => onSeleccionar(fila.viaje_id),
+            })}
+            stickyHeader
+            loading={filas === null}
+            loadingRows={tamano}
+          />
+        )}
       </div>
       {mostrarPaginacion && (
         <div style={{ padding: 'var(--ui-space-3) var(--ui-space-4)' }}>

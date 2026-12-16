@@ -14,31 +14,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Alert, PageHeader, Skeleton, Stack } from '@ai27-tech/ui';
+import { Alert, Inline, PageHeader, Skeleton, Stack } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { SinPermiso } from '@/components/permisos/SinPermiso';
 import { useSession } from '@/context/SessionContext';
 import { useNombresCliente } from '@/features/conversaciones/useNombresCliente';
 import { ApiError, esProhibido } from '@/lib/api/errors';
 import { obtenerFicha } from '@/lib/api/fichaTecnica';
+import { useMiAlcance } from '@/features/viajes/useMiAlcance';
 import { puede } from '@/lib/permisos';
 import { ESTADOS_EN_CURSO } from '@/features/viajes/posiciones/estadosEnCurso';
-import {
-  ETIQUETA_ULTIMA_CONOCIDA,
-  textoMovimiento,
-  textoRumbo,
-  textoVelocidad,
-} from '@/features/viajes/posiciones/formatoPosicion';
-import { textoHoraPosicion } from '@/features/viajes/posiciones/textoHoraPosicion';
-import { usePosicionesViaje } from '@/features/viajes/posiciones/usePosicionesViaje';
-import { custodiosLegibles } from '@/features/viajes/unidadLegible';
-import type { SeccionMarca } from '@/features/viajes/posiciones/MapaPosiciones';
+import { usePosicionesViajes } from '@/features/viajes/posiciones/usePosicionesViajes';
+import { construirMarcas } from './marcasMapa';
+import { MensajeVacio } from './MensajeVacio';
 import { MenuAccionesViaje } from './MenuAccionesViaje';
 import { PanelDetalleViaje } from './PanelDetalleViaje';
 import { PanelHistoricoViaje } from './PanelHistoricoViaje';
 import { PanelRutaViaje } from './PanelRutaViaje';
 import { FilaKpis } from './FilaKpis';
 import { FiltrosDashboard } from './FiltrosDashboard';
+import { IndicadorFrescura } from './IndicadorFrescura';
 import { filtrarViajes, FILTROS_INICIALES, type FiltrosViajes } from './filtrosViajes';
 import { TAMANOS_PAGINA, ajustarPagina } from './paginar';
 import { TarjetaViajes } from './TarjetaViajes';
@@ -57,13 +52,6 @@ const ALTO_INFERIOR_REM = 14;
 
 /** Ancho de la lista flotante. */
 const ANCHO_LISTA = 'min(34rem, calc(100% - 2 * var(--ui-space-4)))';
-
-const VACIO = '—';
-
-/** El tracto cuenta como informado si algún campo trae texto. */
-function tractoInformado(tracto: Record<string, unknown> | null): boolean {
-  return Object.values(tracto ?? {}).some((valor) => String(valor ?? '').trim().length > 0);
-}
 
 /** Zona del mapa que tapan los paneles flotantes. */
 function rellenoPaneles(detalle: boolean, listaAbierta: boolean) {
@@ -127,126 +115,70 @@ function DashboardAutorizado() {
   const filas = d.viajes ? filtrarViajes(d.viajes.filas, filtros, new Date()) : null;
   const paginaVigente = ajustarPagina(pagina, filas?.length ?? 0, tamano);
 
-  // Maqueta: un solo viaje, el primero en curso con posición.
-  const viajeId = d.viajes?.filas.find((fila) => ESTADOS_EN_CURSO.includes(fila.estado))?.viaje_id;
-  const posiciones = usePosicionesViaje(viajeId ?? '', {
-    habilitado: Boolean(viajeId) && !d.esProhibido && puede(usuario?.rol, 'viaje.posiciones.ver'),
-    enCurso: true,
+  // Mapa: la escolta de CADA viaje en curso del reporte, ligada al número de su viaje. Hoy son
+  // una o dos lecturas por viaje; la lectura de flota (`brief-endpoint-flota.md`) las reemplaza.
+  const viajesEnCurso = [
+    ...new Set(
+      (d.viajes?.filas ?? [])
+        .filter((fila) => ESTADOS_EN_CURSO.includes(fila.estado))
+        .map((fila) => fila.viaje_id),
+    ),
+  ];
+  const flota = usePosicionesViajes(viajesEnCurso, {
+    habilitado: !d.esProhibido && puede(usuario?.rol, 'viaje.posiciones.ver'),
   });
 
-  // Ficha del viaje abierto: tracto del flotante del punto. Solo con un viaje seleccionado.
-  const verDetalleEnMapa = viajeSeleccionado !== null && viajeSeleccionado === viajeId;
+  // Ficha técnica del viaje abierto: el tracto del flotante del punto.
   const accessToken = sesion?.accessToken ?? '';
+  const viajeEnMapa =
+    viajeSeleccionado !== null && viajesEnCurso.includes(viajeSeleccionado)
+      ? viajeSeleccionado
+      : null;
   const ficha = useQuery({
-    queryKey: ['ficha', viajeId],
-    queryFn: () => obtenerFicha(viajeId ?? '', accessToken),
+    queryKey: ['ficha', viajeEnMapa],
+    queryFn: () => obtenerFicha(viajeEnMapa ?? '', accessToken),
     retry: false,
-    enabled: verDetalleEnMapa && accessToken.length > 0 && puede(usuario?.rol, 'viaje.ficha.ver'),
+    enabled:
+      viajeEnMapa !== null && accessToken.length > 0 && puede(usuario?.rol, 'viaje.ficha.ver'),
   });
   const tracto = ficha.data?.tracto ?? null;
 
-  const marcas = useMemo(() => {
-    const unidades = new Map(posiciones.escolta.map((u) => [u.id, u]));
-    return posiciones.posiciones.map((p) => {
-      const unidad = unidades.get(p.unidad_id);
-      // Líneas extra del resumen: posición vieja (503) y unidad sin señal (DEC-165, PR #42 y #56).
-      const sinSenal = p.movimiento === 'sin_senal';
-      const avisos = [
-        ...(posiciones.ultimaConocida ? [{ etiqueta: '', valor: ETIQUETA_ULTIMA_CONOCIDA }] : []),
-        ...(sinSenal
-          ? [{ etiqueta: '', valor: textoMovimiento('sin_senal', p.located_at) ?? '' }]
-          : []),
-      ];
-      const resumen: SeccionMarca | undefined = unidad
-        ? {
-            titulo: 'Escolta',
-            filas: [
-              { etiqueta: 'Viaje', valor: viajeId ?? VACIO },
-              { etiqueta: 'Unidad', valor: unidad.vehiculo?.economico || unidad.vehiculo_id },
-              ...avisos,
-            ],
-          }
-        : undefined;
-      const estado = sinSenal ? null : textoMovimiento(p.movimiento, p.located_at);
-      const posicion: SeccionMarca = {
-        titulo: 'Posición',
-        filas: [
-          ...(estado ? [{ etiqueta: 'Estado', valor: estado }] : []),
-          { etiqueta: 'Reporte', valor: textoHoraPosicion(p.located_at) },
-          { etiqueta: 'Velocidad', valor: textoVelocidad(p.velocidad) },
-          { etiqueta: 'Rumbo', valor: textoRumbo(p.rumbo) },
-          ...(p.direccion ? [{ etiqueta: 'Dirección', valor: p.direccion }] : []),
-        ],
-      };
-      const completa = verDetalleEnMapa && fichaExpandida;
-      const secciones: SeccionMarca[] | undefined = !resumen
-        ? undefined
-        : completa
-          ? [
-              {
-                ...resumen,
-                filas: [
-                  ...resumen.filas,
-                  ...(unidad && unidad.custodios_ids.length > 0
-                    ? custodiosLegibles(unidad)
-                        .split(', ')
-                        .map((nombre) => ({ etiqueta: 'Custodio', valor: nombre }))
-                    : [{ etiqueta: 'Custodio', valor: VACIO }]),
-                ],
-              },
-              posicion,
-              {
-                titulo: 'Tracto',
-                filas: tractoInformado(tracto)
-                  ? [
-                      { etiqueta: 'Placas', valor: tracto?.placas || VACIO },
-                      { etiqueta: 'Económico', valor: tracto?.economico || VACIO },
-                      { etiqueta: 'Marca', valor: tracto?.marca || VACIO },
-                      { etiqueta: 'Modelo', valor: tracto?.modelo || VACIO },
-                      { etiqueta: 'Color', valor: tracto?.color || VACIO },
-                    ]
-                  : [
-                      {
-                        etiqueta: '',
-                        valor: ficha.isPending ? 'Cargando…' : 'Sin tracto informado.',
-                      },
-                    ],
-              },
-            ]
-          : [{ ...resumen, titulo: '', enLinea: true }];
-      return {
-        unidadId: p.unidad_id,
-        etiqueta: unidad && viajeId ? viajeId : p.unidad_id,
-        lat: p.lat,
-        lon: p.lon,
-        ultimaConocida: posiciones.ultimaConocida,
-        ...(sinSenal && { sinSenal }),
-        ...(secciones && { secciones }),
-        ...(secciones && verDetalleEnMapa && { alternable: { expandida: fichaExpandida } }),
-      };
-    });
-  }, [
-    posiciones.posiciones,
-    posiciones.escolta,
-    posiciones.ultimaConocida,
-    verDetalleEnMapa,
-    fichaExpandida,
-    viajeId,
-    tracto,
-    ficha.isPending,
-  ]);
+  const { marcas, viajePorUnidad, primeraUnidadPorViaje } = useMemo(
+    () =>
+      construirMarcas(flota.viajes, {
+        seleccionado: viajeEnMapa,
+        fichaExpandida,
+        tracto,
+        tractoCargando: ficha.isPending,
+      }),
+    [flota.viajes, viajeEnMapa, fichaExpandida, tracto, ficha.isPending],
+  );
 
   const relleno = rellenoPaneles(hayDetalle, panelAbierto);
 
-  const unidadEnfocada = verDetalleEnMapa ? marcas[0]?.unidadId : undefined;
+  const unidadEnfocada = viajeSeleccionado
+    ? primeraUnidadPorViaje.get(viajeSeleccionado)
+    : undefined;
 
-  // Un 403 de posiciones no rompe el dashboard: el mapa queda sin marcas.
-  const errorPosiciones = posiciones.error && !esProhibido(posiciones.error);
-  const degradado = posiciones.error instanceof ApiError && posiciones.error.kind === 'degradado';
+  // Un 403 de posiciones no rompe el dashboard: ese viaje queda sin marcas.
+  const errorDePosiciones = flota.viajes.find((v) => v.error && !esProhibido(v.error))?.error;
+  const errorPosiciones = Boolean(errorDePosiciones);
+  const degradado = errorDePosiciones instanceof ApiError && errorDePosiciones.kind === 'degradado';
+  const hayUltimaConocida = flota.viajes.some((v) => v.ultimaConocida);
+  // El viaje abierto no trae posición: se explica en el mapa.
+  const abiertoSinPosicion =
+    viajeSeleccionado !== null &&
+    !flota.cargando &&
+    !flota.viajes.find((v) => v.viajeId === viajeSeleccionado)?.error &&
+    !primeraUnidadPorViaje.has(viajeSeleccionado);
   const errorReporte = !d.esProhibido && d.error && !d.viajes;
-  const cargando = d.cargando || (Boolean(viajeId) && posiciones.cargando);
+  const cargando = d.cargando || flota.cargando;
 
   const sinReporte = d.esProhibido || errorReporte;
+
+  // Con el reporte vacío, un rol con alcance propio distingue «sin clientes asignados» de «sin
+  // viajes» (DEC-149 #24). Otro rol no emite la petición.
+  const alcance = useMiAlcance(!sinReporte && d.vacio && puede(usuario?.rol, 'alcance.leerPropio'));
 
   return (
     <div
@@ -269,7 +201,18 @@ function DashboardAutorizado() {
             padding: 'var(--ui-space-3) var(--ui-space-6)',
           }}
         >
-          <PageHeader title={TITULO} />
+          <PageHeader
+            title={TITULO}
+            {...(!sinReporte &&
+              d.viajes && {
+                // Un tablero atrasado se ve atrasado (DEC-033): la frescura se muestra siempre.
+                description: (
+                  <Inline gap={2} align="center" wrap={false} aria-label="Frescura del reporte">
+                    <IndicadorFrescura proyeccion={d.viajes} />
+                  </Inline>
+                ),
+              })}
+          />
           {/* Con un viaje abierto, el menú de acciones ocupa el lugar de los indicadores. */}
           {!sinReporte &&
             (viajeSeleccionado !== null ? (
@@ -300,7 +243,7 @@ function DashboardAutorizado() {
             {errorPosiciones && (
               <Alert variant="warning">
                 {degradado
-                  ? posiciones.ultimaConocida
+                  ? hayUltimaConocida
                     ? 'No se pudo actualizar la posición de la escolta. Se muestra la última posición conocida de cada unidad.'
                     : 'No se pudo consultar la posición de la escolta por ahora. Se mostrará en cuanto el servicio responda.'
                   : 'No se pudo cargar la posición de la escolta.'}
@@ -325,13 +268,13 @@ function DashboardAutorizado() {
               posicionZoom="topright"
               {...(unidadEnfocada && { unidadEnfocada })}
               rellenoPaneles={relleno}
-              onMarcaClick={() => seleccionarViaje(viajeId ?? null)}
+              onMarcaClick={(unidadId) => seleccionarViaje(viajePorUnidad.get(unidadId) ?? null)}
               onAlternarFicha={() => setFichaExpandida((abierta) => !abierta)}
               etiqueta="Mapa de las escoltas en curso"
             />
           </Suspense>
         </div>
-        {verDetalleEnMapa && !cargando && !posiciones.error && marcas.length === 0 && (
+        {abiertoSinPosicion && (
           <div
             role="status"
             className="ficha-vidrio ui-text-body-xs"
@@ -396,6 +339,7 @@ function DashboardAutorizado() {
                     setPagina(1);
                   }}
                   onSeleccionar={seleccionarViaje}
+                  {...(d.vacio && { vacio: <MensajeVacio alcance={alcance} /> })}
                 />
               </div>
             </aside>

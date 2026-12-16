@@ -8,7 +8,7 @@
  * muestra el respaldo al `unidad_id`.
  *
  * `posicionesMovimientoDemo` suma los cuatro valores de `movimiento` y una unidad sin él;
- * es lo que sirve `VJ-1001` en `dev:mock`. Cualquier otro viaje responde lista vacía. El
+ * es lo que sirve `VJ-1001` en `dev:mock`; `VJ-1006` y `VJ-1010` traen una unidad en marcha. Cualquier otro viaje responde lista vacía. El
  * 503 se prueba con `server.use`.
  */
 import { http, HttpResponse } from 'msw';
@@ -102,7 +102,44 @@ export function posicionesMovimientoDemo(ahora: Date = new Date()): PosicionUnid
   ];
 }
 
-const VIAJES_CON_POSICION: ReadonlySet<string> = new Set(['VJ-1001']);
+/**
+ * Posición de la escolta de los otros viajes en recorrido de la semilla (`VJ-1006` con `UN-1005`
+ * y `VJ-1010` con `UN-1007`), para ver varios viajes en el mapa del dashboard. Sintética.
+ */
+function posicionOtroViaje(ahora: Date, viajeId: string): PosicionUnidad[] {
+  const hace = (ms: number) => new Date(ahora.getTime() - ms).toISOString();
+  const datos: Record<
+    string,
+    Pick<PosicionUnidad, 'unidad_id' | 'lat' | 'lon' | 'rumbo' | 'velocidad'>
+  > = {
+    'VJ-1006': { unidad_id: 'UN-1005', lat: 19.3925, lon: -99.0707, rumbo: 80, velocidad: 54 },
+    'VJ-1010': { unidad_id: 'UN-1007', lat: 19.4702, lon: -99.2113, rumbo: 200, velocidad: 38 },
+  };
+  const unidad = datos[viajeId];
+  if (!unidad) return [];
+  return [
+    {
+      ...unidad,
+      fuente: 'motive',
+      objeto: 'unidad',
+      located_at: hace(30_000),
+      received_at: hace(28_000),
+      estado_vehiculo: 'vehicle_moving',
+      movimiento: 'en_marcha',
+    },
+  ];
+}
+function posicionesDe(id: string): PosicionUnidad[] {
+  // La demo de `VJ-1001` suma unidades ajenas a su escolta para ver los cuatro estados. Una de
+  // ellas usaba `UN-1005`, que es la escolta de `VJ-1006`: se renombra para que dos viajes del
+  // mapa del dashboard no compartan unidad.
+  if (id === 'VJ-1001') {
+    return posicionesMovimientoDemo().map((p) =>
+      p.unidad_id === 'UN-1005' ? { ...p, unidad_id: 'UN-1099' } : p,
+    );
+  }
+  return posicionOtroViaje(new Date(), id);
+}
 
 export const handlersPosiciones = [
   http.get(`${API_PREFIX}/viajes/:id/posiciones`, ({ params, request }) => {
@@ -111,7 +148,7 @@ export const handlersPosiciones = [
     if (denegado) return denegado;
     return HttpResponse.json({
       viaje_id: id,
-      posiciones: VIAJES_CON_POSICION.has(id) ? posicionesMovimientoDemo() : [],
+      posiciones: posicionesDe(id),
     });
   }),
 ];

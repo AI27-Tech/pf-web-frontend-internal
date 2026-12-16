@@ -121,7 +121,6 @@ describe('acceso al dashboard por rol', () => {
   });
 });
 
-// TODO(rediseño): la tabla está desconectada; se reactiva al volver a conectarla.
 describe('mapa del dashboard', () => {
   it('pide los viajes en curso y pone en el mapa las posiciones de los viajes en ruta', async () => {
     rolActual = 'monitorista';
@@ -137,7 +136,7 @@ describe('mapa del dashboard', () => {
   });
 });
 
-describe.skip('contenido del dashboard', () => {
+describe('contenido del dashboard', () => {
   it('abre en "En curso" y no manda ni aplica filtro por cliente', async () => {
     rolActual = 'monitorista';
     servir();
