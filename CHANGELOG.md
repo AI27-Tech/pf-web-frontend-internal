@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026:12:16 17:40
+
+**Resumen:** Revisión del PR #61. Se registra la deuda del peer de eslint y la prueba de fecha y hora usa el título real del diálogo.
+**Cambios:**
+
+- **`docs/DEUDA-TECNICA.md`:** nueva entrada: `eslint-plugin-jsx-a11y@6.10.2` declara peer `eslint` hasta 9 y el repo usa 10.10.0; se actualiza cuando el plugin lo soporte.
+- **`tests/accesibilidad/tecladoDialogosCriticos.test.tsx`:** el diálogo de fecha y hora se monta con el título de producción («Completar fecha y hora del servicio»).
+  **Archivos modificados:** `docs/DEUDA-TECNICA.md`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:16 17:15
 
 **Resumen:** Accesibilidad de los diálogos del panel y lint `jsx-a11y` (tarjeta «Accesibilidad: diálogos con foco y teclado, y lint jsx-a11y»). Los diálogos ya usan `Modal` de `@ai27-tech/ui`, que da foco al abrir, trampa de foco, cierre con Escape y retorno del foco; se agregan pruebas de teclado para los críticos y se corrigen los errores que no se anunciaban.
