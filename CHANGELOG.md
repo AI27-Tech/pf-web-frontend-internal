@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:16 15:00
+
+**Resumen:** Dos hallazgos menores de la segunda revisión del PR #60. Una falla al leer el alcance ya no se muestra como «sin viajes», y los avisos de posición del mapa se calculan sobre todos los viajes.
+**Cambios:**
+
+- **`MensajeVacio`:** si falla la lectura del alcance, muestra «No se pudo revisar tus clientes asignados.» con «Reintentar» (`BloqueError`), en lugar de «Sin viajes para mostrar.».
+- **`avisosPosiciones.ts` (nuevo):** calcula los avisos de posición sobre todos los viajes, sin los 403. Un viaje degradado y otro con fallo duro dan un aviso cada uno; antes solo contaba el primer error. `DashboardMonitoreo` pinta un `Alert` por aviso. Los textos no cambian.
+- **Pruebas:** `avisosPosiciones.test.ts` (sin errores, solo 403, degradado con y sin lectura previa, y errores mixtos en los dos órdenes) y, en `DashboardMonitoreo.test.tsx`, la falla del alcance con reintento.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores. `vitest`: 161 archivos, 2240 pruebas y 1 `todo`. `playwright e2e/dashboard-y-expediente.spec.ts`: 3 de 3.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`MensajeVacio.tsx`, `DashboardMonitoreo.tsx`, `avisosPosiciones.ts`)
+- `tests/viajes/` (`avisosPosiciones.test.ts`, `DashboardMonitoreo.test.tsx`), `CHANGELOG.md`
+
 ## 2026:12:16 13:30
 
 **Resumen:** Revisión del PR #59. `POST /viajes/:id/transiciones` del mock responde 401 sin token aunque el cuerpo esté vacío o sea JSON inválido.
