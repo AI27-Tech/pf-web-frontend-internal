@@ -1,4 +1,4 @@
-/* Contenido del panel inferior del dashboard (maqueta). */
+/* Contenido del panel inferior del dashboard: detalle del viaje abierto. */
 import { useState, type ReactNode } from 'react';
 import { CalendarClock, Clock, Pencil } from 'lucide-react';
 import { Alert, Modal, Skeleton, Timeline } from '@ai27-tech/ui';

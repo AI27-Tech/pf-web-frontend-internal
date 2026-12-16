@@ -1,15 +1,18 @@
 /*
  * Dashboard de monitoreo, rediseño (rama `feat/dashboard-redesign`, referencia: Vista de flota de
- * Motive). Maqueta: el mapa ocupa toda el área de contenido, con la escolta de UN viaje (el primero
- * en curso con posición del reporte). Las posiciones de todos los viajes dependen de una lectura
- * de flota que el contrato aún no tiene (ver
- * `.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`).
+ * Motive). El mapa de las escoltas ocupa toda el área de contenido y el resto flota sobre él.
  *
- * Arriba, una sección con el título y los selects Estado y Creado (`FiltrosDashboard`) a la
- * izquierda y los indicadores de viajes en tránsito y aprobados (`FilaKpis`) a la derecha. Debajo,
- * la lista de viajes (`TarjetaViajes`), sección aparte pegada a la izquierda, y el mapa.
+ * Cabecera: título con la frescura del reporte (`IndicadorFrescura`) y, a la derecha, los
+ * indicadores de viajes (`FilaKpis`) o, con un viaje abierto, su menú de acciones
+ * (`MenuAccionesViaje`). Los avisos de error del reporte y de la posición van debajo.
  *
- * Desconectado por ahora: la frescura del reporte (`IndicadorFrescura`, en esta carpeta).
+ * Mapa: un punto por cada viaje en curso del reporte, con el número del viaje; un clic abre ese
+ * viaje. Hoy son una o dos lecturas por viaje (`usePosicionesViajes`); la lectura de flota que
+ * las reemplaza espera al contrato (`.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`).
+ *
+ * Lista flotante a la izquierda (`TarjetaViajes`, con los filtros de `FiltrosDashboard`): al
+ * abrir un viaje se oculta. Con un viaje abierto aparecen el detalle abajo (`PanelDetalleViaje`)
+ * y, a la derecha, el histórico y la ruta (`PanelHistoricoViaje`, `PanelRutaViaje`).
  */
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
@@ -44,7 +47,7 @@ import { useDashboardMonitoreo } from './useDashboardMonitoreo';
 const MapaPosiciones = lazy(() => import('@/features/viajes/posiciones/MapaPosiciones'));
 
 const TITULO = 'Dashboard de Monitoreo';
-/** Ancho del panel lateral del detalle (maqueta). */
+/** Ancho del panel derecho (histórico y ruta). */
 const ANCHO_LATERAL = '28rem';
 
 /** Alto del panel inferior, en rem. */
@@ -88,7 +91,7 @@ function DashboardAutorizado() {
   const { avisos, avisar, avisarFalloDeAccion, cerrarAviso } = useAvisosDashboard();
 
   const [panelAbierto, setPanelAbierto] = useState(true);
-  // Viaje con el que se abrieron los paneles de detalle (maqueta: aún sin contenido).
+  // Viaje abierto: con él se muestran los paneles de detalle, histórico y ruta.
   const [viajeSeleccionado, setViajeSeleccionado] = useState<string | null>(null);
   const hayDetalle = viajeSeleccionado !== null;
   // Último viaje abierto.

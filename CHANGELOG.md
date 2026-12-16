@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 2026:12:16 11:30
+
+**Resumen:** Rediseño del dashboard de monitoreo. El mapa ocupa toda el área de contenido y el resto flota sobre él: lista de viajes, detalle, histórico, ruta y menú de acciones. Cada viaje en curso tiene su punto en el mapa, ligado a su número. Solo datos que la plataforma ya entrega. Sustituye la entrada «parte 1» de este rediseño.
+**Cambios:**
+
+- **Mapa (`MapaPosiciones`):** `DashboardMonitoreo` pinta la escolta de cada viaje en curso del reporte. El punto lleva el número del viaje si la unidad está en su escolta, y el de la unidad si no. Un clic en el punto abre ese viaje. Solo el viaje abierto muestra la ficha completa, con botón para plegarla; los demás muestran una línea. `construirMarcas` (`marcasMapa.ts`) arma las marcas. La ficha se pliega o se muestra con un botón de icono y el encuadre deja libre la zona que tapan los paneles.
+- **Lecturas:** `usePosicionesViajes` hace una lectura de posiciones y una de escolta por viaje en curso, con las mismas claves de caché que `usePosicionesViaje`. Un 403 o 404 invalida solo ese viaje; un 503 o error degradado conserva la última lectura como «última posición conocida». Mientras el contrato no tenga lectura de flota (`.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`), son N lecturas desde el navegador.
+- **Lista flotante (`TarjetaViajes`):** viajes del reporte con los filtros Estado y Creado (`FiltrosDashboard`), paginación y un botón para ocultarla. El filtro por cliente y el enlace «Ver todos los viajes» ya no existen en el diseño. Con el reporte vacío, `MensajeVacio` distingue «sin clientes asignados» de «sin viajes» (DEC-149 #24).
+- **Cabecera:** título con el indicador de frescura del reporte (`IndicadorFrescura`) y, a la derecha, los KPIs (`FilaKpis`) o, con un viaje abierto, el menú de acciones (`MenuAccionesViaje`).
+- **Viaje abierto:** panel inferior con el detalle (`PanelDetalleViaje`, con los avisos «Sin señal» y «No se pudo actualizar»), y panel derecho con el histórico (`PanelHistoricoViaje`, pestañas con color) y la ruta (`PanelRutaViaje`). La bitácora usa `RegistroLista`.
+- **Menú lateral:** `SesionSidebar` sustituye a `SessionTopbar`: la sesión va en el menú lateral y se retira la barra superior.
+- **Estilos:** efecto de vidrio para la lista, las fichas y los paneles (`.lista-vidrio`, `.ficha-vidrio`; variables `--fondo-vidrio`, `--borde-vidrio`, `--sombra-vidrio`, `--filtro-vidrio`), sin tocar el control de zoom.
+- **Mocks:** `src/mocks/posiciones.ts` sirve posiciones de VJ-1006 (`UN-1005`) y VJ-1010 (`UN-1007`) además de VJ-1001. La unidad demo de VJ-1001 pasa de `UN-1005` a `UN-1099` para no chocar con VJ-1006.
+- **Integración con `pf-wfi-d`:** se resuelven los conflictos de `MapaPosiciones.tsx` y `CHANGELOG.md` conservando ambos cambios. El encuadre de una sola unidad usa `setView` solo cuando ningún panel cubre el mapa. `HistoricoViaje.tsx` toma la versión de #58; `PanelHistoricoViaje` importa de `historico/incidencias/ResolucionForm` y `historico/presentacion`. `usePosicionesViajes` conserva a propósito la huella como única dependencia de su `useMemo`.
+- **Pruebas:** se reactivan `DashboardMonitoreo.test.tsx` y `DashboardRoles.test.tsx` (el mapa se sustituye en el primero; la prueba del filtro por cliente queda como `it.todo`), se reescribe `e2e/dashboard-y-expediente.spec.ts` y se agregan `marcasMapa.test.ts` y `DashboardMapaViajes.test.tsx`. `tsconfig.node.json` incluye `e2e` en el chequeo de tipos; por eso `e2e/screen-navigation.spec.ts` usa `element.ownerDocument.activeElement === element` y evita el error TS2584.
+  **Decisiones:** una lectura por viaje (N lecturas) hasta que exista la lectura de flota. La fila de la lista es por viaje, no por unidad. Los KPIs se conservan en la cabecera. Sin búsqueda por económico o placas por ahora.
+  **Pendientes:** el panel inferior se recorta con el aviso «Sin señal» (tope de 16 rem) y la etiqueta «Fecha y hora del servidor» se trunca; sin revisión responsive ni de roles distintos de administrador y monitorista; colores de vidrio fijos en CSS (BRECHA-UI) y selectores frágiles `_footer_` y `_badge_` en pruebas.
+  **Verificación:** `tsc --build`, `eslint --max-warnings=0` y `prettier --check` sin errores. `vitest`: 160 archivos, 2231 pruebas pasan, 1 `todo` y 1 falla solo con el `.env.local` local (`MapaPosiciones.test.tsx` espera INEGI y el entorno local usa OpenStreetMap; no falla sin ese archivo). `playwright e2e/dashboard-y-expediente.spec.ts`: 3 de 3.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `marcasMapa.ts`, `MensajeVacio.tsx`, `TarjetaViajes.tsx`, `FiltrosDashboard.tsx`, `FilaKpis.tsx`, `TarjetaKpi.tsx`, `MenuAccionesViaje.tsx`, `PanelDetalleViaje.tsx`, `PanelHistoricoViaje.tsx`, `PanelRutaViaje.tsx`, `RegistroLista.tsx`, `registroLista.module.css`, `ToastsDashboard.tsx`, `useAvisosDashboard.ts`, `filtrosViajes.ts`)
+- `src/features/viajes/posiciones/` (`MapaPosiciones.tsx`, `usePosicionesViajes.ts`, `textoHoraPosicion.ts`, `estadosEnCurso.ts`), `src/mocks/posiciones.ts`, `src/styles/globals.css`
+- `src/components/layout/` (`SesionSidebar.tsx`, `AppShell.tsx`, `NavigationSidebar.tsx`, `index.ts`; se elimina `SessionTopbar.tsx`), `tsconfig.node.json`
+- `tests/viajes/` (`DashboardMonitoreo`, `DashboardRoles`, `DashboardMapaViajes`, `marcasMapa`, `MapaPosiciones`), `tests/layout/`, `e2e/dashboard-y-expediente.spec.ts`, `e2e/screen-navigation.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:15 16:41
 
 **Resumen:** Refactor sin cambio de comportamiento, Fase 1 de «Detalle y histórico del viaje: separar secciones y unificar avisos». Un solo mecanismo de avisos con limpieza de temporizadores y `HistoricoViaje` dividido por sección. El detalle del viaje queda para la Fase 2.
@@ -247,17 +271,6 @@
 - `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/afordancias.ts`, `src/features/catalogos/enlaceMotive/*`
 - `src/mocks/enlacesMotive.ts`, `src/mocks/handlers.ts`, `src/mocks/roster.ts`
 - `tests/catalogos/Catalogos.test.tsx`, `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `e2e/solicitudes-y-catalogos.spec.ts`
-
-## 2026:12:10 13:00
-
-**Resumen:** Rediseño del dashboard de monitoreo, parte 1: el mapa de las escoltas ocupa la pantalla. Los demás elementos quedan desconectados y se reconectan por partes. Solo datos que la plataforma ya entrega.
-**Cambios:**
-
-- **Dashboard:** `DashboardMonitoreo` muestra solo el mapa de `MapaPosiciones` (base: PR #42), a pantalla completa, con la escolta de UN viaje: el primero en curso con posición del reporte, vía `usePosicionesViaje`. Es una maqueta; las posiciones de toda la flota esperan una lectura de flota del contrato (ver `.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`). Fila de KPIs, filtros, tabla y frescura del reporte siguen en su carpeta, sin montar.
-- **`MapaPosiciones`:** acepta `alto` y `etiqueta` (por defecto, los del detalle del viaje).
-- **Pruebas:** se agrega la del mapa del dashboard; las de KPIs, filtros y tabla quedan en `skip` con TODO, igual que el e2e de indicadores.
-  **Archivos modificados:**
-- `src/features/monitoreo/dashboard/DashboardMonitoreo.tsx`, `src/features/viajes/posiciones/{MapaPosiciones.tsx,estadosEnCurso.ts}`, `tests/viajes/{DashboardMonitoreo,DashboardRoles}.test.tsx`, `e2e/dashboard-y-expediente.spec.ts`, `CHANGELOG.md`
 
 ## 2026:12:08 19:00
 
