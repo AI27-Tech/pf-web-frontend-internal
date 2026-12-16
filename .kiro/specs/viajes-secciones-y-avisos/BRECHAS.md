@@ -37,7 +37,7 @@ La tarjeta cita 797, 577, 447 y 410 líneas. El código tiene 958, 767, 677 y 36
 
 Se buscó en decision-log.md, HARNESS.md y los steering del repo de contexto, y en el panel (.kiro/steering, README, plantilla de PR). **No existe** decisión ni documento sobre: un manejador de avisos o `useToast` en la librería, el límite de 400 líneas por archivo (no hay regla `max-lines` en el lint) ni una convención de nombres de rama **en esas fuentes**. Sí existe `argos-context/git-workflow.md` (ver B-8), que se confirmó después. B-1 sigue abierta; B-2 quedó decidida. La plantilla de PR del panel sí lista el tipo «Refactor (sin cambio de comportamiento)».
 
-## B-7. Contrato racer.56 y checkout local
+## B-7. Contrato tracer.56 y checkout local
 
 - El último tag es `v0.1.0-tracer.56` (E2-T15, DEC-170): agrega `canal` a `ViajeDetalle` y `PosicionesViaje`. El panel fija `tracer.55`, así que no lo usa todavía. No se sube el pin en este spec.
 - Efecto en esta tarea: E2-T15 PR 4 agregará un aviso de canal caído en `DetalleViaje` y exige que el panel **conserve `canal`** cuando reemplaza el detalle con la respuesta de `transicionarViaje`, `fijarEta` o `completarFechaHora` (esas respuestas lo omiten). Los hooks de ETA, fecha y hora y transición de la Fase 2 no deben perder ese dato.
