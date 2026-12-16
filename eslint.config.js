@@ -3,6 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 /*
  * Librerias que el scaffold excluye por decision de arquitectura, no por gusto.
@@ -68,6 +69,8 @@ export default tseslint.config(
   // `configs.flat[...]` es la variante de flat config; `configs[...]` sigue siendo legacy.
   reactHooks.configs.flat['recommended-latest'],
   reactRefresh.configs.vite,
+  // Accesibilidad del JSX: etiquetas, roles, foco y teclado en los componentes propios.
+  { ...jsxA11y.flatConfigs.recommended, files: ['src/**/*.tsx'] },
 
   {
     files: ['**/*.{ts,tsx}'],

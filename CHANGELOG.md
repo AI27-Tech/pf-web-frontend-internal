@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 2026:12:16 17:40
+
+**Resumen:** Revisión del PR #61. Se registra la deuda del peer de eslint y la prueba de fecha y hora usa el título real del diálogo.
+**Cambios:**
+
+- **`docs/DEUDA-TECNICA.md`:** nueva entrada: `eslint-plugin-jsx-a11y@6.10.2` declara peer `eslint` hasta 9 y el repo usa 10.10.0; se actualiza cuando el plugin lo soporte.
+- **`tests/accesibilidad/tecladoDialogosCriticos.test.tsx`:** el diálogo de fecha y hora se monta con el título de producción («Completar fecha y hora del servicio»).
+  **Archivos modificados:** `docs/DEUDA-TECNICA.md`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:16 17:15
+
+**Resumen:** Accesibilidad de los diálogos del panel y lint `jsx-a11y` (tarjeta «Accesibilidad: diálogos con foco y teclado, y lint jsx-a11y»). Los diálogos ya usan `Modal` de `@ai27-tech/ui`, que da foco al abrir, trampa de foco, cierre con Escape y retorno del foco; se agregan pruebas de teclado para los críticos y se corrigen los errores que no se anunciaban.
+**Cambios:**
+
+- **Lint:** `eslint-plugin-jsx-a11y@6.10.2` con `flatConfigs.recommended` sobre `src/**/*.tsx`. Declara `eslint` hasta la 9 como peer; con la 10 funciona y el lint pasa.
+- **ETA y fecha y hora del servicio:** el error se pasa por `FormField` (`error`) en lugar de un `<p>` suelto, así queda enlazado al campo con `aria-describedby` y se anuncia con `role="alert"`.
+- **Bitácora:** la región con scroll conserva `tabIndex={0}` para desplazarla con teclado (WCAG 2.1.1); la regla `no-noninteractive-tabindex` se desactiva solo en esa línea.
+- **Login (decisión de Producto):** se quita el enlace «¿Olvidaste tu contraseña?» (`href="#"`) hasta que exista el flujo de recuperación.
+- **Pruebas:** `tests/accesibilidad/tecladoDialogosCriticos.test.tsx` cubre resolución de emergencia, revocación de sesiones, cierre de viaje, ETA, fecha y hora y asignación: foco al abrir, Tab y Mayús+Tab dentro del diálogo, Escape, retorno del foco, etiqueta del campo y error anunciado.
+  **Archivos modificados:** `eslint.config.js`, `package.json`, `pnpm-lock.yaml`, `src/features/viajes/detalle/etaForm.tsx`, `src/features/viajes/detalle/fechaHoraForm.tsx`, `src/features/viajes/historico/bitacora/BitacoraLista.tsx`, `src/features/sesion/LoginForm.tsx`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:16 13:30
 
 **Resumen:** Revisión del PR #59. `POST /viajes/:id/transiciones` del mock responde 401 sin token aunque el cuerpo esté vacío o sea JSON inválido.

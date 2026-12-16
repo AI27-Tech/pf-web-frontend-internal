@@ -15,7 +15,7 @@
  *   - Campo correo (con icono).
  *   - Campo contraseña (con icono y botón mostrar/ocultar).
  *   - Campo obligatorio de Segundo_Factor (TOTP; obligatorio en V1 para todo rol, DEC-094).
- *   - Fila auxiliar: recordar sesión + enlace de contraseña olvidada.
+ *   - Recordar sesión. El enlace de contraseña olvidada vuelve cuando exista el flujo.
  *   - Botón de envío a ancho completo.
  *   - Nota de seguridad al pie.
  */
@@ -156,17 +156,12 @@ function LoginForm({ onSuccess }: LoginFormProps) {
             />
           </FormField>
 
-          {/* Recordarme + Olvidaste tu contraseña */}
-          <div className="flex items-center justify-between gap-2">
-            <Checkbox
-              label="Recordarme"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-            />
-            <a href="#" className="text-primary text-sm no-underline hover:underline">
-              ¿Olvidaste tu contraseña?
-            </a>
-          </div>
+          {/* Sin enlace de contraseña olvidada: no existe el flujo de recuperación. */}
+          <Checkbox
+            label="Recordarme"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
 
           <Button
             type="submit"

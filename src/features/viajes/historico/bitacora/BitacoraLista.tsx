@@ -37,6 +37,8 @@ export function BitacoraLista({ estado }: { readonly estado: HistoricoVm['bitaco
       ref={contenedorRef}
       role="region"
       aria-label="Notas de la bitácora"
+      // Región con scroll propio: sin tabIndex no se puede desplazar con el teclado (WCAG 2.1.1).
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       style={{
         maxHeight: '24rem',
