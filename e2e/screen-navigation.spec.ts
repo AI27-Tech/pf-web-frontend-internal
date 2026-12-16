@@ -11,7 +11,7 @@ async function focusWithTab(page: Page, name: string): Promise<void> {
   const link = entradaMenu(page, name);
   for (let attempt = 0; attempt < 100; attempt += 1) {
     await page.keyboard.press('Tab');
-    if (await link.evaluate((element) => element === document.activeElement)) return;
+    if (await link.evaluate((element) => element.ownerDocument.activeElement === element)) return;
   }
   throw new Error(`No se alcanzó con Tab la entrada de menú «${name}»`);
 }

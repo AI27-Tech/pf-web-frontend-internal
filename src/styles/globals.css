@@ -275,3 +275,292 @@ body {
   background-color: var(--color-background);
   color: var(--color-on-background);
 }
+
+/* =========================================================================
+ * 5. Pantallas a sangre
+ * Una pantalla que pone `data-contenido-completo` en su raíz ocupa todo el área de contenido:
+ * sin relleno, sin ancho máximo y sin desplazamiento propio.
+ * ========================================================================= */
+#contenido-principal:has([data-contenido-completo]) {
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+#contenido-principal > div:has(> [data-contenido-completo]) {
+  max-width: none !important;
+  height: 100%;
+}
+
+/* BRECHA-UI: de aquí al final, estilos propios del dashboard de monitoreo que la librería no
+ * ofrece: superficie de vidrio con colores fijos, paneles flotantes, botones de icono, pestañas con
+ * tono y pie del sidebar sin borde. Las reglas `[class*='_footer_']` y `[class*='_badge_']` leen
+ * nombres internos de la librería y se rompen sin aviso si cambia su build. Ticket:
+ * https://trello.com/c/Y8K0l7pi. Al publicarse, se borran estas reglas. */
+/* Tabla de viajes del dashboard sin contorno ni líneas divisoras. */
+.tabla-sin-lineas,
+.tabla-sin-lineas * {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Buscador de viaje del dashboard: el texto de ayuda con el mismo color que los selects. */
+.filtro-busqueda input::placeholder {
+  color: var(--ui-color-text);
+  opacity: 1;
+}
+
+/* Lista flotante del dashboard: se desliza hacia la izquierda al ocultarse y deja visible la
+ * pestaña. Oculto, el contenido no recibe foco (visibility). Sin animación con movimiento
+ * reducido. */
+.panel-lista-flotante {
+  transition: transform 250ms ease;
+}
+.panel-lista-flotante > aside {
+  transition: visibility 0s linear 0s;
+}
+.panel-lista-flotante[data-abierto='false'] {
+  transform: translateX(calc(-100% + var(--ui-space-4, 1rem)));
+  pointer-events: none;
+}
+.panel-lista-flotante[data-abierto='false'] > .boton-lista-flotante {
+  pointer-events: auto;
+}
+.panel-lista-flotante[data-abierto='false'] > aside {
+  visibility: hidden;
+  transition: visibility 0s linear 250ms;
+}
+.boton-lista-flotante {
+  position: absolute;
+  top: var(--ui-space-4, 1rem);
+  right: -1rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: var(--borde-vidrio);
+  border-radius: 50%;
+  background-color: var(--fondo-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+  color: #f8fafc;
+  box-shadow: var(--sombra-vidrio);
+  cursor: pointer;
+}
+.boton-lista-flotante:hover {
+  background-color: rgba(8, 16, 36, 0.75);
+}
+.boton-lista-flotante:focus-visible {
+  outline: 2px solid var(--ui-color-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-lista-flotante,
+  .panel-lista-flotante > aside {
+    transition: none;
+  }
+}
+
+/* Efecto vidrio oscuro de los paneles flotantes sobre el mapa (dashboard). */
+:root {
+  --fondo-vidrio: rgba(8, 16, 36, 0.915);
+  --borde-vidrio: 1px solid rgb(255 255 255 / 16%);
+  --sombra-vidrio: inset 0 1px 0 rgb(255 255 255 / 14%), 0 8px 28px rgb(0 0 0 / 35%);
+  --filtro-vidrio: blur(1px) saturate(1.4);
+}
+.panel-derecho-flotante,
+.panel-inferior-flotante,
+.lista-vidrio {
+  --ui-color-text: #f8fafc;
+  --ui-color-text-muted: #dbe3ee;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  color: var(--ui-color-text);
+}
+/* Ficha del punto en el mapa (Escolta y Tracto): el mismo vidrio que los paneles. Vive dentro del
+ * marcador de Leaflet, fuera de los paneles, así que redefine aquí los colores de texto. */
+.ficha-vidrio {
+  --ui-color-text: #f8fafc;
+  --ui-color-text-muted: #dbe3ee;
+  --ui-color-border: rgb(255 255 255 / 18%);
+  box-sizing: border-box;
+  border: var(--borde-vidrio);
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--fondo-vidrio);
+  color: var(--ui-color-text);
+  box-shadow: var(--sombra-vidrio);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+}
+
+/* Lista de viajes flotante: el mismo vidrio que los paneles. */
+.lista-vidrio {
+  border: var(--borde-vidrio);
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--fondo-vidrio);
+  color: var(--ui-color-text);
+  box-shadow: var(--sombra-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+}
+
+/* Panel derecho del detalle del viaje (dashboard): entra desde la derecha. Abarca el alto
+ * disponible y deja visible la atribución del mapa base. */
+.panel-derecho-flotante {
+  position: absolute;
+  top: var(--ui-space-4, 1rem);
+  right: var(--ui-space-4, 1rem);
+  bottom: 1.75rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--fondo-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+  border: var(--borde-vidrio);
+  box-shadow: var(--sombra-vidrio);
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 0s;
+}
+.panel-derecho-flotante__historico {
+  flex: 3 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--ui-space-4, 1rem);
+}
+.panel-derecho-flotante__ruta {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--ui-space-3, 0.75rem) var(--ui-space-4, 1rem);
+  border-top: 1px solid var(--ui-color-border);
+}
+.panel-derecho-flotante[data-abierto='false'] {
+  transform: translateX(calc(100% + 2rem));
+  visibility: hidden;
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 250ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-derecho-flotante {
+    transition: none;
+  }
+}
+
+/* Panel inferior del detalle del viaje (dashboard): baja desde abajo; resumen del detalle del viaje. Deja libre la
+ * esquina inferior derecha del mapa para que la atribución del mapa base siga visible. */
+.panel-inferior-flotante {
+  position: absolute;
+  left: 2.5rem;
+  bottom: 1.75rem;
+  z-index: 1000;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: var(--ui-space-3, 0.75rem) var(--ui-space-4, 1rem);
+  border-radius: var(--ui-radius-md, 8px);
+  background-color: var(--fondo-vidrio);
+  -webkit-backdrop-filter: var(--filtro-vidrio);
+  backdrop-filter: var(--filtro-vidrio);
+  border: var(--borde-vidrio);
+  box-shadow: var(--sombra-vidrio);
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 0s;
+}
+.panel-inferior-flotante[data-abierto='false'] {
+  transform: translateY(calc(100% + 2rem));
+  visibility: hidden;
+  transition:
+    transform 250ms ease,
+    visibility 0s linear 250ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-inferior-flotante {
+    transition: none;
+  }
+}
+
+/* Zoom del mapa del dashboard: con el detalle abierto se desplaza a la izquierda del panel
+ * derecho para no quedar tapado. */
+.mapa-dashboard .leaflet-top.leaflet-right {
+  transition: right 250ms ease;
+}
+.mapa-dashboard[data-detalle='true'] .leaflet-top.leaflet-right {
+  right: calc(var(--ancho-panel-derecho) + var(--ui-space-4, 1rem) * 2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mapa-dashboard .leaflet-top.leaflet-right {
+    transition: none;
+  }
+}
+
+/* Ícono de editar de un apartado del panel de detalle (dashboard). */
+.boton-editar-detalle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-md, 8px);
+  background: transparent;
+  color: var(--ui-color-text-muted);
+  cursor: pointer;
+}
+.boton-editar-detalle:hover {
+  background-color: var(--ui-color-surface-muted);
+  color: var(--ui-color-text);
+}
+.boton-editar-detalle:focus-visible {
+  outline: 2px solid var(--ui-color-primary);
+  outline-offset: 2px;
+}
+
+/* Acciones del viaje (encabezado del dashboard): solo la disposición; los botones son los de la librería. */
+.menu-acciones {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-2, 0.5rem);
+  max-width: 100%;
+  margin-left: auto;
+}
+
+[class*='_footer_']:has(> [data-sesion-sidebar]) {
+  border-top: 0;
+}
+
+/* Pestañas del histórico del viaje (dashboard). */
+[role='tab'][data-pestana='primary'] {
+  --pestana: var(--ui-color-primary);
+  --pestana-texto: var(--ui-color-primary);
+  --pestana-fondo: color-mix(in srgb, var(--ui-color-primary) 18%, transparent);
+}
+[role='tab'][data-pestana='danger'] {
+  --pestana: var(--ui-color-danger);
+  --pestana-texto: var(--ui-color-danger-text, var(--ui-color-danger));
+  --pestana-fondo: var(--ui-color-danger-container, transparent);
+}
+[role='tab'][data-pestana='warning'] {
+  --pestana: var(--ui-color-warning);
+  --pestana-texto: var(--ui-color-warning-text, var(--ui-color-warning));
+  --pestana-fondo: var(--ui-color-warning-container, transparent);
+}
+[role='tab'][data-pestana][aria-selected='true'] {
+  border-bottom-color: var(--pestana);
+}
+[role='tab'][data-pestana] [class*='_badge_'] {
+  background-color: var(--pestana-fondo);
+  color: var(--pestana-texto);
+}

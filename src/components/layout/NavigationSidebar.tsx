@@ -16,6 +16,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 
 import { useSession } from '@/context/SessionContext';
 import { ConfiguracionModal } from './ConfiguracionModal';
+import { SesionSidebar } from './SesionSidebar';
 import { gruposVisiblesPara, rutaActiva } from './navigationConfig';
 
 /**
@@ -107,6 +108,7 @@ export function NavigationSidebar({
     <Sidebar
       header={<BrandHeader showName />}
       headerCollapsed={<BrandHeader showName={false} />}
+      footer={<SesionSidebar />}
       collapsed={collapsed}
       onToggleCollapse={onToggleCollapse}
     >

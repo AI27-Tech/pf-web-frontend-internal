@@ -19,7 +19,6 @@ vi.mock('@/context/SessionContext', () => ({
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
 }));
-vi.mock('@/components/layout/SessionTopbar', () => ({ SessionTopbar: () => null }));
 vi.mock('@/components/layout/NavigationSidebar', () => ({
   NavigationSidebar: ({ onLogout }: { onLogout: () => void }) => (
     <button type="button" onClick={onLogout}>
