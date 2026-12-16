@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026:12:16 13:30
+
+**Resumen:** Revisión del PR #59. `POST /viajes/:id/transiciones` del mock responde 401 sin token aunque el cuerpo esté vacío o sea JSON inválido.
+**Cambios:**
+
+- **`src/mocks/handlers.ts`:** el handler lee el cuerpo con `leerCuerpo` (tolerante) antes de la guarda, porque la capacidad depende de `a_estado`. Antes `request.json()` lanzaba `SyntaxError` y no se llegaba al 401.
+- **`tests/mocks/erroresBff.test.ts`:** pruebas de 401 sin token con cuerpo vacío y con JSON inválido.
+  **Archivos modificados:** `src/mocks/handlers.ts`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
+
 ## 2026:12:16 13:00
 
 **Resumen:** Ajustes de la revisión del PR #60. El mapa base vuelve al INEGI por defecto, la ficha compacta del mapa muestra la dirección, y las lecturas por viaje y los estilos propios quedan enlazados a sus tarjetas. Reemplaza la entrada de OpenStreetMap por defecto (12:30), que el Lead no aprobó.
@@ -14,6 +23,19 @@
   **Archivos modificados:**
 - `src/features/viajes/posiciones/` (`configMapaBase.ts`, `MapaPosiciones.tsx`, `usePosicionesViajes.ts`), `src/features/monitoreo/dashboard/marcasMapa.ts`, `src/styles/globals.css`
 - `tests/viajes/` (`configMapaBase.test.ts`, `MapaPosiciones.test.tsx`, `marcasMapa.test.ts`), `CHANGELOG.md`
+
+## 2026:12:16 12:30
+
+**Resumen:** Revisión del PR #59. `GET /gps` del modo mock exige token y rol, y se cubren con 401 las rutas de conversaciones y emergencias que faltaban.
+**Cambios:**
+
+- **`src/lib/permisos/capacidades.ts`:** capacidad `gps.listar` (JO, MON, SUP, COO, REA y ADM; ejecutivo y cotizacion reciben 403 según `bff.yaml` `listarGps`, DEC-158 #1).
+- **`src/mocks/handlers.ts`:** `GET /gps` responde 401 sin token válido y 403 sin la capacidad.
+- **`src/mocks/alcance.ts`:** el encabezado ya no dice que un token no decodificable pasa sin restricción.
+- **`tests/mocks/erroresBff.test.ts`:** 401 de `GET /gps`, `GET /bandeja/trabajo`, `DELETE /conversaciones/:id/reclamos/:rid`, `DELETE /panel/emergencias/:eid/reclamos/:rid`, `POST /panel/viajes/:id/emergencias` y `POST /panel/viajes/:id/emergencias/:eid/notas`; 403 y 200 de `GET /gps`.
+- **`src/lib/permisos/permisos.test.ts`:** fila de `gps.listar`.
+  **Verificación:** `tsc --noEmit` y `vitest run` sin errores (158 archivos, 2273 pruebas).
+  **Archivos modificados:** `src/lib/permisos/capacidades.ts`, `permisos.test.ts`, `src/mocks/handlers.ts`, `alcance.ts`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
 
 ## 2026:12:16 11:30
 
@@ -38,6 +60,18 @@
 - `src/features/viajes/posiciones/` (`MapaPosiciones.tsx`, `usePosicionesViajes.ts`, `textoHoraPosicion.ts`, `estadosEnCurso.ts`), `src/mocks/posiciones.ts`, `src/styles/globals.css`
 - `src/components/layout/` (`SesionSidebar.tsx`, `AppShell.tsx`, `NavigationSidebar.tsx`, `index.ts`; se elimina `SessionTopbar.tsx`), `tsconfig.node.json`
 - `tests/viajes/` (`DashboardMonitoreo`, `DashboardRoles`, `DashboardMapaViajes`, `marcasMapa`, `MapaPosiciones`), `tests/layout/`, `e2e/dashboard-y-expediente.spec.ts`, `e2e/screen-navigation.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:16 09:50
+
+**Resumen:** Modo mock: ninguna operación acepta una petición sin token válido. Se elimina `permitirSinToken` de `autorizarMock`; viajes, conversaciones, emergencias y clientes responden 401 `no_autorizado` con la forma `{ codigo, mensaje }`.
+**Cambios:**
+
+- **`src/mocks/autorizacion.ts`:** `autorizarMock` ya no recibe opciones.
+- **`alcance.ts`, `handlers.ts`, `emergencias.ts`:** se quitan las 17 llamadas con `{ permitirSinToken: true }`. El 403 por rol sigue saliendo del token.
+- **`BandejaConversaciones.test.tsx`:** firma la sesión con `mockAccessToken(rol)` en lugar de `'token-de-prueba'`.
+- **`tests/mocks/erroresBff.test.ts`:** 32 pruebas de 401 sin token (viajes, conversaciones, emergencias y clientes).
+  **Verificación:** `bff.yaml` tracer.53 declara 401 en las operaciones de conversaciones, mensajes, emergencias y `listarClientes`. `typecheck`, `lint` y `vitest run` sin errores (158 archivos, 2257 pruebas).
+  **Archivos modificados:** `src/mocks/autorizacion.ts`, `alcance.ts`, `handlers.ts`, `emergencias.ts`, `tests/conversaciones/BandejaConversaciones.test.tsx`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
 
 ## 2026:12:15 16:41
 

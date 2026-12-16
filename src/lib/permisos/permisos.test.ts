@@ -44,6 +44,7 @@ const ESPERADO: Record<Capacidad, string> = {
   'viaje.fechaHora': 'JO ADM',
   'viaje.ficha.ver': 'JO MON SUP COO ADM',
   'viaje.ficha.editar': 'MON SUP COO ADM',
+  'gps.listar': 'JO MON SUP COO REA ADM',
   'viaje.posiciones.ver': 'JO MON SUP COO ADM',
   'viaje.bitacora.registrar': 'MON SUP COO ADM',
   'viaje.historico.ver': 'JO MON SUP COO ADM',
