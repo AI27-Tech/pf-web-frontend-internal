@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import MapaPosiciones, { type MarcaUnidad } from '@/features/viajes/posiciones/MapaPosiciones';
 
@@ -27,7 +27,9 @@ const leaflet = vi.hoisted(() => {
       capas.push(capa);
       return capa;
     }),
-    marker: vi.fn(),
+    // El marcador real trae `on` (clic); el control de zoom se coloca con `L.control.zoom`.
+    marker: vi.fn(() => ({ on: vi.fn() })),
+    control: { zoom: vi.fn(() => ({ addTo: vi.fn() })) },
     divIcon: vi.fn(),
     latLngBounds: vi.fn(() => ({ getCenter: vi.fn(() => [19.43, -99.13]) })),
   };
@@ -39,6 +41,7 @@ vi.mock('leaflet', () => ({
     tileLayer: Object.assign(leaflet.xyz, { wms: leaflet.wms }),
     layerGroup: leaflet.layerGroup,
     marker: leaflet.marker,
+    control: leaflet.control,
     divIcon: leaflet.divIcon,
     latLngBounds: leaflet.latLngBounds,
   },
@@ -48,7 +51,13 @@ const A: MarcaUnidad = { unidadId: 'UN-1', etiqueta: 'ECO-1', lat: 19.4, lon: -9
 const B: MarcaUnidad = { unidadId: 'UN-2', etiqueta: 'ECO-2', lat: 19.5, lon: -99.2 };
 const C: MarcaUnidad = { unidadId: 'UN-3', etiqueta: 'ECO-3', lat: 19.6, lon: -99.3 };
 
+// El mapa base sale de `import.meta.env`: sin esto, un `.env.local` cambiaría el resultado.
+const VARIABLES_MAPA_BASE = ['TIPO', 'URL', 'CAPA', 'ATRIBUCION'].map((v) => `VITE_MAPA_BASE_${v}`);
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 beforeEach(() => {
+  for (const variable of VARIABLES_MAPA_BASE) vi.stubEnv(variable, undefined);
   leaflet.capas.length = 0;
   leaflet.setView.mockClear();
   leaflet.fitBounds.mockClear();
@@ -68,7 +77,7 @@ describe('MapaPosiciones', () => {
 
     expect(leaflet.map).toHaveBeenCalledTimes(1);
     expect(leaflet.wms).toHaveBeenCalledWith(
-      expect.any(String),
+      'https://gaia.inegi.org.mx/mdmCache/service/wms',
       expect.objectContaining({ attribution: expect.stringContaining('INEGI') }),
     );
     expect(leaflet.marker).toHaveBeenCalledWith(
@@ -128,6 +137,28 @@ describe('MapaPosiciones', () => {
     expect(leaflet.fitBounds).toHaveBeenCalledTimes(1);
   });
 
+  it('la ficha en línea pinta la nota debajo, escapada', () => {
+    render(
+      <MapaPosiciones
+        marcas={[
+          {
+            ...A,
+            secciones: [
+              {
+                titulo: '',
+                enLinea: true,
+                nota: 'Av. Insurgentes <Sur> 100',
+                filas: [{ etiqueta: '', valor: 'VJ-1' }],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(leaflet.divIcon).toHaveBeenLastCalledWith(
+      expect.objectContaining({ html: expect.stringContaining('Av. Insurgentes &lt;Sur&gt; 100') }),
+    );
+  });
   it('usa setView para una sola unidad y vuelve a encuadrar si cambia la escolta', () => {
     const vista = render(<MapaPosiciones marcas={[A]} />);
 

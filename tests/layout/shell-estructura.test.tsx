@@ -16,7 +16,6 @@ vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({ usuario: usuarioActual, renovacionFallida: false, logout: vi.fn() }),
 }));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
-vi.mock('@/components/layout/SessionTopbar', () => ({ SessionTopbar: () => null }));
 vi.mock('@/components/layout/NavigationSidebar', () => ({
   NavigationSidebar: ({
     collapsed,
