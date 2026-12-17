@@ -62,3 +62,9 @@ export const SESSION_RETRY_MAX_MS = 15_000;
 export const EMERGENCIAS_POLLING_MS: number = leerCadenciaPolling(
   import.meta.env.VITE_EMERGENCIAS_POLLING_MS,
 );
+
+/**
+ * Tiempo en que una consulta se considera fresca. Evita refetch al remontar una pantalla en pocos
+ * segundos; el sondeo (refetchInterval) y las invalidaciones tras mutar lo ignoran.
+ */
+export const CONSULTA_STALE_TIME_MS = 5_000;
