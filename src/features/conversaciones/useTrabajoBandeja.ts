@@ -51,8 +51,11 @@ export function useTrabajoBandeja(origen: OrigenConversaciones = 'viaje') {
       if (previo?.revision === undefined) return completa();
       try {
         const data = await listar(token, previo.revision);
+        // Se mezcla contra la caché vigente, no contra `previo`: si `cargarMas` escribió una
+        // página mientras este ciclo estaba en vuelo, se conserva.
+        const actual = queryClient.getQueryData<EstadoBandeja>(clave) ?? previo;
         return {
-          items: aplicarConversaciones(previo.items, data.items),
+          items: aplicarConversaciones(actual.items, data.items),
           revision: data.revision,
           cursor: data.cursor_siguiente,
         };
