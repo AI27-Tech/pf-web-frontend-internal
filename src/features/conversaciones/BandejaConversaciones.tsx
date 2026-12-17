@@ -26,9 +26,7 @@ export function BandejaConversaciones() {
   const search = useSearch({ from: '/_private/conversaciones' });
   // Cadena vacía = cerrar la conversación abierta (botón "Volver" en pantallas angostas).
   const seleccionar = (next: string) =>
-    void (navigate as unknown as (options: { search: Record<string, string> }) => Promise<void>)({
-      search: next ? { conversacion: next } : {},
-    });
+    void navigate({ to: '/conversaciones', search: next ? { conversacion: next } : {} });
   return (
     <BandejaConversacionesBase
       origen="viaje"
