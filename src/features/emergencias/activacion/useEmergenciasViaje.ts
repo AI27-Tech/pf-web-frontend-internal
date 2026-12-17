@@ -37,10 +37,13 @@ export function useEmergenciasViaje(viajeId: string, opciones: OpcionesEmergenci
     select: sinCerradas,
   });
 
+  // `refetch` es estable entre renders. Depender de `query` (objeto nuevo en cada render)
+  // cambiaría `recargar` en cada lectura y encadenaría recargas en los efectos que lo usan.
+  const { refetch } = query;
   const recargar = useCallback(async () => {
     if (!habilitado) return;
-    await query.refetch();
-  }, [habilitado, query]);
+    await refetch();
+  }, [habilitado, refetch]);
 
   const agregarNota = useCallback(
     async (eid: string, cuerpo: string) => {
