@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026:12:17 21:00
+
+**Resumen:** Tercera revisión del PR #63. cargarMas de la bandeja de conversaciones ya no pisa el delta de un sondeo que terminó mientras la página estaba en vuelo, y abrir o resolver una incidencia o estadía deja de releer todo el viaje.
+**Cambios:**
+
+- **`useTrabajoBandeja`:** `cargarMas` escribe con `setQueryData` funcional (mezcla contra la caché vigente) y la `revision` no retrocede.
+- **`invalidarViaje`:** nueva opción `soloDetalle` (invalidación exacta de `['viaje', id]`); `useHistoricoViaje` la usa tras abrir o resolver incidencias y abrir o cerrar estadías, que ya invalidan sus propias listas. Bitácora, posiciones, escolta y evidencias no se releen.
+- **Pruebas:** caso nuevo en `tests/conversaciones/carreraSondeo.test.tsx` y `tests/viajes/invalidarViaje.test.ts`.
+  **Archivos modificados:** `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/viajes/claves.ts`, `src/features/viajes/historico/useHistoricoViaje.ts`, `tests/conversaciones/carreraSondeo.test.tsx`, `tests/viajes/invalidarViaje.test.ts`, `CHANGELOG.md`
+
 ## 2026:12:17 20:00
 
 **Resumen:** Segunda revisión del PR #63. El sondeo incremental de conversaciones ya no pisa una página cargada mientras el ciclo estaba en vuelo.
