@@ -97,10 +97,13 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
         despuesDe: previo.conversacion.ultima_secuencia,
       });
       const conversacion = await obtenerConversacion(id, token);
+      // Se mezcla contra la caché vigente, no contra `previo`: si `cargarAnteriores` escribió
+      // una página mientras este ciclo estaba en vuelo, se conserva.
+      const actual = queryClient.getQueryData<EstadoConversacion>(clave) ?? previo;
       return {
         conversacion,
-        mensajes: aplicarMensajes(previo.mensajes, pagina.items),
-        hayMensajesAnteriores: previo.hayMensajesAnteriores,
+        mensajes: aplicarMensajes(actual.mensajes, pagina.items),
+        hayMensajesAnteriores: actual.hayMensajesAnteriores,
       };
     },
   });
