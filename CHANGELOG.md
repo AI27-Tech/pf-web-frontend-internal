@@ -22,6 +22,20 @@
 - **Pruebas:** se elimina el test del polling propio; `BandejaConversaciones.test.tsx` dispara el sondeo con `refetchQueries`; nuevo `tests/helpers/renderConQuery.tsx` para las pruebas de emergencias.
   **Archivos modificados:** `src/app/providers.tsx`, `src/lib/constants.ts`, `src/features/conversaciones/*`, `src/features/emergencias/*`, `src/features/viajes/claves.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/historico/useHistoricoViaje.ts`, `src/features/viajes/crear/useCrearViaje.ts`, `tests/conversaciones/*`, `tests/emergencias/*`, `tests/helpers/renderConQuery.tsx`, `CHANGELOG.md`
 
+## 2026:12:17 08:00
+
+**Resumen:** Rediseño visual del panel de mensajería interno (`/conversaciones` y la vista de conversaciones de solicitudes). Solo presentación: no cambia el comportamiento, los textos ni los roles.
+**Cambios:**
+
+- **`conversaciones.module.css`:** lista y conversación pegadas, sin espacio entre ellas, con esquinas poco redondeadas y una línea fina entre las dos, sobre fondo gris; filas de la lista planas, sin tarjeta ni borde, con la elegida en azul tenue (el primario al 18 %, el mismo de las pestañas del dashboard) y el hover en el mismo azul al 10 %; cabecera blanca con sombra suave; mensajes sobre fondo gris con burbuja gris del cliente (izquierda, el color de siempre) y del equipo en color primario (derecha); compositor como tarjeta. Proporción de columnas 1:2. Todo con tokens `--ui-*`, así que sigue el tema claro y oscuro.
+- **`ListaTrabajo.tsx`:** cada fila lleva un ícono de usuario (decorativo) y agrupa el nombre con su tag, que ahora es más chico (tokens del `Badge`).
+- **Título de la lista:** el de `/conversaciones` pasa de «Bandeja de conversaciones» a «Conversaciones» y el contador queda junto al título. El título de la vista de solicitudes no cambia. `e2e/inicio-y-menu-por-rol.spec.ts` espera el título nuevo.
+- **Cabecera de la conversación:** las acciones (Reclamar, Devolver al pool, Transferir, Marcar atendida) pasan a la esquina superior derecha, y el banner de estado y los errores quedan dentro de la cabecera, no en una franja aparte. `CabeceraConversacion` recibe los avisos como `children`.
+- **Sin texto repetido:** el banner ya no repite «La conversación está en el pool.» ni «…reclamada por otra persona.», porque la etiqueta de la cabecera («En el pool», «Otra persona») lo dice. Se conserva el de solo lectura y la marca de vista desactualizada. Las pruebas y `e2e/conversaciones.spec.ts` leen la etiqueta.
+- **«Actualizado» junto al viaje:** la hora de actualización pasa a la línea del viaje en la cabecera (`CabeceraConversacion` recibe `actualizadoEn`), y el contenedor de avisos no se pinta si no hay nada que avisar.
+- **Todo el espacio disponible:** `/conversaciones` ya no tiene margen, esquinas ni sombra alrededor. Ocupa el alto completo (la altura ya no descuenta una barra superior que no existe) y `AppShell.tsx` no limita su ancho a 90 rem en esa ruta.
+  **Archivos modificados:** `src/features/conversaciones/` (`conversaciones.module.css`, `ListaTrabajo.tsx`, `BandejaConversaciones.tsx`), `src/components/layout/AppShell.tsx`, `e2e/inicio-y-menu-por-rol.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:16 17:40
 
 **Resumen:** Revisión del PR #61. Se registra la deuda del peer de eslint y la prueba de fecha y hora usa el título real del diálogo.
@@ -42,6 +56,19 @@
 - **Login (decisión de Producto):** se quita el enlace «¿Olvidaste tu contraseña?» (`href="#"`) hasta que exista el flujo de recuperación.
 - **Pruebas:** `tests/accesibilidad/tecladoDialogosCriticos.test.tsx` cubre resolución de emergencia, revocación de sesiones, cierre de viaje, ETA, fecha y hora y asignación: foco al abrir, Tab y Mayús+Tab dentro del diálogo, Escape, retorno del foco, etiqueta del campo y error anunciado.
   **Archivos modificados:** `eslint.config.js`, `package.json`, `pnpm-lock.yaml`, `src/features/viajes/detalle/etaForm.tsx`, `src/features/viajes/detalle/fechaHoraForm.tsx`, `src/features/viajes/historico/bitacora/BitacoraLista.tsx`, `src/features/sesion/LoginForm.tsx`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:16 15:00
+
+**Resumen:** Dos hallazgos menores de la segunda revisión del PR #60. Una falla al leer el alcance ya no se muestra como «sin viajes», y los avisos de posición del mapa se calculan sobre todos los viajes.
+**Cambios:**
+
+- **`MensajeVacio`:** si falla la lectura del alcance, muestra «No se pudo revisar tus clientes asignados.» con «Reintentar» (`BloqueError`), en lugar de «Sin viajes para mostrar.».
+- **`avisosPosiciones.ts` (nuevo):** calcula los avisos de posición sobre todos los viajes, sin los 403. Un viaje degradado y otro con fallo duro dan un aviso cada uno; antes solo contaba el primer error. `DashboardMonitoreo` pinta un `Alert` por aviso. Los textos no cambian.
+- **Pruebas:** `avisosPosiciones.test.ts` (sin errores, solo 403, degradado con y sin lectura previa, y errores mixtos en los dos órdenes) y, en `DashboardMonitoreo.test.tsx`, la falla del alcance con reintento.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores. `vitest`: 161 archivos, 2240 pruebas y 1 `todo`. `playwright e2e/dashboard-y-expediente.spec.ts`: 3 de 3.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`MensajeVacio.tsx`, `DashboardMonitoreo.tsx`, `avisosPosiciones.ts`)
+- `tests/viajes/` (`avisosPosiciones.test.ts`, `DashboardMonitoreo.test.tsx`), `CHANGELOG.md`
 
 ## 2026:12:16 13:30
 

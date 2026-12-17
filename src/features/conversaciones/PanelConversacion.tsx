@@ -119,19 +119,17 @@ export function PanelConversacion({
         onDevolver={devolver}
         onTransferir={() => setTransferir(true)}
         onAtendida={onAtendida}
-      />
-      <div className={estilos.avisos}>
-        <BannerEstado
-          razon={c.razonCompositor}
-          desactualizada={desactualizada}
-          actualizadoEn={actualizadoEn}
-        />
-        {error && (
-          <Alert variant="danger" aria-live="assertive">
-            {error.message}
-          </Alert>
-        )}
-      </div>
+        actualizadoEn={actualizadoEn}
+      >
+        <div className={estilos.avisos}>
+          <BannerEstado razon={c.razonCompositor} desactualizada={desactualizada} />
+          {error && (
+            <Alert variant="danger" aria-live="assertive">
+              {error.message}
+            </Alert>
+          )}
+        </div>
+      </CabeceraConversacion>
       <ListaMensajes
         conversacionId={conversacion.id}
         mensajes={mensajes}

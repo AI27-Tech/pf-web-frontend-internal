@@ -200,8 +200,8 @@ function solicitudes(operacion: OperacionConversaciones) {
 const TEXTO_ERROR = TEXTOS_ERROR_CONVERSACIONES;
 
 const TEXTO_BANNER = {
-  pool: 'La conversación está en el pool.',
-  otro: 'La conversación está reclamada por otra persona.',
+  pool: 'En el pool',
+  otro: 'Otra persona',
   soloLectura: 'La conversación está en solo lectura.',
   desactualizada: 'La vista puede estar desactualizada.',
 } as const;

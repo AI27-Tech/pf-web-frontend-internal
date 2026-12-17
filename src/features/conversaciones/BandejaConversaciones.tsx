@@ -88,7 +88,7 @@ export function BandejaConversacionesBase({
     ? 'Conversaciones'
     : origen === 'solicitud'
       ? 'Conversaciones de solicitudes'
-      : 'Bandeja de conversaciones';
+      : 'Conversaciones';
   const idUsuario = usuario?.id ?? '';
   return (
     <ConversacionesLayout
