@@ -18,7 +18,8 @@ export function BannerEstado({
   desactualizada?: boolean;
   actualizadoEn?: Date | null;
 }) {
-  const texto = razon ? TEXTO_RAZON[razon] : null;
+  const texto = razon ? (TEXTO_RAZON[razon] ?? null) : null;
+  if (!texto && !desactualizada && !actualizadoEn) return null;
   return (
     <Inline gap={2} wrap align="stretch" aria-live="polite">
       {texto && <Badge variant="neutral">{texto}</Badge>}
