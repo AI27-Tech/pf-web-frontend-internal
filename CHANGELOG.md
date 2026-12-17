@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 2026:12:17 20:00
+
+**Resumen:** Segunda revisión del PR #63. El sondeo incremental de conversaciones ya no pisa una página cargada mientras el ciclo estaba en vuelo.
+**Cambios:**
+
+- **`useTrabajoBandeja`, `useConversacion`:** el `queryFn` del sondeo relee la caché después de los `await` y mezcla el delta contra ella, no contra la foto tomada al inicio. Se conservan la página de `cargarMas` y la de `cargarAnteriores` (con su `hayMensajesAnteriores`), como hacía la mezcla funcional de la base.
+- **Pruebas:** `tests/conversaciones/carreraSondeo.test.tsx` deja el sondeo en vuelo, carga una página y comprueba que ambas sobreviven.
+  **Archivos modificados:** `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/conversaciones/useConversacion.ts`, `tests/conversaciones/carreraSondeo.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:17 19:00
 
 **Resumen:** Revisión del PR #63. Se corrige un ciclo de recargas al activar una emergencia y el error de paginación que sobrevivía a una lectura exitosa.
