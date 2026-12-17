@@ -136,7 +136,7 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
       // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
-      invalidarViaje(queryClient, id);
+      invalidarViaje(queryClient, id, { soloDetalle: true });
     },
     onError: (error) => {
       if (error instanceof ErrorCondicionYaAbierta) {
@@ -155,7 +155,7 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
       // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
-      invalidarViaje(queryClient, id);
+      invalidarViaje(queryClient, id, { soloDetalle: true });
     },
     onError: (error) => {
       if (error instanceof ErrorIncidenciaNoDisponible) {
@@ -168,7 +168,7 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: estadiasKey(id) });
       // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
-      invalidarViaje(queryClient, id);
+      invalidarViaje(queryClient, id, { soloDetalle: true });
     },
   });
   const cierreMutation = useMutation({
@@ -176,7 +176,7 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: estadiasKey(id) });
       // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
-      invalidarViaje(queryClient, id);
+      invalidarViaje(queryClient, id, { soloDetalle: true });
     },
     onError: (error) => {
       if (error instanceof ErrorEstadiaYaCerrada || error instanceof ErrorEstadiaNoDisponible) {

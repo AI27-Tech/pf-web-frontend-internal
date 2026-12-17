@@ -17,6 +17,8 @@ interface OpcionesInvalidacion {
   readonly unidades?: boolean;
   /** Las emergencias del viaje pueden cambiar (transición o cierre del viaje). */
   readonly emergencias?: boolean;
+  /** Solo cambió el detalle (una condición): no se releen bitácora, posiciones, escolta ni evidencias. */
+  readonly soloDetalle?: boolean;
 }
 
 /**
@@ -28,7 +30,10 @@ export function invalidarViaje(
   id: string,
   opciones: OpcionesInvalidacion = {},
 ): void {
-  void queryClient.invalidateQueries({ queryKey: claveViaje(id) });
+  void queryClient.invalidateQueries({
+    queryKey: claveViaje(id),
+    exact: opciones.soloDetalle === true,
+  });
   void queryClient.invalidateQueries({ queryKey: CLAVE_LISTADO_VIAJES });
   if (opciones.unidades) void queryClient.invalidateQueries({ queryKey: ['unidades'] });
   if (opciones.emergencias) void queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
