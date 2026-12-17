@@ -11,6 +11,11 @@ import { claveBandejaConversaciones } from './claves';
 /** De dónde sale el trabajo: conversaciones del viaje (ejecutivo) o de la solicitud (cotizacion). */
 export type OrigenConversaciones = 'viaje' | 'solicitud';
 
+/** Error de `cargarMas` y la lectura (`dataUpdatedAt`) en la que ocurrió; una lectura nueva lo descarta. */
+interface ErrorDePagina {
+  readonly error: Error;
+  readonly lectura: number;
+}
 /** Lo que guarda la caché: la lista acumulada y el punto desde el que se pide el siguiente delta. */
 interface EstadoBandeja {
   readonly items: Conversacion[];
@@ -32,7 +37,7 @@ export function useTrabajoBandeja(origen: OrigenConversaciones = 'viaje') {
   const clave = claveBandejaConversaciones(origen);
 
   const [cargandoMas, setCargandoMas] = useState(false);
-  const [errorMas, setErrorMas] = useState<Error | null>(null);
+  const [errorMas, setErrorMas] = useState<ErrorDePagina | null>(null);
 
   const query = useQuery({
     queryKey: clave,
@@ -71,7 +76,10 @@ export function useTrabajoBandeja(origen: OrigenConversaciones = 'viaje') {
         cursor: data.cursor_siguiente,
       });
     } catch (e) {
-      setErrorMas(e instanceof Error ? e : new Error('No se pudo cargar más conversaciones'));
+      setErrorMas({
+        error: e instanceof Error ? e : new Error('No se pudo cargar más conversaciones'),
+        lectura: queryClient.getQueryState(clave)?.dataUpdatedAt ?? 0,
+      });
     } finally {
       setCargandoMas(false);
     }
@@ -89,7 +97,7 @@ export function useTrabajoBandeja(origen: OrigenConversaciones = 'viaje') {
     cursor: datos?.cursor ?? null,
     cargando: query.isPending,
     cargandoMas,
-    error: errorMas ?? query.error,
+    error: (errorMas?.lectura === query.dataUpdatedAt ? errorMas.error : null) ?? query.error,
     actualizadoEn: datos ? new Date(query.dataUpdatedAt) : null,
     desactualizada: query.isError && datos !== undefined,
     reintentar,

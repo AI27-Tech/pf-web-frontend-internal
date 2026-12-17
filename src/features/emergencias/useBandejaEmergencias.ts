@@ -6,6 +6,11 @@ import { EMERGENCIAS_POLLING_MS } from '@/lib/constants';
 import type { EmergenciaReaccion } from '@/lib/contracts/emergencias';
 import { CLAVE_BANDEJA_EMERGENCIAS } from './claves';
 
+/** Error de `cargarMas` y la lectura (`dataUpdatedAt`) en la que ocurrió; una lectura nueva lo descarta. */
+interface ErrorDePagina {
+  readonly error: Error;
+  readonly lectura: number;
+}
 /** Lo que guarda la caché: los casos de las páginas cargadas y el cursor de la siguiente. */
 interface EstadoBandeja {
   readonly items: EmergenciaReaccion[];
@@ -30,7 +35,7 @@ export function useBandejaEmergencias() {
   const queryClient = useQueryClient();
 
   const [cargandoMas, setCargandoMas] = useState(false);
-  const [errorMas, setErrorMas] = useState<Error | null>(null);
+  const [errorMas, setErrorMas] = useState<ErrorDePagina | null>(null);
 
   const query = useQuery({
     queryKey: CLAVE_BANDEJA_EMERGENCIAS,
@@ -70,7 +75,10 @@ export function useBandejaEmergencias() {
         paginas: estado.paginas + 1,
       });
     } catch (e) {
-      setErrorMas(e instanceof Error ? e : new Error('No se pudieron cargar más casos'));
+      setErrorMas({
+        error: e instanceof Error ? e : new Error('No se pudieron cargar más casos'),
+        lectura: queryClient.getQueryState(CLAVE_BANDEJA_EMERGENCIAS)?.dataUpdatedAt ?? 0,
+      });
     } finally {
       setCargandoMas(false);
     }
@@ -87,7 +95,7 @@ export function useBandejaEmergencias() {
     cursor: datos?.cursor ?? null,
     cargando: query.isPending,
     cargandoMas,
-    error: errorMas ?? query.error,
+    error: (errorMas?.lectura === query.dataUpdatedAt ? errorMas.error : null) ?? query.error,
     actualizadoEn: datos ? new Date(query.dataUpdatedAt) : null,
     desactualizada: query.isError,
     reintentar,

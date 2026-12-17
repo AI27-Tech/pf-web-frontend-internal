@@ -11,6 +11,11 @@ import type { DetalleEmergenciaReaccion, NotaEmergencia } from '@/lib/contracts/
 import { claveCasoEmergencia } from './claves';
 import { describirCambio } from './etiquetas';
 
+/** Error de `cargarMasNotas` y la lectura (`dataUpdatedAt`) en la que ocurrió; una lectura nueva lo descarta. */
+interface ErrorDePagina {
+  readonly error: Error;
+  readonly lectura: number;
+}
 /** Lo que guarda la caché por caso. */
 interface EstadoCaso {
   readonly detalle: DetalleEmergenciaReaccion;
@@ -33,7 +38,7 @@ export function useCasoEmergencia(eid: string | undefined) {
   const clave = claveCasoEmergencia(eid);
 
   const [cargandoMasNotas, setCargandoMasNotas] = useState(false);
-  const [errorNotas, setErrorNotas] = useState<Error | null>(null);
+  const [errorNotas, setErrorNotas] = useState<ErrorDePagina | null>(null);
 
   const query = useQuery({
     queryKey: clave,
@@ -83,7 +88,10 @@ export function useCasoEmergencia(eid: string | undefined) {
       );
     } catch (e) {
       if (esSesionFinalizada(e)) return;
-      setErrorNotas(e instanceof Error ? e : new Error('No se pudieron cargar más notas'));
+      setErrorNotas({
+        error: e instanceof Error ? e : new Error('No se pudieron cargar más notas'),
+        lectura: queryClient.getQueryState(clave)?.dataUpdatedAt ?? 0,
+      });
     } finally {
       setCargandoMasNotas(false);
     }
@@ -100,7 +108,7 @@ export function useCasoEmergencia(eid: string | undefined) {
     hayMasNotas: estado?.cursorNotas != null,
     cargando: Boolean(eid) && query.isPending,
     cargandoMasNotas,
-    error: errorNotas ?? query.error,
+    error: (errorNotas?.lectura === query.dataUpdatedAt ? errorNotas.error : null) ?? query.error,
     actualizadoEn: estado ? new Date(query.dataUpdatedAt) : null,
     desactualizada: query.isError,
     anuncio: estado?.anuncio ?? '',

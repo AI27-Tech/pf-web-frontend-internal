@@ -41,6 +41,8 @@ const SIN_MENSAJES: Mensaje[] = [];
 interface ErrorDeConversacion {
   readonly id: string;
   readonly error: Error;
+  /** Solo del historial: lectura (`dataUpdatedAt`) en la que ocurrió; una lectura nueva lo descarta. */
+  readonly lectura?: number;
 }
 
 export function useConversacion(id: string | undefined, opciones: OpcionesConversacion = {}) {
@@ -165,11 +167,21 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
       setErrorAnteriores({
         id,
         error: e instanceof Error ? e : new Error('No se pudo cargar el historial anterior'),
+        lectura: queryClient.getQueryState(clave)?.dataUpdatedAt ?? 0,
       });
     } finally {
       setCargandoAnteriores(false);
     }
-  }, [actualizarEstado, cargandoAnteriores, hayMensajesAnteriores, id, mensajes, token]);
+  }, [
+    actualizarEstado,
+    cargandoAnteriores,
+    clave,
+    hayMensajesAnteriores,
+    id,
+    mensajes,
+    queryClient,
+    token,
+  ]);
 
   const falloAccion = useCallback(
     async (e: unknown) => {
@@ -316,7 +328,11 @@ export function useConversacion(id: string | undefined, opciones: OpcionesConver
   const errorAccion =
     errorAccionEstado !== null && errorAccionEstado.id === id ? errorAccionEstado.error : null;
   const errorHistorial =
-    errorAnteriores !== null && errorAnteriores.id === id ? errorAnteriores.error : null;
+    errorAnteriores !== null &&
+    errorAnteriores.id === id &&
+    errorAnteriores.lectura === query.dataUpdatedAt
+      ? errorAnteriores.error
+      : null;
 
   return {
     conversacion: conversacionVista,
