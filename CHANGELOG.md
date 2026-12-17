@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026:12:17 19:00
+
+**Resumen:** Revisión del PR #63. Se corrige un ciclo de recargas al activar una emergencia y el error de paginación que sobrevivía a una lectura exitosa.
+**Cambios:**
+
+- **`useEmergenciasViaje`:** `recargar` depende de `query.refetch` (estable) y no del objeto `query`; deja de cambiar en cada render y de encadenar peticiones en `SeccionEmergenciasViaje`.
+- **`useTrabajoBandeja`, `useBandejaEmergencias`, `useCasoEmergencia`, `useConversacion`:** el error de «cargar más» o de historial guarda la lectura (`dataUpdatedAt`) en que ocurrió y se descarta cuando llega una lectura nueva.
+- **Pruebas:** `tests/emergencias/recargarEstable.test.tsx` y `tests/conversaciones/errorPaginacion.test.tsx`.
+  **Archivos modificados:** `src/features/emergencias/activacion/useEmergenciasViaje.ts`, `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/conversaciones/useConversacion.ts`, `src/features/emergencias/useBandejaEmergencias.ts`, `src/features/emergencias/useCasoEmergencia.ts`, `tests/emergencias/recargarEstable.test.tsx`, `tests/conversaciones/errorPaginacion.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:17 10:00
 
 **Resumen:** Estado de servidor unificado con React Query (tarjeta «Estado de servidor: unificar conversaciones, emergencias y viajes con React Query»). Conversaciones y emergencias dejan `fetch` + `useState` + `useEffect`; viajes ya usaba React Query y ahora invalida de forma cruzada.
