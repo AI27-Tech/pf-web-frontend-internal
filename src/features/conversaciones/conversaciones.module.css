@@ -10,7 +10,7 @@
 .paneles {
   --conversaciones-descuento: 0px;
   display: grid;
-  grid-template-columns: minmax(18rem, 2fr) minmax(24rem, 3fr);
+  grid-template-columns: minmax(16rem, 1fr) minmax(24rem, 2fr);
   gap: 0;
   height: calc(
     100dvh - var(--spacing-topbar-height, 3.25rem) - 2 * var(--ui-space-6) -
