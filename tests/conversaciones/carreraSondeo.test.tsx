@@ -84,6 +84,29 @@ describe('sondeo de conversaciones: una página cargada durante el ciclo se cons
     );
   });
 
+  it('useTrabajoBandeja conserva el delta del sondeo si `cargarMas` resuelve después', async () => {
+    const { cliente, wrapper } = montar();
+    listar.mockResolvedValueOnce({ items: [conv('a')], revision: 1, cursor_siguiente: 'c-2' });
+    const { result } = renderHook(() => useTrabajoBandeja('viaje'), { wrapper });
+    await waitFor(() => expect(result.current.cargando).toBe(false));
+    const pagina = diferida<unknown>();
+    listar.mockReturnValueOnce(pagina.promesa); // `cargarMas`, en vuelo
+    listar.mockResolvedValueOnce({ items: [conv('c')], revision: 2, cursor_siguiente: 'c-2' });
+    let carga!: Promise<void>;
+    act(() => {
+      carga = result.current.cargarMas();
+    });
+    await act(async () => {
+      await cliente.refetchQueries(); // el sondeo termina primero
+    });
+    await act(async () => {
+      pagina.resolver({ items: [conv('b')], revision: 1, cursor_siguiente: null });
+      await carga;
+    });
+    expect(result.current.items.map((c) => c.id).sort()).toEqual(['a', 'b', 'c']);
+    expect(result.current.revision).toBe(2);
+  });
+
   it('useConversacion conserva la página de `cargarAnteriores`', async () => {
     const { cliente, wrapper } = montar();
     const detalle = { id: 'k', ultima_secuencia: 3 };

@@ -73,11 +73,16 @@ export function useTrabajoBandeja(origen: OrigenConversaciones = 'viaje') {
     setErrorMas(null);
     try {
       const data = await listar(token, undefined, estado.cursor);
-      queryClient.setQueryData<EstadoBandeja>(clave, {
-        items: aplicarConversaciones(estado.items, data.items),
-        revision: data.revision,
+      // Se mezcla contra la caché vigente al resolver, no contra `estado`: si un sondeo escribió
+      // un delta mientras esta página estaba en vuelo, se conserva. La revisión no retrocede.
+      queryClient.setQueryData<EstadoBandeja>(clave, (previo) => ({
+        items: aplicarConversaciones(previo?.items ?? estado.items, data.items),
+        revision:
+          previo?.revision !== undefined && data.revision !== undefined
+            ? Math.max(previo.revision, data.revision)
+            : (previo?.revision ?? data.revision),
         cursor: data.cursor_siguiente,
-      });
+      }));
     } catch (e) {
       setErrorMas({
         error: e instanceof Error ? e : new Error('No se pudo cargar más conversaciones'),
