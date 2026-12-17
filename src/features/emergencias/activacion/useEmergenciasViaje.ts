@@ -45,14 +45,14 @@ export function useEmergenciasViaje(viajeId: string, opciones: OpcionesEmergenci
   const agregarNota = useCallback(
     async (eid: string, cuerpo: string) => {
       await agregarNotaEmergenciaInterno(viajeId, eid, { cuerpo }, token);
-      await queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
+      void queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
     },
     [queryClient, token, viajeId],
   );
   const cerrar = useCallback(
     async (eid: string) => {
       await cerrarEmergencia(eid, token);
-      await queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
+      void queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
     },
     [queryClient, token],
   );
