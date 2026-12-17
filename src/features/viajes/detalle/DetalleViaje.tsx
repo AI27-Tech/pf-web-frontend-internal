@@ -15,7 +15,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { CalendarClock, Clock } from 'lucide-react';
+import { CalendarClock, Clock, WifiOff } from 'lucide-react';
 
 import {
   Alert,
@@ -60,6 +60,7 @@ import { etiquetaTipoServicio } from '../crear/tipoServicio';
 import { EtaForm } from './etaForm';
 import { nombreEstado, pasosSeguimiento, siguientePaso } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
+import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
@@ -418,6 +419,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
 
   const incidenciaAbierta = condicionesActivas.find((c) => c.tipo === 'INCIDENCIA');
   const sinSenalAbierta = condicionesActivas.find((c) => c.tipo === 'SIN_SENAL');
+  const canalCaido = avisoCanalCaido(d.canal);
   // Corregir la fecha y hora del servicio: JO y ADM, mientras el viaje no sea terminal (M4).
   const puedeCorregirFechaHora = puede(usuario?.rol, 'viaje.fechaHora') && !viajeTerminal;
 
@@ -460,6 +462,14 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           {
             'Una unidad dejó de reportar su posición; la condición se cierra sola cuando todas vuelven a reportar.'
           }
+        </Alert>
+      )}
+      {/* Canal caído (E2-T15, DEC-170): aviso aparte de las condiciones, no es una condición ni un
+          estado del viaje. Se retira solo cuando el detalle deja de traer `caido`. */}
+      {canalCaido && (
+        <Alert variant="warning" icon={<WifiOff size={18} aria-hidden="true" />}>
+          {`${textoCanalCaido(canalCaido)}. `}
+          La falta de posiciones no indica que la unidad perdió la señal.
         </Alert>
       )}
       {/* Emergencias abiertas del viaje, junto a la alerta de incidencia. */}

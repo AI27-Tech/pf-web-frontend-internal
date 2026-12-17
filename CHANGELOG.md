@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026:12:17 22:00
+
+**Resumen:** Aviso «Sin conexión con el proveedor» dentro del detalle del viaje (E2-T15, DEC-170). Cuando el backend reporta `canal.estado = caido`, el detalle muestra el aviso con la hora de `desde` en `America/Mexico_City`, aparte de la condición «Sin señal».
+**Cambios:**
+
+- **Contratos:** `@ai27-tech/contracts` sube a `0.1.0-tracer.56` (campo `canal` en `ViajeDetalle`).
+- **`canalSenal.ts`:** `avisoCanalCaido` solo devuelve aviso con `caido`; `normal`, ausente o un estado desconocido no muestran nada. Sin `desde` el aviso sale sin hora.
+- **`useDetalleViaje`, `DetalleViaje`:** expone `canal` desde la lectura del detalle y pinta un `Alert` de advertencia con icono. Las respuestas de transición, `fijarEta` y `completarFechaHora` solo invalidan la consulta, así que no borran el aviso. No hay botón de cierre; se retira cuando el detalle ya no trae `caido`.
+- **Mocks:** `src/mocks/canalSenal.ts` con las cinco variantes; `VJ-1006` queda con el canal caído.
+- **Pruebas:** `tests/viajes/CanalSenalDetalle.test.tsx`.
+  **Archivos modificados:** `package.json`, `pnpm-lock.yaml`, `src/lib/contracts/viajeDetalle.ts`, `src/features/viajes/detalle/canalSenal.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/DetalleViaje.tsx`, `src/mocks/canalSenal.ts`, `src/mocks/almacen-viajes.ts`, `tests/viajes/CanalSenalDetalle.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:17 21:00
 
 **Resumen:** Tercera revisión del PR #63. cargarMas de la bandeja de conversaciones ya no pisa el delta de un sondeo que terminó mientras la página estaba en vuelo, y abrir o resolver una incidencia o estadía deja de releer todo el viaje.
