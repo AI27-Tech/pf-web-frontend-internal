@@ -2,10 +2,9 @@ import { Badge, Inline } from '@ai27-tech/ui';
 import { formatearHora } from '@/lib/fechas';
 import type { RazonCompositor } from './afordancias';
 
-// Textos provisionales: Producto aún no los aprueba.
-const TEXTO_RAZON: Record<Exclude<RazonCompositor, null>, string> = {
-  en_pool: 'La conversación está en el pool.',
-  reclamada_por_otro: 'La conversación está reclamada por otra persona.',
+// Texto provisional: Producto aún no lo aprueba. Del pool y de "reclamada por otra persona" no
+// hay texto aquí: la etiqueta de la cabecera ("En el pool", "Otra persona") ya lo dice.
+const TEXTO_RAZON: Partial<Record<Exclude<RazonCompositor, null>, string>> = {
   solo_lectura: 'La conversación está en solo lectura.',
 };
 
