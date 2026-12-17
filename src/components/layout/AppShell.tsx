@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import { Alert, Button } from '@ai27-tech/ui';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 
 import { useSession } from '@/context/SessionContext';
 import { guardarMenuColapsado, leerMenuColapsado } from '@/lib/menuColapsado';
@@ -17,6 +17,8 @@ import { NavigationSidebar } from './NavigationSidebar';
 
 /** Ancho máximo del contenido: en pantallas anchas no se estira de borde a borde. */
 const ANCHO_MAXIMO_CONTENIDO = '90rem';
+/** Pantallas que ocupan todo el ancho disponible (bandeja de conversaciones). */
+const RUTAS_ANCHO_COMPLETO = ['/conversaciones'];
 
 interface AppShellProps {
   children?: React.ReactNode;
@@ -25,6 +27,8 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const { usuario, renovacionFallida, logout } = useSession();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (estado) => estado.location.pathname });
+  const anchoCompleto = RUTAS_ANCHO_COMPLETO.includes(pathname.replace(/\/$/, ''));
   const [collapsed, setCollapsed] = useState(leerMenuColapsado);
   const alternarMenu = () =>
     setCollapsed((prev) => {
@@ -136,7 +140,13 @@ export function AppShell({ children }: AppShellProps) {
             overflow: 'auto',
           }}
         >
-          <div style={{ maxWidth: ANCHO_MAXIMO_CONTENIDO, marginInline: 'auto' }}>{children}</div>
+          <div
+            style={
+              anchoCompleto ? undefined : { maxWidth: ANCHO_MAXIMO_CONTENIDO, marginInline: 'auto' }
+            }
+          >
+            {children}
+          </div>
         </main>
       </div>
     </div>

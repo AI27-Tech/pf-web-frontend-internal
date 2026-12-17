@@ -1,6 +1,8 @@
 // BRECHA-UI: la librería no tiene cabecera de panel con indicador de estado de punto (BRECHAS-UI #3).
+import type { ReactNode } from 'react';
 import { Badge, Button } from '@ai27-tech/ui';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
+import { formatearHora } from '@/lib/fechas';
 import { esEscribible } from './afordancias';
 import { EtiquetasConversacion } from './EtiquetasConversacion';
 import estilos from './conversaciones.module.css';
@@ -28,6 +30,8 @@ interface CabeceraConversacionProps {
   onDevolver: () => void;
   onTransferir: () => void;
   onAtendida: () => void;
+  actualizadoEn?: Date | null;
+  children?: ReactNode;
 }
 
 /** Quién es el cliente, en qué estado está la conversación y qué puede hacer quien la mira. */
@@ -45,6 +49,8 @@ export function CabeceraConversacion({
   onDevolver,
   onTransferir,
   onAtendida,
+  actualizadoEn = null,
+  children,
 }: CabeceraConversacionProps) {
   // Una `abierta` con `escritura_hasta` vencida ya no admite escritura (el barrido la
   // materializa después): se muestra como ventana cerrada.
@@ -64,10 +70,41 @@ export function CabeceraConversacion({
           <strong className={estilos.cabeceraNombre}>
             {nombreCliente ?? 'Cliente no disponible'}
           </strong>
-          <span className={estilos.cabeceraSubtitulo}>
-            {conversacion.tipo === 'solicitud' ? 'Solicitud' : 'Viaje'} {conversacion.viaje_id}
+          <span className={estilos.cabeceraLinea}>
+            <span className={estilos.cabeceraSubtitulo}>
+              {conversacion.tipo === 'solicitud' ? 'Solicitud' : 'Viaje'} {conversacion.viaje_id}
+            </span>
+            {actualizadoEn && (
+              <small className={estilos.cabeceraActualizado}>
+                Actualizado: {formatearHora(actualizadoEn)}
+              </small>
+            )}
           </span>
         </div>
+        {hayAcciones && (
+          <div className={estilos.cabeceraAcciones}>
+            {puedeReclamar && (
+              <Button onClick={onReclamar} disabled={ocupado}>
+                Reclamar
+              </Button>
+            )}
+            {puedeDevolverAlPool && (
+              <Button variant="outline" onClick={onDevolver} disabled={ocupado}>
+                Devolver al pool
+              </Button>
+            )}
+            {puedeTransferir && (
+              <Button variant="outline" onClick={onTransferir} disabled={ocupado}>
+                Transferir
+              </Button>
+            )}
+            {puedeMarcarAtendida && !conversacion.atendida_en && (
+              <Button variant="secondary" onClick={onAtendida} disabled={ocupado}>
+                Marcar atendida
+              </Button>
+            )}
+          </div>
+        )}
       </div>
       <div className={estilos.cabeceraEstado}>
         <span className={estilos.estadoPunto} data-estado={estadoVisible}>
@@ -76,30 +113,7 @@ export function CabeceraConversacion({
         <EtiquetasConversacion conversacion={conversacion} sujetoId={sujetoId} />
         {soloLectura && <Badge variant="info">Solo lectura</Badge>}
       </div>
-      {hayAcciones && (
-        <div className={estilos.cabeceraAcciones}>
-          {puedeReclamar && (
-            <Button onClick={onReclamar} disabled={ocupado}>
-              Reclamar
-            </Button>
-          )}
-          {puedeDevolverAlPool && (
-            <Button variant="outline" onClick={onDevolver} disabled={ocupado}>
-              Devolver al pool
-            </Button>
-          )}
-          {puedeTransferir && (
-            <Button variant="outline" onClick={onTransferir} disabled={ocupado}>
-              Transferir
-            </Button>
-          )}
-          {puedeMarcarAtendida && !conversacion.atendida_en && (
-            <Button variant="secondary" onClick={onAtendida} disabled={ocupado}>
-              Marcar atendida
-            </Button>
-          )}
-        </div>
-      )}
+      {children}
     </header>
   );
 }

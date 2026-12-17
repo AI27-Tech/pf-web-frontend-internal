@@ -22,12 +22,12 @@ import { BloqueError } from '@/components/feedback/BloqueError';
 import { SinPermiso } from '@/components/permisos/SinPermiso';
 import { useSession } from '@/context/SessionContext';
 import { useNombresCliente } from '@/features/conversaciones/useNombresCliente';
-import { ApiError, esProhibido } from '@/lib/api/errors';
 import { obtenerFicha } from '@/lib/api/fichaTecnica';
 import { useMiAlcance } from '@/features/viajes/useMiAlcance';
 import { puede } from '@/lib/permisos';
 import { ESTADOS_EN_CURSO } from '@/features/viajes/posiciones/estadosEnCurso';
 import { usePosicionesViajes } from '@/features/viajes/posiciones/usePosicionesViajes';
+import { avisosPosiciones } from './avisosPosiciones';
 import { construirMarcas } from './marcasMapa';
 import { MensajeVacio } from './MensajeVacio';
 import { MenuAccionesViaje } from './MenuAccionesViaje';
@@ -163,11 +163,10 @@ function DashboardAutorizado() {
     ? primeraUnidadPorViaje.get(viajeSeleccionado)
     : undefined;
 
-  // Un 403 de posiciones no rompe el dashboard: ese viaje queda sin marcas.
-  const errorDePosiciones = flota.viajes.find((v) => v.error && !esProhibido(v.error))?.error;
-  const errorPosiciones = Boolean(errorDePosiciones);
-  const degradado = errorDePosiciones instanceof ApiError && errorDePosiciones.kind === 'degradado';
-  const hayUltimaConocida = flota.viajes.some((v) => v.ultimaConocida);
+  // Un 403 de posiciones no rompe el dashboard: ese viaje queda sin marcas. Los avisos se calculan
+  // sobre todos los viajes, para que un error no tape a otro.
+  const avisosMapa = avisosPosiciones(flota.viajes);
+  const errorPosiciones = avisosMapa.length > 0;
   // El viaje abierto no trae posición: se explica en el mapa.
   const abiertoSinPosicion =
     viajeSeleccionado !== null &&
@@ -243,15 +242,11 @@ function DashboardAutorizado() {
             {errorReporte && (
               <BloqueError mensaje="No se pudo cargar el dashboard." onReintentar={d.reintentar} />
             )}
-            {errorPosiciones && (
-              <Alert variant="warning">
-                {degradado
-                  ? hayUltimaConocida
-                    ? 'No se pudo actualizar la posición de la escolta. Se muestra la última posición conocida de cada unidad.'
-                    : 'No se pudo consultar la posición de la escolta por ahora. Se mostrará en cuanto el servicio responda.'
-                  : 'No se pudo cargar la posición de la escolta.'}
+            {avisosMapa.map((aviso) => (
+              <Alert key={aviso} variant="warning">
+                {aviso}
               </Alert>
-            )}
+            ))}
           </div>
         )}
       </div>

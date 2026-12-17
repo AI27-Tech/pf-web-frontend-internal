@@ -213,6 +213,29 @@ describe('DashboardMonitoreo · estados de la vista', () => {
     expect(screen.queryByText('Sin viajes para mostrar.')).not.toBeInTheDocument();
   });
 
+  it('si falla la lectura del alcance lo dice y permite reintentar, sin decir «sin viajes»', async () => {
+    let intentos = 0;
+    server.use(
+      http.get(path('/reportes/viajes'), () =>
+        HttpResponse.json({ filas: [], total: 0, proyeccion_al: null }),
+      ),
+      http.get(path('/sesion/alcance'), () => {
+        intentos += 1;
+        return intentos === 1
+          ? HttpResponse.json({ mensaje: 'error' }, { status: 500 })
+          : HttpResponse.json({ clientes_efectivos_ids: [] });
+      }),
+    );
+    const user = userEvent.setup();
+    renderDashboard();
+    expect(
+      await screen.findByText('No se pudo revisar tus clientes asignados.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Sin viajes para mostrar.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Sin clientes asignados')).toBeInTheDocument();
+    expect(intentos).toBe(2);
+  });
   it('el administrador, sin alcance propio, no pide su alcance', async () => {
     sesionFalsa.rol = 'administrador';
     server.use(

@@ -55,7 +55,7 @@ const ESPERADO: Readonly<Record<Cuenta, Esperado>> = {
   },
   ejecutivo: {
     inicio: /\/conversaciones$/,
-    titulo: 'Bandeja de conversaciones',
+    titulo: 'Conversaciones',
     menu: ['Conversaciones'],
   },
   reaccion: {
