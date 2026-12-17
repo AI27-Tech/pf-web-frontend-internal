@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import { render } from '../helpers/renderConQuery';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -7,7 +8,6 @@ import type { ReactNode } from 'react';
 import { BandejaEmergencias } from '@/features/emergencias/BandejaEmergencias';
 import { EmergenciaShell } from '@/features/emergencias/EmergenciaShell';
 import { ResumenEmergencia } from '@/features/emergencias/ResumenEmergencia';
-import { crearPollingEmergencias } from '@/features/emergencias/actualizacion';
 import { API_PREFIX } from '@/lib/constants';
 
 // Intervalo corto solo para este archivo.
@@ -105,30 +105,6 @@ describe('polling de la bandeja (P6)', () => {
 
     await waitFor(() => expect(document.title).toBe('(1) Emergencias · AI27 · Panel interno'));
     expect(heading).toHaveFocus();
-  });
-});
-
-describe('crearPollingEmergencias', () => {
-  it('no solapa consultas: si una sigue en vuelo, el ciclo se omite', async () => {
-    vi.useFakeTimers();
-    let enVuelo = 0;
-    let maximo = 0;
-    const consultar = () => {
-      enVuelo += 1;
-      maximo = Math.max(maximo, enVuelo);
-      return new Promise<void>((resolve) =>
-        setTimeout(() => {
-          enVuelo -= 1;
-          resolve();
-        }, 250),
-      );
-    };
-    const polling = crearPollingEmergencias(consultar, 100);
-    polling.iniciar();
-    await vi.advanceTimersByTimeAsync(1000);
-    polling.detener();
-    vi.useRealTimers();
-    expect(maximo).toBe(1);
   });
 });
 

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Hook de datos del detalle del viaje (E8-T8, E8-T10).
  *
  * Conecta la lectura del detalle, el roster y las mutaciones con TanStack Query,
@@ -29,6 +29,7 @@ import type { EstadoViaje, ViajeDetalle, ViajeInterno } from '@/lib/contracts/vi
 
 import { fechaHoraAISO } from '../crear/adaptadorCrearViaje';
 import { accionesDesde } from './accionesTransicion';
+import { invalidarViaje } from '../claves';
 import { detailRefreshInterval } from './detailRefresh';
 import {
   recordRefreshFailure,
@@ -183,7 +184,7 @@ export function useDetalleViaje(
       return transicionar(id, entrada, accessToken);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id, { emergencias: true });
     },
     onError: (mutationError) => {
       // Un 409 dice que el viaje ya no está donde la pantalla creía: se relee el detalle.
@@ -191,7 +192,7 @@ export function useDetalleViaje(
       // `transicion_no_permitida` (internal/viajes/transicion.go). Defecto del backend ya
       // decidido: al corregirse, se retira esta marca.
       if (mutationError instanceof ApiError && mutationError.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+        invalidarViaje(queryClient, id, { emergencias: true });
       }
     },
   });
@@ -200,13 +201,13 @@ export function useDetalleViaje(
     mutationFn: async ({ motivo }: { motivo: MotivoCierre }) =>
       transicionar(id, entradaDeCierre(motivo), accessToken),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id, { emergencias: true });
     },
     onError: (mutationError) => {
       // Una carrera durante el cierre puede resolver la incidencia entre la
       // lectura y la escritura; refrescar evita mostrar un detalle obsoleto.
       if (mutationError instanceof ApiError && mutationError.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+        invalidarViaje(queryClient, id, { emergencias: true });
       }
     },
   });
@@ -215,7 +216,7 @@ export function useDetalleViaje(
     mutationFn: async ({ eta_estimado }: { eta_estimado: string }) =>
       fijarEta(id, { eta_estimado: fechaHoraAISO(eta_estimado) }, accessToken),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id);
     },
   });
 
@@ -227,7 +228,7 @@ export function useDetalleViaje(
         accessToken,
       ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id);
     },
   });
 
@@ -239,8 +240,7 @@ export function useDetalleViaje(
       return asignarEscolta(id, { unidades_ids }, accessToken);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
-      void queryClient.invalidateQueries({ queryKey: ['unidades'] });
+      invalidarViaje(queryClient, id, { unidades: true });
     },
     onError: (mutationError) => {
       // Un 409 (viaje o escolta cambiaron) o un 400 (unidad que ya no existe, viaje sin
@@ -249,8 +249,7 @@ export function useDetalleViaje(
         mutationError instanceof ApiError &&
         (mutationError.kind === 'conflicto' || mutationError.kind === 'invalido')
       ) {
-        void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
-        void queryClient.invalidateQueries({ queryKey: ['unidades'] });
+        invalidarViaje(queryClient, id, { unidades: true });
       }
     },
   });

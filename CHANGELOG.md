@@ -1,5 +1,46 @@
 # CHANGELOG
 
+## 2026:12:17 21:00
+
+**Resumen:** Tercera revisión del PR #63. cargarMas de la bandeja de conversaciones ya no pisa el delta de un sondeo que terminó mientras la página estaba en vuelo, y abrir o resolver una incidencia o estadía deja de releer todo el viaje.
+**Cambios:**
+
+- **`useTrabajoBandeja`:** `cargarMas` escribe con `setQueryData` funcional (mezcla contra la caché vigente) y la `revision` no retrocede.
+- **`invalidarViaje`:** nueva opción `soloDetalle` (invalidación exacta de `['viaje', id]`); `useHistoricoViaje` la usa tras abrir o resolver incidencias y abrir o cerrar estadías, que ya invalidan sus propias listas. Bitácora, posiciones, escolta y evidencias no se releen.
+- **Pruebas:** caso nuevo en `tests/conversaciones/carreraSondeo.test.tsx` y `tests/viajes/invalidarViaje.test.ts`.
+  **Archivos modificados:** `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/viajes/claves.ts`, `src/features/viajes/historico/useHistoricoViaje.ts`, `tests/conversaciones/carreraSondeo.test.tsx`, `tests/viajes/invalidarViaje.test.ts`, `CHANGELOG.md`
+
+## 2026:12:17 20:00
+
+**Resumen:** Segunda revisión del PR #63. El sondeo incremental de conversaciones ya no pisa una página cargada mientras el ciclo estaba en vuelo.
+**Cambios:**
+
+- **`useTrabajoBandeja`, `useConversacion`:** el `queryFn` del sondeo relee la caché después de los `await` y mezcla el delta contra ella, no contra la foto tomada al inicio. Se conservan la página de `cargarMas` y la de `cargarAnteriores` (con su `hayMensajesAnteriores`), como hacía la mezcla funcional de la base.
+- **Pruebas:** `tests/conversaciones/carreraSondeo.test.tsx` deja el sondeo en vuelo, carga una página y comprueba que ambas sobreviven.
+  **Archivos modificados:** `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/conversaciones/useConversacion.ts`, `tests/conversaciones/carreraSondeo.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:17 19:00
+
+**Resumen:** Revisión del PR #63. Se corrige un ciclo de recargas al activar una emergencia y el error de paginación que sobrevivía a una lectura exitosa.
+**Cambios:**
+
+- **`useEmergenciasViaje`:** `recargar` depende de `query.refetch` (estable) y no del objeto `query`; deja de cambiar en cada render y de encadenar peticiones en `SeccionEmergenciasViaje`.
+- **`useTrabajoBandeja`, `useBandejaEmergencias`, `useCasoEmergencia`, `useConversacion`:** el error de «cargar más» o de historial guarda la lectura (`dataUpdatedAt`) en que ocurrió y se descarta cuando llega una lectura nueva.
+- **Pruebas:** `tests/emergencias/recargarEstable.test.tsx` y `tests/conversaciones/errorPaginacion.test.tsx`.
+  **Archivos modificados:** `src/features/emergencias/activacion/useEmergenciasViaje.ts`, `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/conversaciones/useConversacion.ts`, `src/features/emergencias/useBandejaEmergencias.ts`, `src/features/emergencias/useCasoEmergencia.ts`, `tests/emergencias/recargarEstable.test.tsx`, `tests/conversaciones/errorPaginacion.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:17 10:00
+
+**Resumen:** Estado de servidor unificado con React Query (tarjeta «Estado de servidor: unificar conversaciones, emergencias y viajes con React Query»). Conversaciones y emergencias dejan `fetch` + `useState` + `useEffect`; viajes ya usaba React Query y ahora invalida de forma cruzada.
+**Cambios:**
+
+- **`src/app/providers.tsx`, `src/lib/constants.ts`:** `staleTime` global de 5 s (`CONSULTA_STALE_TIME_MS`); el sondeo y las invalidaciones lo ignoran.
+- **Conversaciones:** `useTrabajoBandeja` y `useConversacion` usan `useQuery` con `refetchInterval`. El sondeo incremental (`revision`, `despuesDe`) mezcla el delta con la caché. Las acciones refrescan la conversación e invalidan las bandejas. Se elimina `actualizacion.ts` y dos `eslint-disable`. `BandejaConversaciones` navega con `navigate({ to, search })` tipado, sin `as unknown as`.
+- **Emergencias:** `useBandejaEmergencias`, `useCasoEmergencia` y `useEmergenciasViaje` usan `useQuery` (`refetchInterval` en bandeja y caso). Activar, reclamar, devolver, resolver, cerrar y anotar invalidan `['emergencias']`. Se elimina `actualizacion.ts` y tres `eslint-disable` (incluido el de `SeccionEmergenciasViaje`, que ajusta el estado durante el render).
+- **Viajes:** `claves.ts` con `invalidarViaje`. Transición y cierre refrescan detalle, listado y emergencias; asignar también el roster; incidencias y estadías, detalle y listado; crear viaje relee el listado.
+- **Pruebas:** se elimina el test del polling propio; `BandejaConversaciones.test.tsx` dispara el sondeo con `refetchQueries`; nuevo `tests/helpers/renderConQuery.tsx` para las pruebas de emergencias.
+  **Archivos modificados:** `src/app/providers.tsx`, `src/lib/constants.ts`, `src/features/conversaciones/*`, `src/features/emergencias/*`, `src/features/viajes/claves.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/historico/useHistoricoViaje.ts`, `src/features/viajes/crear/useCrearViaje.ts`, `tests/conversaciones/*`, `tests/emergencias/*`, `tests/helpers/renderConQuery.tsx`, `CHANGELOG.md`
+
 ## 2026:12:17 08:00
 
 **Resumen:** Rediseño visual del panel de mensajería interno (`/conversaciones` y la vista de conversaciones de solicitudes). Solo presentación: no cambia el comportamiento, los textos ni los roles.
@@ -14,18 +55,6 @@
 - **Todo el espacio disponible:** `/conversaciones` ya no tiene margen, esquinas ni sombra alrededor. Ocupa el alto completo (la altura ya no descuenta una barra superior que no existe) y `AppShell.tsx` no limita su ancho a 90 rem en esa ruta.
   **Archivos modificados:** `src/features/conversaciones/` (`conversaciones.module.css`, `ListaTrabajo.tsx`, `BandejaConversaciones.tsx`), `src/components/layout/AppShell.tsx`, `e2e/inicio-y-menu-por-rol.spec.ts`, `CHANGELOG.md`
 
-## 2026:12:16 15:00
-
-**Resumen:** Dos hallazgos menores de la segunda revisión del PR #60. Una falla al leer el alcance ya no se muestra como «sin viajes», y los avisos de posición del mapa se calculan sobre todos los viajes.
-**Cambios:**
-
-- **`MensajeVacio`:** si falla la lectura del alcance, muestra «No se pudo revisar tus clientes asignados.» con «Reintentar» (`BloqueError`), en lugar de «Sin viajes para mostrar.».
-- **`avisosPosiciones.ts` (nuevo):** calcula los avisos de posición sobre todos los viajes, sin los 403. Un viaje degradado y otro con fallo duro dan un aviso cada uno; antes solo contaba el primer error. `DashboardMonitoreo` pinta un `Alert` por aviso. Los textos no cambian.
-- **Pruebas:** `avisosPosiciones.test.ts` (sin errores, solo 403, degradado con y sin lectura previa, y errores mixtos en los dos órdenes) y, en `DashboardMonitoreo.test.tsx`, la falla del alcance con reintento.
-  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores. `vitest`: 161 archivos, 2240 pruebas y 1 `todo`. `playwright e2e/dashboard-y-expediente.spec.ts`: 3 de 3.
-  **Archivos modificados:**
-- `src/features/monitoreo/dashboard/` (`MensajeVacio.tsx`, `DashboardMonitoreo.tsx`, `avisosPosiciones.ts`)
-- `tests/viajes/` (`avisosPosiciones.test.ts`, `DashboardMonitoreo.test.tsx`), `CHANGELOG.md`
 ## 2026:12:16 17:40
 
 **Resumen:** Revisión del PR #61. Se registra la deuda del peer de eslint y la prueba de fecha y hora usa el título real del diálogo.
@@ -46,6 +75,19 @@
 - **Login (decisión de Producto):** se quita el enlace «¿Olvidaste tu contraseña?» (`href="#"`) hasta que exista el flujo de recuperación.
 - **Pruebas:** `tests/accesibilidad/tecladoDialogosCriticos.test.tsx` cubre resolución de emergencia, revocación de sesiones, cierre de viaje, ETA, fecha y hora y asignación: foco al abrir, Tab y Mayús+Tab dentro del diálogo, Escape, retorno del foco, etiqueta del campo y error anunciado.
   **Archivos modificados:** `eslint.config.js`, `package.json`, `pnpm-lock.yaml`, `src/features/viajes/detalle/etaForm.tsx`, `src/features/viajes/detalle/fechaHoraForm.tsx`, `src/features/viajes/historico/bitacora/BitacoraLista.tsx`, `src/features/sesion/LoginForm.tsx`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:16 15:00
+
+**Resumen:** Dos hallazgos menores de la segunda revisión del PR #60. Una falla al leer el alcance ya no se muestra como «sin viajes», y los avisos de posición del mapa se calculan sobre todos los viajes.
+**Cambios:**
+
+- **`MensajeVacio`:** si falla la lectura del alcance, muestra «No se pudo revisar tus clientes asignados.» con «Reintentar» (`BloqueError`), en lugar de «Sin viajes para mostrar.».
+- **`avisosPosiciones.ts` (nuevo):** calcula los avisos de posición sobre todos los viajes, sin los 403. Un viaje degradado y otro con fallo duro dan un aviso cada uno; antes solo contaba el primer error. `DashboardMonitoreo` pinta un `Alert` por aviso. Los textos no cambian.
+- **Pruebas:** `avisosPosiciones.test.ts` (sin errores, solo 403, degradado con y sin lectura previa, y errores mixtos en los dos órdenes) y, en `DashboardMonitoreo.test.tsx`, la falla del alcance con reintento.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores. `vitest`: 161 archivos, 2240 pruebas y 1 `todo`. `playwright e2e/dashboard-y-expediente.spec.ts`: 3 de 3.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`MensajeVacio.tsx`, `DashboardMonitoreo.tsx`, `avisosPosiciones.ts`)
+- `tests/viajes/` (`avisosPosiciones.test.ts`, `DashboardMonitoreo.test.tsx`), `CHANGELOG.md`
 
 ## 2026:12:16 13:30
 
