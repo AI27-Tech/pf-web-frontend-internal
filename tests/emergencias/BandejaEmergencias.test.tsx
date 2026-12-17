@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { render } from '../helpers/renderConQuery';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -326,10 +327,12 @@ describe('bandeja de emergencias: supervisor consulta y cierra', () => {
       }),
     );
     render(<DetalleEmergencia />);
-    await screen.findByText('Datos del servicio');
+    // Con el caso cargado ya hay botón de cierre (el esqueleto de carga también dice 'Datos del servicio').
+    expect(
+      (await screen.findAllByRole('button', { name: 'Cerrar emergencia' })).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Reclamar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Resolver' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Cerrar emergencia' }).length).toBeGreaterThan(0);
   });
 
   it('cerrar desde la bandeja navega sin el caso en la búsqueda', async () => {

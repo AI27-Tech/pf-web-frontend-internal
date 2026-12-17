@@ -1,16 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/context/SessionContext';
 import {
   esSesionFinalizada,
   listarNotasEmergencia,
   obtenerEmergencia,
 } from '@/lib/api/emergencias';
+import { EMERGENCIAS_POLLING_MS } from '@/lib/constants';
 import type { DetalleEmergenciaReaccion, NotaEmergencia } from '@/lib/contracts/emergencias';
-import { crearPollingEmergencias } from './actualizacion';
+import { claveCasoEmergencia } from './claves';
 import { describirCambio } from './etiquetas';
 
+/** Lo que guarda la caché por caso. */
+interface EstadoCaso {
+  readonly detalle: DetalleEmergenciaReaccion;
+  readonly notas: NotaEmergencia[];
+  readonly cursorNotas: string | null;
+  /** Texto del último cambio de estado o responsable detectado entre dos lecturas (Req 10.8). */
+  readonly anuncio: string;
+}
+
 /**
- * Detalle y notas de un caso. Se actualiza por polling. Un fallo conserva lo ya mostrado
+ * Detalle y notas de un caso. Se actualiza por sondeo. Un fallo conserva lo ya mostrado
  * y marca la vista como desactualizada (Req 10.4). Si cambia el estado o el responsable
  * en una consulta, deja un texto para anunciarlo (Req 10.8).
  */
@@ -18,93 +29,84 @@ export function useCasoEmergencia(eid: string | undefined) {
   const { sesion, usuario } = useSession();
   const token = sesion?.accessToken ?? '';
   const sujetoId = usuario?.id ?? '';
-  const [detalle, setDetalle] = useState<DetalleEmergenciaReaccion | null>(null);
-  const [notas, setNotas] = useState<NotaEmergencia[]>([]);
-  const [cursorNotas, setCursorNotas] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(false);
+  const queryClient = useQueryClient();
+  const clave = claveCasoEmergencia(eid);
+
   const [cargandoMasNotas, setCargandoMasNotas] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const [actualizadoEn, setActualizadoEn] = useState<Date | null>(null);
-  const [desactualizada, setDesactualizada] = useState(false);
-  const [anuncio, setAnuncio] = useState('');
-  const detalleRef = useRef<DetalleEmergenciaReaccion | null>(null);
+  const [errorNotas, setErrorNotas] = useState<Error | null>(null);
 
-  const cargar = useCallback(async () => {
-    if (!eid) return;
-    try {
-      const [caso, pagina] = await Promise.all([
-        obtenerEmergencia(eid, token),
-        listarNotasEmergencia(eid, token),
-      ]);
-      const previo = detalleRef.current;
-      if (previo) {
-        const texto = describirCambio(previo.caso, caso.caso, sujetoId);
-        if (texto) setAnuncio(texto);
+  const query = useQuery({
+    queryKey: clave,
+    enabled: Boolean(eid),
+    refetchInterval: EMERGENCIAS_POLLING_MS,
+    queryFn: async (): Promise<EstadoCaso | null> => {
+      if (!eid) return null;
+      const previo = queryClient.getQueryData<EstadoCaso | null>(clave) ?? null;
+      try {
+        const [detalle, pagina] = await Promise.all([
+          obtenerEmergencia(eid, token),
+          listarNotasEmergencia(eid, token),
+        ]);
+        // La primera lectura de un caso no se compara con nada: no hay anuncio.
+        const texto = previo ? describirCambio(previo.detalle.caso, detalle.caso, sujetoId) : '';
+        return {
+          detalle,
+          notas: pagina.items,
+          cursorNotas: pagina.cursor_siguiente,
+          anuncio: texto || (previo?.anuncio ?? ''),
+        };
+      } catch (e) {
+        // Una sesión finalizada la maneja el AppShell; no se muestra error en la vista.
+        if (esSesionFinalizada(e)) return previo;
+        throw e;
       }
-      detalleRef.current = caso;
-      setDetalle(caso);
-      setNotas(pagina.items);
-      setCursorNotas(pagina.cursor_siguiente);
-      setActualizadoEn(new Date());
-      setDesactualizada(false);
-      setError(null);
-    } catch (e) {
-      // Una sesión finalizada la maneja el AppShell; no se muestra error en la vista.
-      if (esSesionFinalizada(e)) return;
-      setDesactualizada(true);
-      setError(e instanceof Error ? e : new Error('No se pudo cargar la emergencia'));
-    }
-  }, [eid, sujetoId, token]);
+    },
+  });
 
-  useEffect(() => {
-    if (!eid) return;
-    let vigente = true;
-    // Un caso distinto no se compara con el anterior: no hay anuncio en la primera lectura.
-    detalleRef.current = null;
-    // La carga inicial sincroniza una fuente externa (BFF) con el estado local.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCargando(true);
-    void cargar().finally(() => {
-      if (vigente) setCargando(false);
-    });
-    return () => {
-      vigente = false;
-    };
-  }, [cargar, eid]);
-
-  useEffect(() => {
-    if (!eid || !token) return;
-    const polling = crearPollingEmergencias(cargar);
-    polling.iniciar();
-    return () => polling.detener();
-  }, [cargar, eid, token]);
+  const estado = query.data ?? null;
 
   const cargarMasNotas = useCallback(async () => {
-    if (!eid || !cursorNotas || cargandoMasNotas) return;
+    const actual = queryClient.getQueryData<EstadoCaso | null>(clave);
+    if (!eid || !actual?.cursorNotas || cargandoMasNotas) return;
     setCargandoMasNotas(true);
+    setErrorNotas(null);
     try {
-      const pagina = await listarNotasEmergencia(eid, token, cursorNotas);
-      setNotas((previas) => [...previas, ...pagina.items]);
-      setCursorNotas(pagina.cursor_siguiente);
+      const pagina = await listarNotasEmergencia(eid, token, actual.cursorNotas);
+      queryClient.setQueryData<EstadoCaso | null>(clave, (previo) =>
+        previo
+          ? {
+              ...previo,
+              notas: [...previo.notas, ...pagina.items],
+              cursorNotas: pagina.cursor_siguiente,
+            }
+          : previo,
+      );
     } catch (e) {
       if (esSesionFinalizada(e)) return;
-      setError(e instanceof Error ? e : new Error('No se pudieron cargar más notas'));
+      setErrorNotas(e instanceof Error ? e : new Error('No se pudieron cargar más notas'));
     } finally {
       setCargandoMasNotas(false);
     }
-  }, [cargandoMasNotas, cursorNotas, eid, token]);
+  }, [cargandoMasNotas, clave, eid, queryClient, token]);
+
+  const recargar = useCallback(async () => {
+    setErrorNotas(null);
+    await query.refetch();
+  }, [query]);
 
   return {
-    detalle,
-    notas,
-    hayMasNotas: cursorNotas !== null,
-    cargando,
+    detalle: estado?.detalle ?? null,
+    notas: estado?.notas ?? EMPTY_NOTAS,
+    hayMasNotas: estado?.cursorNotas != null,
+    cargando: Boolean(eid) && query.isPending,
     cargandoMasNotas,
-    error,
-    actualizadoEn,
-    desactualizada,
-    anuncio,
-    recargar: cargar,
+    error: errorNotas ?? query.error,
+    actualizadoEn: estado ? new Date(query.dataUpdatedAt) : null,
+    desactualizada: query.isError,
+    anuncio: estado?.anuncio ?? '',
+    recargar,
     cargarMasNotas,
   };
 }
+
+const EMPTY_NOTAS: NotaEmergencia[] = [];
