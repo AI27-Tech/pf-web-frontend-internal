@@ -37,6 +37,11 @@ export type ViajeInterno = Schemas['ViajeInterno'];
 
 /** Condición ortogonal abierta, independiente del progreso del viaje (generado). */
 export type CondicionAbierta = Schemas['CondicionAbierta'];
+/**
+ * Estado del canal con el proveedor de GPS (E2-T15, DEC-170, tracer.56). Solo el panel
+ * interno lo recibe (DEC-172): no es una condición ni un estado del viaje.
+ */
+export type CanalSenal = Schemas['CanalSenal'];
 
 /**
  * Entrada para solicitar una transición de estado (generado).

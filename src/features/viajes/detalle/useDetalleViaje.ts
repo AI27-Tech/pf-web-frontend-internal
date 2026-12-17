@@ -49,6 +49,8 @@ export interface DetalleViajeHook {
   readonly viaje: ViajeInterno | null;
   /** Condiciones activas del viaje (dato separado del estado). */
   readonly condicionesActivas: ViajeDetalle['condiciones_activas'];
+  /** Canal con el proveedor de GPS (E2-T15). `undefined` = sin información, no es aviso. */
+  readonly canal: ViajeDetalle['canal'];
   /** Acciones (transiciones) permitidas derivadas del estado actual. */
   readonly acciones: EstadoViaje[];
   /** true mientras la petición de lectura está en curso y no hay datos. */
@@ -163,6 +165,9 @@ export function useDetalleViaje(
     esSesionInvalida(query.error) || esProhibido(query.error) || esNoEncontrado(query.error);
   const viajeInterno = accesoPerdido ? null : (query.data?.viaje ?? null);
   const condicionesActivas = accesoPerdido ? [] : (query.data?.condiciones_activas ?? []);
+  // Solo la lectura del detalle alimenta el aviso: las transiciones, `fijarEta` y
+  // `completarFechaHora` no traen `canal` y solo invalidan la consulta (E2-T15).
+  const canal = accesoPerdido ? undefined : query.data?.canal;
   // Un fallo de refresco con datos previos no reemplaza el detalle por el error:
   // la condición puede cambiar en el siguiente ciclo. 401/403/404 se clasifican
   // aparte desde query.error y conservan su pantalla (E2-T14).
@@ -298,6 +303,7 @@ export function useDetalleViaje(
   return {
     viaje: viajeInterno,
     condicionesActivas,
+    canal,
     acciones,
     cargando: query.isPending,
     error: initialError,
