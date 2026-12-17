@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026:12:17 10:00
+
+**Resumen:** Estado de servidor unificado con React Query (tarjeta «Estado de servidor: unificar conversaciones, emergencias y viajes con React Query»). Conversaciones y emergencias dejan `fetch` + `useState` + `useEffect`; viajes ya usaba React Query y ahora invalida de forma cruzada.
+**Cambios:**
+
+- **`src/app/providers.tsx`, `src/lib/constants.ts`:** `staleTime` global de 5 s (`CONSULTA_STALE_TIME_MS`); el sondeo y las invalidaciones lo ignoran.
+- **Conversaciones:** `useTrabajoBandeja` y `useConversacion` usan `useQuery` con `refetchInterval`. El sondeo incremental (`revision`, `despuesDe`) mezcla el delta con la caché. Las acciones refrescan la conversación e invalidan las bandejas. Se elimina `actualizacion.ts` y dos `eslint-disable`. `BandejaConversaciones` navega con `navigate({ to, search })` tipado, sin `as unknown as`.
+- **Emergencias:** `useBandejaEmergencias`, `useCasoEmergencia` y `useEmergenciasViaje` usan `useQuery` (`refetchInterval` en bandeja y caso). Activar, reclamar, devolver, resolver, cerrar y anotar invalidan `['emergencias']`. Se elimina `actualizacion.ts` y tres `eslint-disable` (incluido el de `SeccionEmergenciasViaje`, que ajusta el estado durante el render).
+- **Viajes:** `claves.ts` con `invalidarViaje`. Transición y cierre refrescan detalle, listado y emergencias; asignar también el roster; incidencias y estadías, detalle y listado; crear viaje relee el listado.
+- **Pruebas:** se elimina el test del polling propio; `BandejaConversaciones.test.tsx` dispara el sondeo con `refetchQueries`; nuevo `tests/helpers/renderConQuery.tsx` para las pruebas de emergencias.
+  **Archivos modificados:** `src/app/providers.tsx`, `src/lib/constants.ts`, `src/features/conversaciones/*`, `src/features/emergencias/*`, `src/features/viajes/claves.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/historico/useHistoricoViaje.ts`, `src/features/viajes/crear/useCrearViaje.ts`, `tests/conversaciones/*`, `tests/emergencias/*`, `tests/helpers/renderConQuery.tsx`, `CHANGELOG.md`
+
 ## 2026:12:16 17:40
 
 **Resumen:** Revisión del PR #61. Se registra la deuda del peer de eslint y la prueba de fecha y hora usa el título real del diálogo.
