@@ -18,11 +18,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": [
-    "vite.config.ts",
-    "playwright.config.ts",
-    "eslint.config.js",
-    "scripts/**/*.mjs",
-    "e2e"
-  ]
+  "include": ["vite.config.ts", "playwright.config.ts", "eslint.config.js", "scripts/**/*.mjs"]
 }

@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026:12:18 12:20
+
+**Resumen:** El typecheck revisa `e2e/` con su propio `tsconfig.e2e.json`, de modo que un tipo roto en una prueba e2e falla `pnpm typecheck` y el CI.
+**Cambios:**
+
+- **`tsconfig.e2e.json`:** nuevo, con `include: ["e2e"]`, tipos de Node y de Playwright y `noUncheckedIndexedAccess`. Referenciado desde `tsconfig.json`.
+- **`tsconfig.node.json`:** deja de incluir `e2e`.
+- Los e2e existentes pasan el typecheck sin cambios; no se modificó lo que prueban.
+  **Archivos modificados:** `tsconfig.e2e.json`, `tsconfig.json`, `tsconfig.node.json`, `CHANGELOG.md`
+
 ## 2026:12:17 22:00
 
 **Resumen:** Aviso «Sin conexión con el proveedor» dentro del detalle del viaje (E2-T15, DEC-170). Cuando el backend reporta `canal.estado = caido`, el detalle muestra el aviso con la hora de `desde` en `America/Mexico_City`, aparte de la condición «Sin señal».
