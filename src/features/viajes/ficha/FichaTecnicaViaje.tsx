@@ -6,18 +6,13 @@
  * asignación vigente del viaje (`obtenerAsignacion`, tracer.39), en solo lectura.
  */
 
-import { useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
-
-import { Button, Card, CardHeader, Grid, Inline, Modal, Stack } from '@ai27-tech/ui';
+import { Grid, Stack } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
 import { RequiereCapacidad } from '@/components/permisos/RequiereCapacidad';
 import { useSession } from '@/context/SessionContext';
-import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
 
-import { datosDesdeFicha, type DatosFichaTecnica } from './adaptadorFichaTecnica';
 import { DatosViaje } from './DatosViaje';
 import { EscoltaFicha } from './EscoltaFicha';
 import {
@@ -28,11 +23,8 @@ import {
   SinPermiso,
   ViajeNoEncontrado,
 } from './estadosPantalla';
-import { EstadoFichaVacia, FichaConfirmada } from './FichaConfirmada';
-import { FichaEditor } from './FichaEditor';
-import { useFichaTecnica, type FichaTecnicaHook } from './useFichaTecnica';
-
-const MENSAJE_GUARDAR_SIN_PERMISO = 'No tienes permiso para guardar la ficha técnica.';
+import { FichaSeccion } from './FichaSeccion';
+import { useFichaTecnica } from './useFichaTecnica';
 
 export interface FichaTecnicaViajeProps {
   readonly id: string;
@@ -102,85 +94,5 @@ function ContenidoFicha({ id }: FichaTecnicaViajeProps) {
         <FichaSeccion key={id} viajeId={id} f={f} puedeEditar={puedeEditar} />
       </Stack>
     </Grid>
-  );
-}
-
-/**
- * Ficha confirmada y su edición en un modal. El modal desmonta el editor al cerrarse,
- * así que el borrador vive aquí: cerrar sin guardar no pierde lo capturado. La clave
- * por viaje reinicia el borrador al cambiar de viaje.
- */
-function FichaSeccion({
-  viajeId,
-  f,
-  puedeEditar,
-}: {
-  readonly viajeId: string;
-  readonly f: FichaTecnicaHook;
-  readonly puedeEditar: boolean;
-}) {
-  const [editando, setEditando] = useState(false);
-  const [borrador, setBorrador] = useState<DatosFichaTecnica | null>(null);
-  const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
-
-  // Sin borrador, el formulario muestra la ficha confirmada. El borrador se construye
-  // sobre la ficha vigente en el momento del cambio, aunque aún no haya cargado.
-  const datos = borrador ?? datosDesdeFicha(f.ficha);
-  const cambiarDatos: Dispatch<SetStateAction<DatosFichaTecnica>> = (cambio) =>
-    setBorrador((actual) => {
-      const base = actual ?? datosDesdeFicha(f.ficha);
-      return typeof cambio === 'function' ? cambio(base) : cambio;
-    });
-
-  return (
-    <>
-      <Card>
-        <CardHeader>
-          <Inline gap={2} justify="between" align="center" wrap={false}>
-            <p className="ui-text-body-sm" style={{ margin: 0, color: 'var(--ui-color-text)' }}>
-              Ficha técnica confirmada
-            </p>
-            {f.ficha && puedeEditar && (
-              <Button variant="primary" type="button" onClick={() => setEditando(true)}>
-                Editar ficha
-              </Button>
-            )}
-          </Inline>
-        </CardHeader>
-        {f.ficha ? (
-          <FichaConfirmada ficha={f.ficha} gps={f.gps} />
-        ) : (
-          <EstadoFichaVacia onCapturar={puedeEditar ? () => setEditando(true) : undefined} />
-        )}
-      </Card>
-
-      {puedeEditar && (
-        <Modal
-          open={editando}
-          onClose={() => setEditando(false)}
-          title="Editar ficha técnica"
-          size="lg"
-        >
-          <FichaEditor
-            viajeId={viajeId}
-            datos={datos}
-            setDatos={cambiarDatos}
-            gps={f.gps}
-            cargandoGps={f.cargandoGps}
-            errorGps={f.errorGps}
-            reintentarGps={f.reintentarGps}
-            guardar={f.guardar}
-            guardando={f.guardando}
-            onGuardado={() => {
-              setEditando(false);
-              avisar('Ficha técnica guardada.', 'success');
-            }}
-            onSinPermiso={() => avisar(MENSAJE_GUARDAR_SIN_PERMISO, 'error')}
-          />
-        </Modal>
-      )}
-
-      <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
-    </>
   );
 }
