@@ -28,16 +28,12 @@ import {
   Button,
   Card,
   CardBody,
-  DateInput,
   Divider,
   Form,
-  FormField,
-  FormRow,
   FormSection,
   Inline,
   PageHeader,
   Stack,
-  TimePicker,
 } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
@@ -57,13 +53,14 @@ import {
   type ErroresCrearViaje,
   type ResultadoCrearViaje,
 } from './adaptadorCrearViaje';
-import { resolverFechaHora } from './fechaHora';
 import { ResultadoCreacion } from './ResultadoCreacion';
 import { RosterUnidades } from './RosterUnidades';
 import { SolicitudVistaPrevia } from './SolicitudVistaPrevia';
 import { useCrearViaje } from './useCrearViaje';
+import { SeccionProgramacion } from './SeccionProgramacion';
 import { SeccionRuta } from './SeccionRuta';
 import { SeccionServicioEscolta } from './SeccionServicioEscolta';
+import { useProgramacion } from './useProgramacion';
 import { useRutaViaje } from './useRutaViaje';
 import { useServicioEscolta } from './useServicioEscolta';
 import { nombresDeClientes } from '../detalle/columnaClienteUnidad';
@@ -81,8 +78,7 @@ export function CrearViaje() {
   const ruta = useRutaViaje();
   // Escolta: hoy solo se captura y se muestra; el contrato aún no la acepta (ver cabecera).
   const servicio = useServicioEscolta();
-  const [fecha, setFecha] = useState('');
-  const [hora, setHora] = useState('');
+  const programacion = useProgramacion();
   const [unidadesIds, setUnidadesIds] = useState<Set<string>>(new Set());
   const [errores, setErrores] = useState<ErroresCrearViaje>({});
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
@@ -101,26 +97,12 @@ export function CrearViaje() {
     return <AccesoNoAutorizado onVolver={() => void navigate({ to: '/viajes' })} />;
   }
 
-  // Fecha y hora son obligatorias y van juntas: el contrato solo acepta un instante
-  // completo (`fecha_hora_servicio`). Si falta una, o la fecha es irreal, no se envía.
-  const fechaHora = resolverFechaHora(fecha, hora);
-  const errorFecha =
-    fechaHora.estado === 'invalido'
-      ? 'Escribe una fecha válida.'
-      : fechaHora.estado === 'incompleto' && fechaHora.falta === 'fecha'
-        ? 'Indica también la fecha.'
-        : undefined;
-  const errorHora =
-    fechaHora.estado === 'incompleto' && fechaHora.falta === 'hora'
-      ? 'Indica también la hora.'
-      : undefined;
-
   const datos: DatosCrearViaje = {
     clienteId,
     origen: ruta.origen,
     destinos: [...ruta.destinos],
     // Instante UTC (RFC 3339) ya combinado; '' si falta o es irreal.
-    fechaHora: fechaHora.estado === 'valido' ? fechaHora.iso : '',
+    fechaHora: programacion.iso,
     unidadesIds: [...unidadesIds],
     ...(servicio.tipoServicio !== '' ? { tipoServicio: servicio.tipoServicio } : {}),
   };
@@ -129,7 +111,7 @@ export function CrearViaje() {
   // ruta, el tipo de escolta y la fecha y hora estén completos. El cliente es propio de
   // Operación.
   const puedeEnviar =
-    clienteId.trim() !== '' && ruta.completa && servicio.completo && fechaHora.estado === 'valido';
+    clienteId.trim() !== '' && ruta.completa && servicio.completo && programacion.valida;
 
   const confirmar = async () => {
     if (envioEnCurso.current || !puedeEnviar) return;
@@ -231,26 +213,7 @@ export function CrearViaje() {
 
               <Divider />
 
-              <FormSection title="Programación" description="Cuándo inicia el servicio.">
-                <FormRow columns={2}>
-                  <FormField label="Fecha del servicio" error={errorFecha} required>
-                    <DateInput
-                      value={fecha}
-                      onChange={setFecha}
-                      displayFormat="AAAA Mmm DD"
-                      disabled={c.enviando}
-                    />
-                  </FormField>
-                  <FormField label="Hora del servicio" error={errorHora} required>
-                    <TimePicker
-                      value={hora}
-                      onChange={setHora}
-                      format="12h"
-                      disabled={c.enviando}
-                    />
-                  </FormField>
-                </FormRow>
-              </FormSection>
+              <SeccionProgramacion programacion={programacion} deshabilitado={c.enviando} />
 
               <Divider />
 
@@ -289,7 +252,7 @@ export function CrearViaje() {
             tipoServicio={servicio.etiquetas.tipoServicio}
             tipoEscolta={servicio.etiquetas.tipoEscolta}
             sobreescolta={servicio.etiquetas.sobreescolta}
-            fechaHora={fechaHora.estado === 'valido' ? fechaHora.iso : ''}
+            fechaHora={programacion.iso}
           />
           {errorEnvio && <Alert variant="danger">{errorEnvio}</Alert>}
           {resultado && (
