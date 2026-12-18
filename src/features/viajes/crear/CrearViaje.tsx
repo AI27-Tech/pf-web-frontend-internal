@@ -28,7 +28,6 @@ import {
   Button,
   Card,
   CardBody,
-  CardFooter,
   DateInput,
   Divider,
   EmptyState,
@@ -60,6 +59,7 @@ import { ApiError } from '@/lib/api/errors';
 import { puede } from '@/lib/permisos';
 import { onCut } from '@/lib/api/sessionCut';
 import type { Unidad } from '@/lib/contracts/unidades';
+import { AccesoNoAutorizado } from './AccesoNoAutorizado';
 import { ClienteSelector } from './ClienteSelector';
 import {
   mensajeErrorCrearViaje,
@@ -70,13 +70,12 @@ import {
   type ResultadoCrearViaje,
 } from './adaptadorCrearViaje';
 import { resolverFechaHora } from './fechaHora';
+import { ResultadoCreacion } from './ResultadoCreacion';
 import { SolicitudVistaPrevia } from './SolicitudVistaPrevia';
 import { useCrearViaje } from './useCrearViaje';
 import { OPCIONES_TIPO_SERVICIO, type TipoServicio } from './tipoServicio';
 import { custodiosLegibles, vehiculoLegible } from '../unidadLegible';
 import { columnaClienteUnidad, nombresDeClientes } from '../detalle/columnaClienteUnidad';
-import { nombreEstado } from '../detalle/seguimiento';
-import { EstadoViajeBadge } from '../EstadoViajeBadge';
 
 const columnasUnidades: Column<Unidad>[] = [
   { key: 'vehiculo_id', header: 'Vehículo', cell: (unidad: Unidad) => vehiculoLegible(unidad) },
@@ -502,7 +501,7 @@ export function CrearViaje() {
           />
           {errorEnvio && <Alert variant="danger">{errorEnvio}</Alert>}
           {resultado && (
-            <Resultado
+            <ResultadoCreacion
               resultado={resultado}
               onContinuar={(id) => void navigate({ to: '/viajes/$id', params: { id } })}
             />
@@ -582,95 +581,6 @@ function Roster({
         density="compact"
       />
     </div>
-  );
-}
-
-function Resultado({
-  resultado,
-  onContinuar,
-}: {
-  readonly resultado: ResultadoCrearViaje;
-  readonly onContinuar: (viajeId: string) => void;
-}) {
-  if (resultado.tipo === 'aprobado') {
-    return (
-      <Card variant="outlined">
-        <CardBody role="status">
-          <p>Viaje creado correctamente.</p>
-          <p>
-            Identificador: <strong>{resultado.viaje.id}</strong>
-          </p>
-          <EstadoViajeBadge estado={resultado.viaje.estado} />
-        </CardBody>
-      </Card>
-    );
-  }
-  if (resultado.tipo === 'asignado') {
-    return (
-      <Card variant="outlined">
-        <CardBody role="status">
-          <p>Viaje creado y escolta confirmada.</p>
-          <p>
-            Identificador: <strong>{resultado.viaje.id}</strong>
-          </p>
-          <EstadoViajeBadge estado={resultado.asignacion.estado} />
-          <p>Escolta confirmada:</p>
-          <ul>
-            {resultado.asignacion.unidades.map((unidad) => (
-              <li key={unidad.unidad_id}>{unidad.unidad_id}</li>
-            ))}
-          </ul>
-        </CardBody>
-      </Card>
-    );
-  }
-  if (resultado.tipo === 'respuesta_insuficiente') {
-    return (
-      <Card variant="outlined">
-        <CardBody role="alert">
-          <p>No se puede confirmar el resultado del servicio.</p>
-          <p>{resultado.mensaje}</p>
-          {resultado.viaje && (
-            <p>
-              Viaje creado: <strong>{resultado.viaje.id}</strong> (
-              {nombreEstado(resultado.viaje.estado)}).
-            </p>
-          )}
-        </CardBody>
-      </Card>
-    );
-  }
-  return (
-    <Card variant="outlined">
-      <CardBody role="alert">
-        <p>
-          El viaje {resultado.viaje.id} quedó en {nombreEstado(resultado.viaje.estado)}, pero la
-          asignación no pudo confirmarse.
-        </p>
-        <p>{mensajeErrorCrearViaje(resultado.error, 'asignarRecursos')}</p>
-        <p>La escolta puede intentarse desde el detalle del viaje.</p>
-        <Button variant="secondary" type="button" onClick={() => onContinuar(resultado.viaje.id)}>
-          Continuar con el viaje
-        </Button>
-      </CardBody>
-    </Card>
-  );
-}
-
-function AccesoNoAutorizado({ onVolver }: { readonly onVolver: () => void }) {
-  return (
-    <Card variant="outlined">
-      <CardBody>
-        <Alert variant="danger">
-          Este flujo está disponible para los roles Jefe Operativo y Administrador.
-        </Alert>
-      </CardBody>
-      <CardFooter>
-        <Button variant="secondary" onClick={onVolver}>
-          Volver a viajes
-        </Button>
-      </CardFooter>
-    </Card>
   );
 }
 
