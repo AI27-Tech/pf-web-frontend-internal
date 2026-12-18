@@ -38,14 +38,13 @@ import {
   PageHeader,
   Stack,
   TimePicker,
-  Toast,
-  ToastContainer,
 } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
 import { EnlaceRuta } from '@/components/layout/EnlaceRuta';
 import { useSession } from '@/context/SessionContext';
 import { ApiError } from '@/lib/api/errors';
+import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
 import { onCut } from '@/lib/api/sessionCut';
 import { AccesoNoAutorizado } from './AccesoNoAutorizado';
@@ -72,6 +71,9 @@ import { nombresDeClientes } from '../detalle/columnaClienteUnidad';
 /** El botón de envío vive fuera del <form> (bajo la vista previa) y se asocia por este id. */
 const ID_FORMULARIO = 'form-crear-viaje';
 
+/** Aviso efímero del `403` al crear (Requirement T2.3). */
+const MENSAJE_SIN_PERMISO = 'No tienes permiso para crear viajes.';
+
 export function CrearViaje() {
   const { usuario, sesion } = useSession();
   const navigate = useNavigate();
@@ -91,7 +93,7 @@ export function CrearViaje() {
   const autorizado = puede(usuario?.rol, 'viaje.crear');
   const c = useCrearViaje(autorizado);
   // Aviso efímero de `403` (Requirement T2.3): la pantalla y lo capturado quedan intactos.
-  const [avisoSinPermiso, setAvisoSinPermiso] = useState(false);
+  const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
 
   useEffect(() => onCut(() => setAvisoSesionFinalizada(true)), []);
 
@@ -145,7 +147,10 @@ export function CrearViaje() {
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'sesionFinalizada') return;
       if (error instanceof ApiError && error.kind === 'prohibido') {
-        setAvisoSinPermiso(true);
+        // Un solo aviso a la vez, como antes: un segundo 403 no lo duplica.
+        if (!avisos.some((aviso) => aviso.mensaje === MENSAJE_SIN_PERMISO)) {
+          avisar(MENSAJE_SIN_PERMISO);
+        }
         return;
       }
       setErrorEnvio(mensajeErrorCrearViaje(error));
@@ -161,16 +166,7 @@ export function CrearViaje() {
       {avisoSesionFinalizada && (
         <Alert variant="danger">Tu sesión finalizó. La información capturada no se envió.</Alert>
       )}
-      {avisoSinPermiso && (
-        <ToastContainer position="top-right">
-          <Toast
-            variant="error"
-            title="No tienes permiso para crear viajes."
-            duration={4000}
-            onClose={() => setAvisoSinPermiso(false)}
-          />
-        </ToastContainer>
-      )}
+      <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
       <PageHeader
         breadcrumb={
           <Breadcrumb
