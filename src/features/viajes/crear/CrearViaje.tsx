@@ -37,7 +37,6 @@ import {
   Inline,
   Input,
   PageHeader,
-  Select,
   SortableFieldList,
   Stack,
   Switch,
@@ -68,7 +67,8 @@ import { ResultadoCreacion } from './ResultadoCreacion';
 import { RosterUnidades } from './RosterUnidades';
 import { SolicitudVistaPrevia } from './SolicitudVistaPrevia';
 import { useCrearViaje } from './useCrearViaje';
-import { OPCIONES_TIPO_SERVICIO, type TipoServicio } from './tipoServicio';
+import { SeccionServicioEscolta } from './SeccionServicioEscolta';
+import { useServicioEscolta } from './useServicioEscolta';
 import { nombresDeClientes } from '../detalle/columnaClienteUnidad';
 
 /** Destino intermedio en captura. El `id` es estable para poder reordenar la lista. */
@@ -80,35 +80,10 @@ interface DestinoCaptura {
 let secuenciaDestino = 0;
 const nuevoDestino = (): DestinoCaptura => ({ id: `destino-${++secuenciaDestino}`, nombre: '' });
 
-/** Tipo de vehículo de la escolta. Coincide con `tipo` de la unidad del roster (ADR 31). */
-type TipoEscolta = 'patrulla' | 'moto';
-
-const OPCIONES_ESCOLTA: readonly { readonly value: TipoEscolta; readonly label: string }[] = [
-  { value: 'patrulla', label: 'Patrulla' },
-  { value: 'moto', label: 'Moto' },
-];
-
-/** Valor del `Select` → tipo de servicio, o '' si no se eligió ninguno. */
-function aTipoServicio(valor: string | number): TipoServicio | '' {
-  return OPCIONES_TIPO_SERVICIO.find((opcion) => opcion.value === valor)?.value ?? '';
-}
-
-/** Valor del `Select` → tipo de escolta, o '' si no se eligió ninguno. */
-function aTipoEscolta(valor: string | number): TipoEscolta | '' {
-  return OPCIONES_ESCOLTA.find((opcion) => opcion.value === valor)?.value ?? '';
-}
-
-function etiquetaEscolta(tipo: TipoEscolta | ''): string {
-  return OPCIONES_ESCOLTA.find((opcion) => opcion.value === tipo)?.label ?? '';
-}
-
 const ICONO_UBICACION = <MapPin aria-hidden="true" className="size-4" />;
 
 /** El botón de envío vive fuera del <form> (bajo la vista previa) y se asocia por este id. */
 const ID_FORMULARIO = 'form-crear-viaje';
-
-/** Marcador del `Select` sin elección. Lo pinta la librería como opción deshabilitada. */
-const SIN_ELEGIR = 'Selecciona un tipo';
 
 export function CrearViaje() {
   const { usuario, sesion } = useSession();
@@ -119,11 +94,8 @@ export function CrearViaje() {
   const [paradas, setParadas] = useState<readonly DestinoCaptura[]>([]);
   // El destino final: siempre existe y siempre es el último punto de la ruta.
   const [destino, setDestino] = useState('');
-  const [tipoServicio, setTipoServicio] = useState<TipoServicio | ''>('');
   // Escolta: hoy solo se captura y se muestra; el contrato aún no la acepta (ver cabecera).
-  const [tipoEscolta, setTipoEscolta] = useState<TipoEscolta | ''>('');
-  const [conSobreescolta, setConSobreescolta] = useState(false);
-  const [tipoSobreescolta, setTipoSobreescolta] = useState<TipoEscolta | ''>('');
+  const servicio = useServicioEscolta();
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
   const [unidadesIds, setUnidadesIds] = useState<Set<string>>(new Set());
@@ -169,7 +141,7 @@ export function CrearViaje() {
     // Instante UTC (RFC 3339) ya combinado; '' si falta o es irreal.
     fechaHora: fechaHora.estado === 'valido' ? fechaHora.iso : '',
     unidadesIds: [...unidadesIds],
-    ...(tipoServicio !== '' ? { tipoServicio } : {}),
+    ...(servicio.tipoServicio !== '' ? { tipoServicio: servicio.tipoServicio } : {}),
   };
 
   // Mismo criterio que el portal del cliente: el envío queda deshabilitado hasta que la
@@ -180,9 +152,8 @@ export function CrearViaje() {
     origen.trim() !== '' &&
     destino.trim() !== '' &&
     paradas.every((p) => p.nombre.trim() !== '') &&
-    tipoEscolta !== '' &&
-    fechaHora.estado === 'valido' &&
-    (!conSobreescolta || tipoSobreescolta !== '');
+    servicio.completo &&
+    fechaHora.estado === 'valido';
 
   const actualizarParada = (id: string, nombre: string) => {
     setParadas((prev) => prev.map((p) => (p.id === id ? { ...p, nombre } : p)));
@@ -191,12 +162,6 @@ export function CrearViaje() {
 
   // Activar abre el primer destino; desactivar descarta todos.
   const alternarParadas = (activo: boolean) => setParadas(activo ? [nuevoDestino()] : []);
-
-  const alternarSobreescolta = (activo: boolean) => {
-    setConSobreescolta(activo);
-    // Apagar el interruptor descarta el tipo elegido.
-    if (!activo) setTipoSobreescolta('');
-  };
 
   const confirmar = async () => {
     if (envioEnCurso.current || !puedeEnviar) return;
@@ -224,10 +189,6 @@ export function CrearViaje() {
   };
 
   const volver = () => void navigate({ to: '/viajes' });
-
-  const etiquetaTipoServicio = OPCIONES_TIPO_SERVICIO.find(
-    (opcion) => opcion.value === tipoServicio,
-  )?.label;
 
   return (
     <Stack gap={4} style={{ maxWidth: '80rem' }}>
@@ -380,46 +341,7 @@ export function CrearViaje() {
 
               <Divider />
 
-              <FormSection
-                title="Servicio y escolta"
-                description="Tipo de servicio y tipo de vehículo de la escolta."
-              >
-                <FormField label="Tipo de servicio">
-                  <Select
-                    value={tipoServicio}
-                    placeholder={SIN_ELEGIR}
-                    onChange={(valor) => setTipoServicio(aTipoServicio(valor))}
-                    options={[...OPCIONES_TIPO_SERVICIO]}
-                    disabled={c.enviando}
-                  />
-                </FormField>
-                <FormField label="Tipo de escolta" required>
-                  <Select
-                    value={tipoEscolta}
-                    placeholder={SIN_ELEGIR}
-                    onChange={(valor) => setTipoEscolta(aTipoEscolta(valor))}
-                    options={[...OPCIONES_ESCOLTA]}
-                    disabled={c.enviando}
-                  />
-                </FormField>
-                <Switch
-                  label="Agregar sobreescolta"
-                  checked={conSobreescolta}
-                  disabled={c.enviando}
-                  onChange={(event) => alternarSobreescolta(event.target.checked)}
-                />
-                {conSobreescolta && (
-                  <FormField label="Tipo de sobreescolta" required>
-                    <Select
-                      value={tipoSobreescolta}
-                      placeholder={SIN_ELEGIR}
-                      onChange={(valor) => setTipoSobreescolta(aTipoEscolta(valor))}
-                      options={[...OPCIONES_ESCOLTA]}
-                      disabled={c.enviando}
-                    />
-                  </FormField>
-                )}
-              </FormSection>
+              <SeccionServicioEscolta servicio={servicio} deshabilitado={c.enviando} />
 
               <Divider />
 
@@ -478,9 +400,9 @@ export function CrearViaje() {
             origen={origen}
             paradas={paradas.map((p) => p.nombre)}
             destino={destino}
-            tipoServicio={etiquetaTipoServicio ?? ''}
-            tipoEscolta={etiquetaEscolta(tipoEscolta)}
-            sobreescolta={conSobreescolta ? etiquetaEscolta(tipoSobreescolta) : 'No'}
+            tipoServicio={servicio.etiquetas.tipoServicio}
+            tipoEscolta={servicio.etiquetas.tipoEscolta}
+            sobreescolta={servicio.etiquetas.sobreescolta}
             fechaHora={fechaHora.estado === 'valido' ? fechaHora.iso : ''}
           />
           {errorEnvio && <Alert variant="danger">{errorEnvio}</Alert>}
