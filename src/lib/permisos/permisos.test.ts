@@ -44,6 +44,8 @@ const ESPERADO: Record<Capacidad, string> = {
   'viaje.fechaHora': 'JO ADM',
   'viaje.ficha.ver': 'JO MON SUP COO ADM',
   'viaje.ficha.editar': 'MON SUP COO ADM',
+  'gps.listar': 'JO MON SUP COO REA ADM',
+  'viaje.posiciones.ver': 'JO MON SUP COO ADM',
   'viaje.bitacora.registrar': 'MON SUP COO ADM',
   'viaje.historico.ver': 'JO MON SUP COO ADM',
   'viaje.estadia.operar': 'MON SUP COO ADM',
@@ -83,6 +85,7 @@ const ESPERADO: Record<Capacidad, string> = {
   'solicitud.transferir': 'COT ADM',
   'catalogos.ver': 'JO COO ADM',
   'catalogos.escribir': 'COO ADM',
+  'catalogos.enlazarMotive': 'JO COO ADM',
 };
 
 const esperados = (capacidad: Capacidad): string[] =>

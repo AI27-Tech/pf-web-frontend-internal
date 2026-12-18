@@ -151,7 +151,7 @@ async function abrirDialogo() {
 
 async function elegirDestino(user: ReturnType<typeof userEvent.setup>, dialogo: HTMLElement) {
   await user.click(await within(dialogo).findByRole('button', { name: /Destino/ }));
-  await user.click(await screen.findByRole('button', { name: 'Ana Cotización' }));
+  await user.click(await screen.findByRole('option', { name: 'Ana Cotización' }));
 }
 
 describe('15.8 · el Administrador transfiere una conversación de solicitud', () => {
@@ -169,9 +169,9 @@ describe('15.8 · el Administrador transfiere una conversación de solicitud', (
     expect(confirmar).toBeDisabled();
 
     await user.click(await within(dialogo).findByRole('button', { name: /Destino/ }));
-    expect(screen.queryByRole('button', { name: 'Yo mismo' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Beto Cotización' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Ana Cotización' }));
+    expect(screen.queryByRole('option', { name: 'Yo mismo' })).toBeNull();
+    expect(screen.getByRole('option', { name: 'Beto Cotización' })).toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: 'Ana Cotización' }));
     await user.type(within(dialogo).getByLabelText('Motivo'), '  Salgo de turno  ');
     await user.click(within(dialogo).getByRole('button', { name: 'Transferir' }));
 

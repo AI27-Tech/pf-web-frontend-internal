@@ -72,26 +72,17 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
         void handleConfirm();
       }}
     >
-      <div>
-        <FormField label="ETA estimado" required>
-          <DateTimeInput
-            value={eta}
-            onChange={(valor) => {
-              setEta(valor);
-              setError(null);
-            }}
-            disabled={cargando}
-          />
-        </FormField>
-        {error && (
-          <p
-            className="ui-text-body-xs"
-            style={{ color: 'var(--ui-color-error)', marginTop: 'var(--ui-space-1)' }}
-          >
-            {error}
-          </p>
-        )}
-      </div>
+      {/* FormField enlaza el error al campo (aria-describedby) y lo anuncia (role="alert"). */}
+      <FormField label="ETA estimado" required error={error ?? undefined}>
+        <DateTimeInput
+          value={eta}
+          onChange={(valor) => {
+            setEta(valor);
+            setError(null);
+          }}
+          disabled={cargando}
+        />
+      </FormField>
 
       {/* Marca: "estimado, no en vivo" */}
       <p

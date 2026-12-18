@@ -27,6 +27,7 @@ import type {
   PaginaIncidencias,
   ResolucionIncidenciaEntrada,
 } from '@/lib/contracts/historicoViaje';
+import { invalidarViaje } from '../claves';
 
 const historicoKey = (id: string) => ['viaje', id, 'historico'] as const;
 const bitacoraKey = (id: string) => [...historicoKey(id), 'bitacora'] as const;
@@ -132,7 +133,11 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
   // dicen que la lista en pantalla quedó vieja: se relee para mostrar el estado real.
   const incidenciaMutation = useMutation({
     mutationFn: (entrada: IncidenciaEntrada) => abrirIncidencia(id, entrada, accessToken),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
+      // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
+      invalidarViaje(queryClient, id, { soloDetalle: true });
+    },
     onError: (error) => {
       if (error instanceof ErrorCondicionYaAbierta) {
         void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
@@ -147,7 +152,11 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
       incidenciaId: string;
       entrada: ResolucionIncidenciaEntrada;
     }) => resolverIncidencia(id, incidenciaId, entrada, accessToken),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
+      // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
+      invalidarViaje(queryClient, id, { soloDetalle: true });
+    },
     onError: (error) => {
       if (error instanceof ErrorIncidenciaNoDisponible) {
         void queryClient.invalidateQueries({ queryKey: incidenciasKey(id) });
@@ -156,11 +165,19 @@ export function useHistoricoViaje(id: string): HistoricoViajeHook {
   });
   const estadiaMutation = useMutation({
     mutationFn: (entrada: EstadiaEntrada) => abrirEstadia(id, entrada, accessToken),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: estadiasKey(id) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: estadiasKey(id) });
+      // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
+      invalidarViaje(queryClient, id, { soloDetalle: true });
+    },
   });
   const cierreMutation = useMutation({
     mutationFn: (estadiaId: string) => cerrarEstadia(id, estadiaId, accessToken),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: estadiasKey(id) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: estadiasKey(id) });
+      // Incidencias y estadías son condiciones del viaje: el detalle y el listado deben enterarse.
+      invalidarViaje(queryClient, id, { soloDetalle: true });
+    },
     onError: (error) => {
       if (error instanceof ErrorEstadiaYaCerrada || error instanceof ErrorEstadiaNoDisponible) {
         void queryClient.invalidateQueries({ queryKey: estadiasKey(id) });

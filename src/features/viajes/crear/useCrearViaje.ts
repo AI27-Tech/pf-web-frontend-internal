@@ -1,10 +1,11 @@
 /* Hook de datos y mutación única de creación por Operación (E8-T11). */
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSession } from '@/context/SessionContext';
 import { listarTodosClientes } from '@/lib/api/clientes';
 import { listarTodasUnidades } from '@/lib/api/unidades';
+import { CLAVE_LISTADO_VIAJES } from '../claves';
 import type { Cliente } from '@/lib/contracts/clientes';
 
 import {
@@ -62,11 +63,14 @@ function useRosterData(accessToken: string, habilitado: boolean) {
 export function useCrearViaje(habilitado = true): CrearViajeHook {
   const { sesion } = useSession();
   const accessToken = sesion?.accessToken ?? '';
+  const queryClient = useQueryClient();
   const roster = useRosterData(accessToken, habilitado);
   const clientes = useClientesData(accessToken, habilitado);
   const mutation = useMutation({
     mutationFn: (datos: DatosCrearViaje) => ejecutarCreacion(datos, accessToken),
     retry: false,
+    // Con éxito o sin él, el viaje pudo crearse (la creación es una secuencia): se relee el listado.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: CLAVE_LISTADO_VIAJES }),
   });
 
   return {

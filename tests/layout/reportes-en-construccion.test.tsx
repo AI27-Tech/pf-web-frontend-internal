@@ -15,6 +15,8 @@ vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({ usuario, logout: vi.fn() }),
 }));
 
+vi.mock('@/features/viajes/useMiAlcance', () => ({ useMiAlcance: () => ({ data: undefined }) }));
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, ...props }: { to: string; children?: React.ReactNode }) => (
     <a href={to} {...props}>

@@ -25,7 +25,7 @@ test('el Jefe Operativo aprueba una solicitud pagada', async ({ page }) => {
 
 test('el Coordinador da de alta un vehículo en el catálogo', async ({ page }) => {
   await entrarA(page, 'coordinador', '/catalogos');
-  await expect(page.getByRole('tab', { name: /Vehículos\s*12/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Vehículos\s*15/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Nuevo vehículo' }).click();
   const dialogo = page.getByRole('dialog', { name: 'Nuevo vehículo' });
@@ -35,12 +35,12 @@ test('el Coordinador da de alta un vehículo en el catálogo', async ({ page }) 
   await dialogo.getByRole('button', { name: 'Guardar vehículo' }).click();
 
   await expect(dialogo).toBeHidden();
-  await expect(page.getByRole('tab', { name: /Vehículos\s*13/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Vehículos\s*16/ })).toBeVisible();
 });
 
 test('el Jefe Operativo consulta los catálogos sin poder escribir en ellos', async ({ page }) => {
   await entrarA(page, 'operador', '/catalogos');
-  await expect(page.getByRole('tab', { name: /Vehículos\s*12/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Vehículos\s*15/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nuevo vehículo' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Editar vehículo/ })).toHaveCount(0);
 });

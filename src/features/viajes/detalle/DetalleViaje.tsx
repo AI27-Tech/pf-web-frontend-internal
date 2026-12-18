@@ -15,7 +15,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { CalendarClock, Clock } from 'lucide-react';
+import { CalendarClock, Clock, WifiOff } from 'lucide-react';
 
 import {
   Alert,
@@ -60,7 +60,9 @@ import { etiquetaTipoServicio } from '../crear/tipoServicio';
 import { EtaForm } from './etaForm';
 import { nombreEstado, pasosSeguimiento, siguientePaso } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
+import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
+import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
 import { SeccionEmergenciasViaje } from '@/features/emergencias/activacion/SeccionEmergenciasViaje';
 import { AlertaEmergenciasActivas } from '@/features/emergencias/activacion/AlertaEmergenciasActivas';
@@ -416,6 +418,8 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     : null;
 
   const incidenciaAbierta = condicionesActivas.find((c) => c.tipo === 'INCIDENCIA');
+  const sinSenalAbierta = condicionesActivas.find((c) => c.tipo === 'SIN_SENAL');
+  const canalCaido = avisoCanalCaido(d.canal);
   // Corregir la fecha y hora del servicio: JO y ADM, mientras el viaje no sea terminal (M4).
   const puedeCorregirFechaHora = puede(usuario?.rol, 'viaje.fechaHora') && !viajeTerminal;
 
@@ -432,6 +436,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
 
   return (
     <Stack gap={4}>
+      {/* Refresco fallido de forma seguida: lo de abajo puede estar viejo (E2-T14, PR #56). */}
+      {d.desactualizado && (
+        <Alert variant="warning" title="No se pudo actualizar">
+          Mostramos los últimos datos recibidos; seguimos intentando.
+        </Alert>
+      )}
       {/* Incidencia abierta: aviso arriba del detalle, con enlace al histórico (E8-T8). */}
       {incidenciaAbierta && (
         <Alert variant="warning">
@@ -443,6 +453,23 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           >
             Ver histórico
           </Link>
+        </Alert>
+      )}
+      {/* Sin señal: la condición la abre y la cierra operacion; el panel solo la presenta. */}
+      {sinSenalAbierta && (
+        <Alert variant="warning" title="Sin señal">
+          {`Sin señal de la escolta desde ${formatearFechaHora(sinSenalAbierta.abierta_en)}. `}
+          {
+            'Una unidad dejó de reportar su posición; la condición se cierra sola cuando todas vuelven a reportar.'
+          }
+        </Alert>
+      )}
+      {/* Canal caído (E2-T15, DEC-170): aviso aparte de las condiciones, no es una condición ni un
+          estado del viaje. Se retira solo cuando el detalle deja de traer `caido`. */}
+      {canalCaido && (
+        <Alert variant="warning" icon={<WifiOff size={18} aria-hidden="true" />}>
+          {`${textoCanalCaido(canalCaido)}. `}
+          La falta de posiciones no indica que la unidad perdió la señal.
         </Alert>
       )}
       {/* Emergencias abiertas del viaje, junto a la alerta de incidencia. */}
@@ -686,6 +713,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           />
         </Stack>
       </Grid>
+      {/* Posición de la escolta (DEC-159, corte C), debajo de las columnas por decisión del Lead. */}
+      <SeccionPosicionesViaje
+        viajeId={id}
+        rol={usuario?.rol ?? null}
+        estado={viajeInterno.estado}
+      />
       <Modal
         open={modalAsignacionAbierto}
         onClose={() => setModalAsignacionAbierto(false)}

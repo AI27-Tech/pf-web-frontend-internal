@@ -4,5 +4,5 @@
  */
 
 export { AppShell } from './AppShell';
-export { SessionTopbar } from './SessionTopbar';
+export { SesionSidebar } from './SesionSidebar';
 export { NavigationSidebar } from './NavigationSidebar';

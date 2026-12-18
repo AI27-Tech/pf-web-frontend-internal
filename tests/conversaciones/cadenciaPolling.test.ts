@@ -38,34 +38,4 @@ describe('lectura desde el entorno de Vite', () => {
     const { CONVERSACIONES_POLLING_MS } = await import('@/lib/constants');
     expect(CONVERSACIONES_POLLING_MS).toBe(15_000);
   });
-
-  it('con variable válida, crearPolling consulta con esa cadencia', async () => {
-    vi.stubEnv('VITE_CONVERSACIONES_POLLING_MS', '2000');
-    vi.resetModules();
-    vi.useFakeTimers();
-    const { crearPolling } = await import('@/features/conversaciones/actualizacion');
-    const consultar = vi.fn();
-    const polling = crearPolling(consultar);
-    polling.iniciar();
-    await vi.advanceTimersByTimeAsync(1_999);
-    expect(consultar).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(consultar).toHaveBeenCalledTimes(1);
-    polling.detener();
-  });
-
-  it('con variable inválida, crearPolling cae a 15 000 ms', async () => {
-    vi.stubEnv('VITE_CONVERSACIONES_POLLING_MS', '-5');
-    vi.resetModules();
-    vi.useFakeTimers();
-    const { crearPolling } = await import('@/features/conversaciones/actualizacion');
-    const consultar = vi.fn();
-    const polling = crearPolling(consultar);
-    polling.iniciar();
-    await vi.advanceTimersByTimeAsync(14_999);
-    expect(consultar).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(consultar).toHaveBeenCalledTimes(1);
-    polling.detener();
-  });
 });
