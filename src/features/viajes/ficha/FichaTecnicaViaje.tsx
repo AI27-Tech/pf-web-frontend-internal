@@ -10,37 +10,32 @@ import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import {
-  Alert,
   Badge,
   Button,
   Card,
   CardBody,
   CardHeader,
   DescriptionList,
-  Divider,
   Grid,
   Inline,
   Modal,
   Section,
   Stack,
   Table,
-  Timeline,
   Toast,
   ToastContainer,
 } from '@ai27-tech/ui';
-import type { Column, TimelineItemData } from '@ai27-tech/ui';
+import type { Column } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
 import { RequiereCapacidad } from '@/components/permisos/RequiereCapacidad';
 import { useSession } from '@/context/SessionContext';
-import { esProhibido } from '@/lib/api/errors';
 import { puede } from '@/lib/permisos';
 import type { DispositivoGps, FichaTecnica } from '@/lib/contracts/fichaTecnica';
-import type { Unidad } from '@/lib/contracts/unidades';
-import { custodiosLegibles, vehiculoLegible } from '../unidadLegible';
-import type { ViajeInterno } from '@/lib/contracts/viajeDetalle';
 
 import { datosDesdeFicha, type DatosFichaTecnica } from './adaptadorFichaTecnica';
+import { DatosViaje } from './DatosViaje';
+import { EscoltaFicha } from './EscoltaFicha';
 import {
   DelegacionSesion,
   EstadoCargando,
@@ -50,8 +45,8 @@ import {
   ViajeNoEncontrado,
 } from './estadosPantalla';
 import { FichaEditor } from './FichaEditor';
+import { textoSecundario } from './textoSecundario';
 import { useFichaTecnica, type FichaTecnicaHook } from './useFichaTecnica';
-import { etiquetaTipoUnidad } from '../etiquetas';
 
 const MENSAJE_GUARDAR_SIN_PERMISO = 'No tienes permiso para guardar la ficha técnica.';
 
@@ -111,7 +106,7 @@ function ContenidoFicha({ id }: FichaTecnicaViajeProps) {
       <Stack gap={4}>
         <DatosViaje viaje={viaje} />
 
-        <Escolta
+        <EscoltaFicha
           unidades={f.escolta}
           cargando={f.cargandoEscolta}
           error={f.errorEscolta}
@@ -232,130 +227,6 @@ function FichaSeccion({
   );
 }
 
-/** Origen y paradas en el orden en que llegan. Solo se marca como completada la que ya arribó. */
-function puntosDeRuta(viaje: ViajeInterno): TimelineItemData[] {
-  const origen: TimelineItemData = {
-    id: 'origen',
-    title: viaje.origen,
-    description: 'Origen',
-  };
-  const paradas = viaje.destinos.map((destino, indice): TimelineItemData => {
-    const envio = destino.numero_envio ? ` · Envío: ${destino.numero_envio}` : '';
-    return {
-      id: `parada-${indice}`,
-      title: destino.nombre,
-      description: `Parada ${indice + 1}${envio}`,
-      status: destino.arribo === true ? 'completed' : 'upcoming',
-      content:
-        destino.arribo === true ? (
-          <Badge variant="secure" size="sm">
-            Arribó
-          </Badge>
-        ) : undefined,
-    };
-  });
-  return [origen, ...paradas];
-}
-
-function DatosViaje({ viaje }: { readonly viaje: ViajeInterno }) {
-  return (
-    <Card>
-      <CardBody>
-        <Stack gap={5}>
-          <Section title="Datos conocidos del viaje">
-            <DescriptionList
-              columns={1}
-              items={[{ label: 'Tipo de servicio', value: viaje.tipo_servicio ?? 'No informado' }]}
-            />
-          </Section>
-          <Section title="Ruta">
-            <Timeline items={puntosDeRuta(viaje)} aria-label="Ruta del viaje" />
-            {viaje.destinos.length === 0 && textoSecundario('No hay destinos informados.')}
-          </Section>
-        </Stack>
-      </CardBody>
-    </Card>
-  );
-}
-
-function Escolta({
-  unidades,
-  cargando,
-  error,
-  onReintentar,
-}: {
-  readonly unidades: Unidad[];
-  readonly cargando: boolean;
-  readonly error: Error | null;
-  readonly onReintentar: () => void;
-}) {
-  return (
-    <Card>
-      <CardBody>
-        <Section title="Escolta (derivada de la asignación)">
-          {cargando ? (
-            <p
-              className="ui-text-body-sm"
-              style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}
-            >
-              Cargando la escolta...
-            </p>
-          ) : esProhibido(error) ? (
-            // Un 403 no se arregla reintentando (T2.1).
-            <Alert variant="danger">No tienes permiso para ver la escolta de este viaje.</Alert>
-          ) : error ? (
-            // BloqueError fija la etiqueta "Reintentar"; esta prueba exige "Reintentar escolta".
-            <Alert variant="danger">
-              <Stack gap={2} align="start">
-                <span>No se pudo cargar la escolta.</span>
-                <Button variant="secondary" type="button" onClick={onReintentar}>
-                  Reintentar escolta
-                </Button>
-              </Stack>
-            </Alert>
-          ) : unidades.length === 0 ? (
-            <p
-              className="ui-text-body-sm"
-              style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}
-            >
-              Este viaje no tiene escolta asignada.
-            </p>
-          ) : (
-            <Stack gap={3}>
-              {unidades.map((unidad, indice) => (
-                <Stack key={unidad.id} gap={2}>
-                  {indice > 0 && <Divider />}
-                  <Inline gap={2} align="center">
-                    <span className="ui-text-label-md" style={{ color: 'var(--ui-color-text)' }}>
-                      Unidad {unidad.id}
-                    </span>
-                    <Badge variant="escort" size="sm">
-                      {etiquetaTipoUnidad(unidad.tipo)}
-                    </Badge>
-                  </Inline>
-                  <DescriptionList
-                    columns={2}
-                    items={[
-                      { label: 'Vehículo', value: vehiculoLegible(unidad) },
-                      { label: 'Custodios', value: custodiosLegibles(unidad) },
-                    ]}
-                  />
-                </Stack>
-              ))}
-            </Stack>
-          )}
-          <p
-            className="ui-text-body-xs"
-            style={{ margin: 'var(--ui-space-2) 0 0', color: 'var(--ui-color-text-muted)' }}
-          >
-            La escolta se deriva de la asignación; no se recapturan custodios ni patrullas.
-          </p>
-        </Section>
-      </CardBody>
-    </Card>
-  );
-}
-
 type ContenedorFicha = NonNullable<FichaTecnica['contenedores']>[number];
 
 const VACIO = '—';
@@ -366,14 +237,6 @@ const COLUMNAS_CONTENEDORES: Column<ContenedorFicha>[] = [
   { key: 'sello', header: 'Sello', cell: (c) => c.sello || VACIO },
   { key: 'color', header: 'Color', cell: (c) => c.color || VACIO },
 ];
-
-function textoSecundario(texto: string) {
-  return (
-    <p className="ui-text-body-sm" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
-      {texto}
-    </p>
-  );
-}
 
 function FichaConfirmada({
   ficha,
