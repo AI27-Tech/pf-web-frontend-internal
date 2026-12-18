@@ -6,24 +6,15 @@
  * asignación vigente del viaje (`obtenerAsignacion`, tracer.39), en solo lectura.
  */
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
-import {
-  Button,
-  Card,
-  CardHeader,
-  Grid,
-  Inline,
-  Modal,
-  Stack,
-  Toast,
-  ToastContainer,
-} from '@ai27-tech/ui';
+import { Button, Card, CardHeader, Grid, Inline, Modal, Stack } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
 import { RequiereCapacidad } from '@/components/permisos/RequiereCapacidad';
 import { useSession } from '@/context/SessionContext';
+import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
 
 import { datosDesdeFicha, type DatosFichaTecnica } from './adaptadorFichaTecnica';
@@ -114,12 +105,6 @@ function ContenidoFicha({ id }: FichaTecnicaViajeProps) {
   );
 }
 
-interface AvisoFicha {
-  readonly id: string;
-  readonly mensaje: string;
-  readonly tipo: 'success' | 'error';
-}
-
 /**
  * Ficha confirmada y su edición en un modal. El modal desmonta el editor al cerrarse,
  * así que el borrador vive aquí: cerrar sin guardar no pierde lo capturado. La clave
@@ -136,8 +121,7 @@ function FichaSeccion({
 }) {
   const [editando, setEditando] = useState(false);
   const [borrador, setBorrador] = useState<DatosFichaTecnica | null>(null);
-  const [avisos, setAvisos] = useState<AvisoFicha[]>([]);
-  const avisoIdRef = useRef(0);
+  const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
 
   // Sin borrador, el formulario muestra la ficha confirmada. El borrador se construye
   // sobre la ficha vigente en el momento del cambio, aunque aún no haya cargado.
@@ -147,14 +131,6 @@ function FichaSeccion({
       const base = actual ?? datosDesdeFicha(f.ficha);
       return typeof cambio === 'function' ? cambio(base) : cambio;
     });
-
-  const avisar = (mensaje: string, tipo: AvisoFicha['tipo']) => {
-    const id = `aviso-ficha-${avisoIdRef.current++}`;
-    setAvisos((previos) => [...previos, { id, mensaje, tipo }]);
-    setTimeout(() => {
-      setAvisos((previos) => previos.filter((aviso) => aviso.id !== id));
-    }, 4000);
-  };
 
   return (
     <>
@@ -204,18 +180,7 @@ function FichaSeccion({
         </Modal>
       )}
 
-      <ToastContainer position="top-right">
-        {avisos.map((aviso) => (
-          <Toast
-            key={aviso.id}
-            variant={aviso.tipo}
-            title={aviso.mensaje}
-            onClose={() =>
-              setAvisos((previos) => previos.filter((previo) => previo.id !== aviso.id))
-            }
-          />
-        ))}
-      </ToastContainer>
+      <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
     </>
   );
 }
