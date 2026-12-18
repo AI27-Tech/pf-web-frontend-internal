@@ -30,7 +30,6 @@ import {
   CardBody,
   DateInput,
   Divider,
-  EmptyState,
   Form,
   FormField,
   FormRow,
@@ -39,26 +38,21 @@ import {
   Input,
   PageHeader,
   Select,
-  SkeletonText,
   SortableFieldList,
   Stack,
   Switch,
-  Table,
   TimePicker,
   Toast,
   ToastContainer,
 } from '@ai27-tech/ui';
-import type { Column } from '@ai27-tech/ui';
 import { MapPin } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 
-import { BloqueError } from '@/components/feedback/BloqueError';
 import { EnlaceRuta } from '@/components/layout/EnlaceRuta';
 import { useSession } from '@/context/SessionContext';
 import { ApiError } from '@/lib/api/errors';
 import { puede } from '@/lib/permisos';
 import { onCut } from '@/lib/api/sessionCut';
-import type { Unidad } from '@/lib/contracts/unidades';
 import { AccesoNoAutorizado } from './AccesoNoAutorizado';
 import { ClienteSelector } from './ClienteSelector';
 import {
@@ -71,21 +65,11 @@ import {
 } from './adaptadorCrearViaje';
 import { resolverFechaHora } from './fechaHora';
 import { ResultadoCreacion } from './ResultadoCreacion';
+import { RosterUnidades } from './RosterUnidades';
 import { SolicitudVistaPrevia } from './SolicitudVistaPrevia';
 import { useCrearViaje } from './useCrearViaje';
 import { OPCIONES_TIPO_SERVICIO, type TipoServicio } from './tipoServicio';
-import { custodiosLegibles, vehiculoLegible } from '../unidadLegible';
-import { columnaClienteUnidad, nombresDeClientes } from '../detalle/columnaClienteUnidad';
-
-const columnasUnidades: Column<Unidad>[] = [
-  { key: 'vehiculo_id', header: 'Vehículo', cell: (unidad: Unidad) => vehiculoLegible(unidad) },
-  {
-    key: 'custodios_ids',
-    header: 'Custodios',
-    cell: (unidad: Unidad) => custodiosLegibles(unidad),
-  },
-  { key: 'tipo', header: 'Tipo', accessor: 'tipo' as const },
-];
+import { nombresDeClientes } from '../detalle/columnaClienteUnidad';
 
 /** Destino intermedio en captura. El `id` es estable para poder reordenar la lista. */
 interface DestinoCaptura {
@@ -469,7 +453,7 @@ export function CrearViaje() {
                 <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text-muted)' }}>
                   Selecciona unidades completas. La aptitud es informativa y no bloquea por sí sola.
                 </p>
-                <Roster
+                <RosterUnidades
                   unidades={c.unidades}
                   clienteId={clienteId}
                   nombresCliente={nombresDeClientes(c.clientes)}
@@ -523,64 +507,6 @@ export function CrearViaje() {
         </Stack>
       </div>
     </Stack>
-  );
-}
-
-interface RosterProps {
-  readonly unidades: Unidad[];
-  /** Cliente elegido para el viaje, para marcar las unidades prestadas. '' si aún no hay. */
-  readonly clienteId: string;
-  readonly nombresCliente: ReadonlyMap<string, string>;
-  readonly cargando: boolean;
-  readonly error: Error | null;
-  readonly seleccionadas: Set<string>;
-  readonly enviando: boolean;
-  readonly onSelectionChange: (ids: Set<string>) => void;
-  readonly onReintentar: () => void;
-}
-
-function Roster({
-  unidades,
-  clienteId,
-  nombresCliente,
-  cargando,
-  error,
-  seleccionadas,
-  enviando,
-  onSelectionChange,
-  onReintentar,
-}: RosterProps) {
-  if (cargando)
-    return (
-      <div role="status" aria-label="Cargando unidades del roster">
-        <SkeletonText lines={3} />
-      </div>
-    );
-  if (error) {
-    return (
-      <BloqueError mensaje="No se pudo cargar el roster de unidades." onReintentar={onReintentar} />
-    );
-  }
-  // Solo unidades `activa`, igual que el detalle: `operacion` responde 409 al asignar una
-  // inactiva (internal/asignacion/servicio.go), y el viaje quedaría creado sin escolta.
-  const asignables = unidades.filter((unidad) => unidad.activa);
-  if (asignables.length === 0)
-    return <EmptyState size="sm" title="No hay unidades disponibles para seleccionar." />;
-
-  return (
-    <div aria-label={`${seleccionadas.size} unidades seleccionadas`}>
-      <Table<Unidad>
-        columns={[...columnasUnidades, columnaClienteUnidad(nombresCliente, clienteId)]}
-        data={asignables}
-        rowKey={(unidad) => unidad.id}
-        selectedKeys={seleccionadas}
-        onSelectionChange={(keys) => {
-          if (!enviando) onSelectionChange(new Set([...keys].map(String)));
-        }}
-        aria-label="Unidades completas del roster"
-        density="compact"
-      />
-    </div>
   );
 }
 
