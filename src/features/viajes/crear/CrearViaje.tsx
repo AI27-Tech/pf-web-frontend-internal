@@ -35,16 +35,12 @@ import {
   FormRow,
   FormSection,
   Inline,
-  Input,
   PageHeader,
-  SortableFieldList,
   Stack,
-  Switch,
   TimePicker,
   Toast,
   ToastContainer,
 } from '@ai27-tech/ui';
-import { MapPin } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 
 import { EnlaceRuta } from '@/components/layout/EnlaceRuta';
@@ -67,20 +63,11 @@ import { ResultadoCreacion } from './ResultadoCreacion';
 import { RosterUnidades } from './RosterUnidades';
 import { SolicitudVistaPrevia } from './SolicitudVistaPrevia';
 import { useCrearViaje } from './useCrearViaje';
+import { SeccionRuta } from './SeccionRuta';
 import { SeccionServicioEscolta } from './SeccionServicioEscolta';
+import { useRutaViaje } from './useRutaViaje';
 import { useServicioEscolta } from './useServicioEscolta';
 import { nombresDeClientes } from '../detalle/columnaClienteUnidad';
-
-/** Destino intermedio en captura. El `id` es estable para poder reordenar la lista. */
-interface DestinoCaptura {
-  readonly id: string;
-  readonly nombre: string;
-}
-
-let secuenciaDestino = 0;
-const nuevoDestino = (): DestinoCaptura => ({ id: `destino-${++secuenciaDestino}`, nombre: '' });
-
-const ICONO_UBICACION = <MapPin aria-hidden="true" className="size-4" />;
 
 /** El botón de envío vive fuera del <form> (bajo la vista previa) y se asocia por este id. */
 const ID_FORMULARIO = 'form-crear-viaje';
@@ -89,11 +76,7 @@ export function CrearViaje() {
   const { usuario, sesion } = useSession();
   const navigate = useNavigate();
   const [clienteId, setClienteId] = useState('');
-  const [origen, setOrigen] = useState('');
-  // Destinos intermedios, en orden. Vacío = sin ellos (el interruptor va apagado).
-  const [paradas, setParadas] = useState<readonly DestinoCaptura[]>([]);
-  // El destino final: siempre existe y siempre es el último punto de la ruta.
-  const [destino, setDestino] = useState('');
+  const ruta = useRutaViaje();
   // Escolta: hoy solo se captura y se muestra; el contrato aún no la acepta (ver cabecera).
   const servicio = useServicioEscolta();
   const [fecha, setFecha] = useState('');
@@ -116,9 +99,6 @@ export function CrearViaje() {
     return <AccesoNoAutorizado onVolver={() => void navigate({ to: '/viajes' })} />;
   }
 
-  // El interruptor está activo exactamente cuando hay al menos un destino intermedio.
-  const conParadas = paradas.length > 0;
-
   // Fecha y hora son obligatorias y van juntas: el contrato solo acepta un instante
   // completo (`fecha_hora_servicio`). Si falta una, o la fecha es irreal, no se envía.
   const fechaHora = resolverFechaHora(fecha, hora);
@@ -135,9 +115,8 @@ export function CrearViaje() {
 
   const datos: DatosCrearViaje = {
     clienteId,
-    origen,
-    // Los destinos van primero, en su orden actual, y el destino final al último.
-    destinos: [...paradas.map((p) => p.nombre), destino],
+    origen: ruta.origen,
+    destinos: [...ruta.destinos],
     // Instante UTC (RFC 3339) ya combinado; '' si falta o es irreal.
     fechaHora: fechaHora.estado === 'valido' ? fechaHora.iso : '',
     unidadesIds: [...unidadesIds],
@@ -148,20 +127,7 @@ export function CrearViaje() {
   // ruta, el tipo de escolta y la fecha y hora estén completos. El cliente es propio de
   // Operación.
   const puedeEnviar =
-    clienteId.trim() !== '' &&
-    origen.trim() !== '' &&
-    destino.trim() !== '' &&
-    paradas.every((p) => p.nombre.trim() !== '') &&
-    servicio.completo &&
-    fechaHora.estado === 'valido';
-
-  const actualizarParada = (id: string, nombre: string) => {
-    setParadas((prev) => prev.map((p) => (p.id === id ? { ...p, nombre } : p)));
-    setErrores((actuales) => quitarError(actuales, 'destinos'));
-  };
-
-  // Activar abre el primer destino; desactivar descarta todos.
-  const alternarParadas = (activo: boolean) => setParadas(activo ? [nuevoDestino()] : []);
+    clienteId.trim() !== '' && ruta.completa && servicio.completo && fechaHora.estado === 'valido';
 
   const confirmar = async () => {
     if (envioEnCurso.current || !puedeEnviar) return;
@@ -256,88 +222,12 @@ export function CrearViaje() {
 
               <Divider />
 
-              <FormSection
-                title="Ruta del viaje"
-                description="Origen, destinos intermedios (opcionales) y destino final."
-              >
-                <FormField label="Origen" required error={errores.origen}>
-                  <Input
-                    value={origen}
-                    onChange={(event) => {
-                      setOrigen(event.target.value);
-                      setErrores((actuales) => quitarError(actuales, 'origen'));
-                    }}
-                    disabled={c.enviando}
-                    placeholder="Ciudad o sitio de origen"
-                    startAdornment={ICONO_UBICACION}
-                  />
-                </FormField>
-                {conParadas && (
-                  <Card variant="outlined" padding="md">
-                    <CardBody>
-                      <Stack gap={4}>
-                        <p
-                          className="ui-text-body-sm"
-                          style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}
-                        >
-                          Agrega destinos intermedios entre el origen y el destino final.
-                        </p>
-                        <SortableFieldList
-                          items={paradas.map((parada, indice) => ({
-                            id: parada.id,
-                            label: `Destino ${indice + 1}`,
-                          }))}
-                          onReorder={(ordenados) =>
-                            setParadas((prev) =>
-                              ordenados.flatMap((item) => prev.find((p) => p.id === item.id) ?? []),
-                            )
-                          }
-                          slotLabel={(indice) => `Destino ${indice + 1}`}
-                          renderField={(item) => (
-                            <Input
-                              value={paradas.find((p) => p.id === item.id)?.nombre ?? ''}
-                              onChange={(event) => actualizarParada(item.id, event.target.value)}
-                              disabled={c.enviando}
-                              aria-label={item.label}
-                              placeholder="Ciudad o sitio del destino"
-                              startAdornment={ICONO_UBICACION}
-                            />
-                          )}
-                          onRemove={(item) =>
-                            // Al quitar el último, la ruta vuelve a ser origen → destino final.
-                            setParadas((prev) => prev.filter((p) => p.id !== item.id))
-                          }
-                          onAdd={() => setParadas((prev) => [...prev, nuevoDestino()])}
-                          addLabel="Agregar otro destino"
-                          disabled={c.enviando}
-                        />
-                      </Stack>
-                    </CardBody>
-                  </Card>
-                )}
-                <div className="relative flex flex-col">
-                  <FormField label="Destino final" required error={errores.destinos}>
-                    <Input
-                      value={destino}
-                      onChange={(event) => {
-                        setDestino(event.target.value);
-                        setErrores((actuales) => quitarError(actuales, 'destinos'));
-                      }}
-                      disabled={c.enviando}
-                      placeholder="Ciudad o sitio del destino final"
-                      startAdornment={ICONO_UBICACION}
-                    />
-                  </FormField>
-                  <div className="pt-2 sm:absolute sm:-top-1 sm:right-0 sm:pt-0">
-                    <Switch
-                      label="Seguimiento con múltiples destinos"
-                      checked={conParadas}
-                      disabled={c.enviando}
-                      onChange={(event) => alternarParadas(event.target.checked)}
-                    />
-                  </div>
-                </div>
-              </FormSection>
+              <SeccionRuta
+                ruta={ruta}
+                errores={errores}
+                onLimpiarError={(campo) => setErrores((actuales) => quitarError(actuales, campo))}
+                deshabilitado={c.enviando}
+              />
 
               <Divider />
 
@@ -397,9 +287,9 @@ export function CrearViaje() {
         */}
         <Stack gap={4} className="lg:sticky lg:top-6">
           <SolicitudVistaPrevia
-            origen={origen}
-            paradas={paradas.map((p) => p.nombre)}
-            destino={destino}
+            origen={ruta.origen}
+            paradas={ruta.paradas.map((p) => p.nombre)}
+            destino={ruta.destino}
             tipoServicio={servicio.etiquetas.tipoServicio}
             tipoEscolta={servicio.etiquetas.tipoEscolta}
             sobreescolta={servicio.etiquetas.sobreescolta}
