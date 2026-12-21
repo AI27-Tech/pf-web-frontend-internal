@@ -206,7 +206,7 @@ describe('ExpedienteViaje — roles sin acceso', () => {
       renderExpediente();
 
       expect(screen.getByText('Expediente no disponible')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Volver al viaje' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Volver al viaje' })).toBeInTheDocument();
       expect(
         screen.queryByRole('button', { name: 'Descargar expediente' }),
       ).not.toBeInTheDocument();

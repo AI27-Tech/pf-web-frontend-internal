@@ -2,12 +2,12 @@
 
 ## 2026:12:21 18:00
 
-**Resumen:** El expediente del viaje, para un rol sin `monitoreo.consultar` (p. ej. Jefe Operativo), muestra un aviso de acceso no disponible con enlace «Volver al viaje». Texto de trabajo, pendiente de aprobación de Producto. Sin cambio para los roles con capacidad.
+**Resumen:** El expediente del viaje, para un rol sin `monitoreo.consultar` (p. ej. Jefe Operativo), muestra un aviso de acceso no disponible con el botón «Volver al viaje». Texto de trabajo, pendiente de aprobación de Producto. Sin cambio para los roles con capacidad.
 **Cambios:**
 
 - **`SinPermiso`:** acepta una `accion` opcional. **`RequiereCapacidad`:** acepta `sinPermiso` opcional; sin él conserva el aviso genérico.
 - **`ExpedienteViaje`:** muestra «Expediente no disponible. Tu rol no tiene acceso al expediente de este viaje.» con «Volver al viaje». La ruta `expediente.tsx` deja de repetir la guarda.
-- **Pruebas:** `ExpedienteRoles.test.tsx`, `ExpedienteViaje.test.tsx` y `acciones-por-rol.spec.ts` esperan el aviso y el enlace.
+- **Pruebas:** `ExpedienteRoles.test.tsx`, `ExpedienteViaje.test.tsx` y `acciones-por-rol.spec.ts` esperan el aviso y el botón.
   **Archivos modificados:** `src/components/permisos/*`, `src/features/viajes/expediente/*`, `src/routes/_private/viajes/$id/expediente.tsx`, `tests/viajes/Expediente*.test.tsx`, `e2e/acciones-por-rol.spec.ts`, `CHANGELOG.md`
 
 ## 2026:12:18 17:30

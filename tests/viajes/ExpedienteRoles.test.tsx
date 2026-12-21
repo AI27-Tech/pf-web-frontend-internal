@@ -92,7 +92,7 @@ describe('quien no la tiene', () => {
       servir();
       renderExpediente();
       expect(await screen.findByText('Expediente no disponible')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Volver al viaje' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Volver al viaje' })).toBeInTheDocument();
       await new Promise((resolver) => setTimeout(resolver, 50));
       expect(llamadas).toEqual({ adjuntos: 0, descarga: 0 });
       expect(
