@@ -57,7 +57,7 @@ n/d: no se prueba. VJ-1004 es de Cliente Sur y queda fuera del alcance del monit
 Alcance: el monitorista no ve VJ-1004 (Cliente Sur, fuera de su alcance) y recibe «Viaje no
 encontrado» (DEC-149 #18).
 
-Expediente: el Jefe Operativo que entra por URL ve «Sin permiso. Tu rol no tiene acceso a esta pantalla.» en lugar de las acciones.
+Expediente: el Jefe Operativo que entra por URL ve «Expediente no disponible. Tu rol no tiene acceso al expediente de este viaje.» con el enlace «Volver al viaje», en lugar de las acciones.
 
 ## 3. Flujos de punta a punta
 
