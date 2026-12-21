@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026:12:18 17:30
+
+**Resumen:** `CrearViaje.tsx` (677 líneas) y `FichaTecnicaViaje.tsx` (617) se dividen en secciones con una sola responsabilidad, y sus avisos usan `src/lib/avisos/`. Sin cambio de comportamiento, roles, permisos, rutas, textos ni contrato.
+**Cambios:**
+
+- **`crear/`:** `CrearViaje.tsx` queda en 284 líneas como composición. Se extraen `SeccionRuta` + `useRutaViaje`, `SeccionServicioEscolta` + `useServicioEscolta`, `SeccionProgramacion` + `useProgramacion`, `RosterUnidades`, `ResultadoCreacion` y `AccesoNoAutorizado`.
+- **`ficha/`:** `FichaTecnicaViaje.tsx` queda en 98 líneas como composición. Se extraen `estadosPantalla`, `DatosViaje`, `EscoltaFicha`, `FichaConfirmada`, `FichaSeccion`, `useBorradorFicha` y `textoSecundario`.
+- **Avisos:** el aviso de `403` de `CrearViaje` y los avisos de guardado de la ficha usan `useAvisos` y `ContenedorAvisos`, con el mismo texto y 4 s de cierre. Diferencia menor en la ficha: el cierre lo programa `Toast` (`duration`) y se cancela al desmontar, en lugar de un `setTimeout` suelto. Ambas pantallas pintan ahora un `ToastContainer` siempre presente, aunque vacío, como el histórico.
+- Ningún archivo de `crear/` ni `ficha/` supera 400 líneas (el mayor es `FichaEditor.tsx`, 366, sin cambios). Los tests existentes no cambiaron.
+  **Archivos modificados:** `src/features/viajes/crear/*`, `src/features/viajes/ficha/*`, `CHANGELOG.md`
+
 ## 2026:12:18 12:20
 
 **Resumen:** El typecheck revisa `e2e/` con su propio `tsconfig.e2e.json`, de modo que un tipo roto en una prueba e2e falla `pnpm typecheck` y el CI.
