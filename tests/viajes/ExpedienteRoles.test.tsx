@@ -28,7 +28,14 @@ vi.mock('@/context/SessionContext', () => ({
   }),
 }));
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@tanstack/react-router', async () => {
+  const { createElement } = await import('react');
+  return {
+    useNavigate: () => vi.fn(),
+    Link: ({ to, children }: { to: string; children?: unknown }) =>
+      createElement('a', { href: to }, children as never),
+  };
+});
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
@@ -79,12 +86,13 @@ describe('quien tiene monitoreo.consultar', () => {
 
 describe('quien no la tiene', () => {
   it.each(['jefe_operativo', 'ejecutivo', 'reaccion', 'cotizacion'])(
-    '%s ve "sin permiso" y no se pide la evidencia',
+    '%s ve el aviso de expediente no disponible con salida al viaje y no se pide la evidencia',
     async (rol) => {
       rolActual = rol;
       servir();
       renderExpediente();
-      expect(await screen.findByText('Sin permiso')).toBeInTheDocument();
+      expect(await screen.findByText('Expediente no disponible')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Volver al viaje' })).toBeInTheDocument();
       await new Promise((resolver) => setTimeout(resolver, 50));
       expect(llamadas).toEqual({ adjuntos: 0, descarga: 0 });
       expect(
