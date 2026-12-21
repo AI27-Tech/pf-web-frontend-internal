@@ -2,7 +2,7 @@
 
 ## 2026:12:21 18:00
 
-**Resumen:** El expediente del viaje, para un rol sin `monitoreo.consultar` (p. ej. Jefe Operativo), muestra un aviso de acceso no disponible con el botón «Volver al viaje». Texto de trabajo, pendiente de aprobación de Producto. Sin cambio para los roles con capacidad.
+**Resumen:** El expediente del viaje, para un rol sin `monitoreo.consultar` (p. ej. Jefe Operativo), muestra un aviso de acceso no disponible con el botón «Volver al viaje». Sin cambio para los roles con capacidad.
 **Cambios:**
 
 - **`SinPermiso`:** acepta una `accion` opcional. **`RequiereCapacidad`:** acepta `sinPermiso` opcional; sin él conserva el aviso genérico.
