@@ -40,7 +40,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { EnlaceRuta } from '@/components/layout/EnlaceRuta';
 import { useSession } from '@/context/SessionContext';
 import { ApiError } from '@/lib/api/errors';
-import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
+import { ContenedorAvisos, DURACION_AVISO_MS, type Aviso } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
 import { onCut } from '@/lib/api/sessionCut';
 import { AccesoNoAutorizado } from './AccesoNoAutorizado';
@@ -69,7 +69,12 @@ import { nombresDeClientes } from '../detalle/columnaClienteUnidad';
 const ID_FORMULARIO = 'form-crear-viaje';
 
 /** Aviso efímero del `403` al crear (Requirement T2.3). */
-const MENSAJE_SIN_PERMISO = 'No tienes permiso para crear viajes.';
+const AVISO_SIN_PERMISO: Aviso = {
+  id: 'aviso-sin-permiso',
+  mensaje: 'No tienes permiso para crear viajes.',
+  variante: 'error',
+  duracionMs: DURACION_AVISO_MS,
+};
 
 export function CrearViaje() {
   const { usuario, sesion } = useSession();
@@ -89,7 +94,10 @@ export function CrearViaje() {
   const autorizado = puede(usuario?.rol, 'viaje.crear');
   const c = useCrearViaje(autorizado);
   // Aviso efímero de `403` (Requirement T2.3): la pantalla y lo capturado quedan intactos.
-  const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
+  // Es un solo aviso que se enciende o se apaga: un segundo 403 con el aviso visible no lo
+  // duplica, y uno que llega después de cerrarse lo vuelve a mostrar.
+  const [avisoSinPermiso, setAvisoSinPermiso] = useState(false);
+  const avisos: readonly Aviso[] = avisoSinPermiso ? [AVISO_SIN_PERMISO] : [];
 
   useEffect(() => onCut(() => setAvisoSesionFinalizada(true)), []);
 
@@ -129,10 +137,7 @@ export function CrearViaje() {
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'sesionFinalizada') return;
       if (error instanceof ApiError && error.kind === 'prohibido') {
-        // Un solo aviso a la vez, como antes: un segundo 403 no lo duplica.
-        if (!avisos.some((aviso) => aviso.mensaje === MENSAJE_SIN_PERMISO)) {
-          avisar(MENSAJE_SIN_PERMISO);
-        }
+        setAvisoSinPermiso(true);
         return;
       }
       setErrorEnvio(mensajeErrorCrearViaje(error));
@@ -148,7 +153,7 @@ export function CrearViaje() {
       {avisoSesionFinalizada && (
         <Alert variant="danger">Tu sesión finalizó. La información capturada no se envió.</Alert>
       )}
-      <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
+      <ContenedorAvisos avisos={avisos} onCerrar={() => setAvisoSinPermiso(false)} />
       <PageHeader
         breadcrumb={
           <Breadcrumb

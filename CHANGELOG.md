@@ -7,7 +7,7 @@
 
 - **`crear/`:** `CrearViaje.tsx` queda en 284 líneas como composición. Se extraen `SeccionRuta` + `useRutaViaje`, `SeccionServicioEscolta` + `useServicioEscolta`, `SeccionProgramacion` + `useProgramacion`, `RosterUnidades`, `ResultadoCreacion` y `AccesoNoAutorizado`.
 - **`ficha/`:** `FichaTecnicaViaje.tsx` queda en 98 líneas como composición. Se extraen `estadosPantalla`, `DatosViaje`, `EscoltaFicha`, `FichaConfirmada`, `FichaSeccion`, `useBorradorFicha` y `textoSecundario`.
-- **Avisos:** el aviso de `403` de `CrearViaje` y los avisos de guardado de la ficha usan `useAvisos` y `ContenedorAvisos`, con el mismo texto y 4 s de cierre. Diferencia menor en la ficha: el cierre lo programa `Toast` (`duration`) y se cancela al desmontar, en lugar de un `setTimeout` suelto. Ambas pantallas pintan ahora un `ToastContainer` siempre presente, aunque vacío, como el histórico.
+- **Avisos:** los avisos de guardado de la ficha usan `useAvisos` y `ContenedorAvisos`. El aviso de `403` de `CrearViaje` conserva su estado booleano (un solo aviso que se enciende o se apaga) y se pinta con `ContenedorAvisos`. Mismo texto y 4 s de cierre. Diferencia menor en la ficha: el cierre lo programa `Toast` (`duration`) y se cancela al desmontar, en lugar de un `setTimeout` suelto. Ambas pantallas pintan ahora un `ToastContainer` siempre presente, aunque vacío, como el histórico.
 - Ningún archivo de `crear/` ni `ficha/` supera 400 líneas (el mayor es `FichaEditor.tsx`, 366, sin cambios). Los tests existentes no cambiaron.
   **Archivos modificados:** `src/features/viajes/crear/*`, `src/features/viajes/ficha/*`, `CHANGELOG.md`
 
