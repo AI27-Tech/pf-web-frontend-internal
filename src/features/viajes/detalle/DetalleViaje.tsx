@@ -25,7 +25,6 @@ import {
   CardFooter,
   CardHeader,
   DescriptionList,
-  Divider,
   EmptyState,
   Skeleton,
   SkeletonText,
@@ -48,19 +47,18 @@ import type { CondicionAbierta, ViajeInterno } from '@/lib/contracts/viajeDetall
 import { EstadoViaje, esTerminal } from '@/lib/contracts/viajeDetalle';
 import type { MotivoCierre } from '@/lib/contracts/cierreViaje';
 
-import { CausaForm } from './causaForm';
 import { CierreForm } from './cierreForm';
-import { bloqueoDeCierre, tipoDeCierre, ventanaTrasCierre } from './cierreViaje';
-import { accionesPermitidas } from './accionesTransicion';
-import { requiereCausa } from './causaTransicion';
+import { tipoDeCierre, ventanaTrasCierre } from './cierreViaje';
+import { AccionesViaje } from './AccionesViaje';
 import { AsignacionForm } from './asignacionForm';
 import { nombresDeClientes } from './columnaClienteUnidad';
 import { etiquetaTipoServicio } from '../crear/tipoServicio';
 import { EtaForm } from './etaForm';
-import { nombreEstado, pasosSeguimiento, siguientePaso } from './seguimiento';
+import { pasosSeguimiento } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
 import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
+import { useTransicionViaje } from './useTransicionViaje';
 import { MENSAJE_VIAJE_NO_DISPONIBLE, useAvisarFalloAccion } from './useAvisarFalloAccion';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
@@ -124,10 +122,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const [modalEtaAbierto, setModalEtaAbierto] = useState(false);
   /** true si el modal de completar fecha/hora del servicio está abierto (E8-T9). */
   const [modalFechaHoraAbierto, setModalFechaHoraAbierto] = useState(false);
-  /** Destino pendiente de confirmar con causa; null si no hay modal de causa abierto. */
-  const [causaPendiente, setCausaPendiente] = useState<EstadoViaje | null>(null);
   /** true cuando el modal de motivo de cierre está abierto (E8-T14). */
   const [cierreAbierto, setCierreAbierto] = useState(false);
+  const transicion = useTransicionViaje(d, avisar, avisarFalloDeAccion, {
+    abrirAsignacion: () => setModalAsignacionAbierto(true),
+    abrirCierre: () => setCierreAbierto(true),
+  });
 
   // Requirement 7.3: delegacion de 401 a la sesion del AppShell
   if (d.esNoAutorizado) {
@@ -164,75 +164,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   // Req 4.1: el ETA solo se ofrece cuando el viaje NO está en estado terminal.
   const viajeTerminal = esTerminal(viajeInterno.estado as EstadoViaje);
   const tipoCierre = tipoDeCierre(viajeInterno.estado as EstadoViaje);
-  const bloqueoCierre = tipoCierre
-    ? bloqueoDeCierre(viajeInterno.estado as EstadoViaje, condicionesActivas)
-    : null;
-  // Estado y rol: la máquina de estados fija las aristas y la política, las que ejerce el rol (M4).
-  const accionesVisibles = accionesPermitidas(d.acciones, usuario?.rol);
   const puedeFijarEta = puede(usuario?.rol, 'viaje.eta') && !viajeTerminal;
-
-  // Envío real de la transición (con causa opcional). Clasifica el 409 por el
-  // código REAL devuelto por el wrapper (Req 3.3).
-  const enviarTransicion = async (a_estado: EstadoViaje, causa?: string) => {
-    try {
-      await d.transicionar(a_estado, causa);
-      avisar('Viaje transicionado correctamente', 'success');
-    } catch (err) {
-      if (avisarFalloDeAccion(err)) {
-        // 403 y 404 ya avisados (E8): el detalle queda intacto.
-      } else if (err instanceof ErrorTransicion) {
-        // Requirement 3.3: avisos de carrera (409) sin romper la UI. El hook ya relee el
-        // detalle. `operacion` -m manda `conflicto` genérico, que cae en
-        // `transicion_no_permitida` (BRECHA-CONTRATO en lib/api/viajeDetalle.ts).
-        if (err.codigo === 'viaje_en_estado_terminal') {
-          avisar('No se puede transicionar un viaje terminal.', 'error');
-        } else {
-          avisar(
-            'La transición ya no es posible en el estado actual. Se actualizó el detalle.',
-            'error',
-          );
-        }
-      } else {
-        avisar('Error al transicionar el viaje.', 'error');
-      }
-      // Repropaga para que el modal de causa muestre el error en su campo.
-      throw err;
-    }
-  };
-
-  // Clic en una acción: si el destino requiere causa (Req 2.5 / 4.1), abre el
-  // modal de causa; si no, envía la transición directo.
-  const handleAccion = async (a_estado: EstadoViaje) => {
-    // CERRADO requiere motivo_cierre; nunca se envía como transición genérica.
-    if (a_estado === EstadoViaje.Cerrado) {
-      setCierreAbierto(true);
-      return;
-    }
-
-    // ASIGNADO es la acción de reservar la escolta; la transición se confirma
-    // atómicamente junto con las unidades seleccionadas por el formulario.
-    if (a_estado === EstadoViaje.Asignado) {
-      setModalAsignacionAbierto(true);
-      return;
-    }
-
-    if (requiereCausa(a_estado)) {
-      setCausaPendiente(a_estado);
-      return;
-    }
-    try {
-      await enviarTransicion(a_estado);
-    } catch {
-      // Ya notificado por toast; sin modal que actualizar.
-    }
-  };
-
-  // Confirmación desde el modal de causa.
-  const handleCausaConfirm = async (causa: string) => {
-    if (!causaPendiente) return;
-    await enviarTransicion(causaPendiente, causa);
-    setCausaPendiente(null);
-  };
 
   // Confirmación de la asignación atómica de la escolta (E8-T10).
   const handleAsignacionConfirm = async (unidades_ids: string[]) => {
@@ -380,17 +312,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const canalCaido = avisoCanalCaido(d.canal);
   // Corregir la fecha y hora del servicio: JO y ADM, mientras el viaje no sea terminal (M4).
   const puedeCorregirFechaHora = puede(usuario?.rol, 'viaje.fechaHora') && !viajeTerminal;
-
-  const siguienteEstado = siguientePaso(viajeInterno.estado);
-  const accionPrincipal: EstadoViaje | undefined =
-    accionesVisibles.find((a) => a === siguienteEstado) ??
-    accionesVisibles.find((a) => !requiereCausa(a));
-  const secundarias = accionesVisibles.filter((a) => a !== accionPrincipal && !requiereCausa(a));
-  const destructivas = accionesVisibles.filter((a) => requiereCausa(a));
-  const motivoBloqueo = (a: EstadoViaje): string | null => {
-    if (a === EstadoViaje.Cerrado && bloqueoCierre) return bloqueoCierre;
-    return null;
-  };
 
   return (
     <Stack gap={4}>
@@ -592,51 +513,13 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
         </Stack>
 
         <Stack gap={4}>
-          {/* Acciones: CERRADO tiene un flujo dedicado con motivo obligatorio (E8-T14). */}
-          {accionesVisibles.length > 0 && (
-            <Card>
-              <CardHeader>
-                <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text)', margin: 0 }}>
-                  Acciones
-                </p>
-              </CardHeader>
-              <CardBody>
-                <Stack gap={3}>
-                  {accionPrincipal && (
-                    <BotonAccion
-                      etiqueta={etiquetaAccion(accionPrincipal, true)}
-                      variante="primary"
-                      motivo={motivoBloqueo(accionPrincipal)}
-                      onClick={() => void handleAccion(accionPrincipal)}
-                    />
-                  )}
-                  {secundarias.map((accion) => (
-                    <BotonAccion
-                      key={accion}
-                      etiqueta={etiquetaAccion(accion, false)}
-                      variante="secondary"
-                      motivo={motivoBloqueo(accion)}
-                      onClick={() => void handleAccion(accion)}
-                    />
-                  ))}
-                  {destructivas.length > 0 && (
-                    <>
-                      <Divider />
-                      {destructivas.map((accion) => (
-                        <BotonAccion
-                          key={accion}
-                          etiqueta={etiquetaAccion(accion, false)}
-                          variante="danger"
-                          motivo={motivoBloqueo(accion)}
-                          onClick={() => void handleAccion(accion)}
-                        />
-                      ))}
-                    </>
-                  )}
-                </Stack>
-              </CardBody>
-            </Card>
-          )}
+          <AccionesViaje
+            estado={viajeInterno.estado}
+            condiciones={condicionesActivas}
+            rol={usuario?.rol}
+            acciones={d.acciones}
+            transicion={transicion}
+          />
 
           {/* Formulario de ETA (Req 4.1): solo si el viaje NO es terminal y el rol puede fijarlo (M4). */}
           {puedeFijarEta && (
@@ -728,21 +611,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
             tipo={tipoCierre}
             onConfirm={handleCierreConfirm}
             onCancel={() => setCierreAbierto(false)}
-          />
-        )}
-      </Modal>
-
-      {/* Modal de causa para transiciones que la requieren (Req 2.5) */}
-      <Modal
-        open={causaPendiente !== null}
-        onClose={() => setCausaPendiente(null)}
-        title="Confirmar transición"
-      >
-        {causaPendiente && (
-          <CausaForm
-            destino={causaPendiente}
-            onConfirm={handleCausaConfirm}
-            onCancel={() => setCausaPendiente(null)}
           />
         )}
       </Modal>
@@ -880,45 +748,4 @@ function DelegacionSesion() {
   }, [logout, navigate]);
 
   return null;
-}
-
-/** Etiqueta de una transición: la principal avanza, las demás pasan al estado indicado. */
-function etiquetaAccion(accion: EstadoViaje, principal: boolean): string {
-  if (accion === EstadoViaje.Asignado) return 'Asignar escolta';
-  if (accion === EstadoViaje.Cerrado) return 'Cerrar servicio';
-  return principal ? `Avanzar a: ${nombreEstado(accion)}` : `Pasar a: ${nombreEstado(accion)}`;
-}
-
-/** Botón de una transición, con el motivo de bloqueo debajo cuando no se puede ejecutar. */
-function BotonAccion({
-  etiqueta,
-  variante,
-  motivo,
-  onClick,
-}: {
-  readonly etiqueta: string;
-  readonly variante: 'primary' | 'secondary' | 'danger';
-  readonly motivo: string | null;
-  readonly onClick: () => void;
-}) {
-  return (
-    <div>
-      <Button
-        variant={variante}
-        onClick={onClick}
-        disabled={motivo !== null}
-        style={{ width: '100%' }}
-      >
-        {etiqueta}
-      </Button>
-      {motivo && (
-        <p
-          className="ui-text-body-xs"
-          style={{ color: 'var(--ui-color-text-muted)', margin: 'var(--ui-space-1) 0 0' }}
-        >
-          {motivo}
-        </p>
-      )}
-    </div>
-  );
 }
