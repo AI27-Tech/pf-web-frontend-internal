@@ -11,7 +11,7 @@
 - El estado del modal de asignación se queda en `DetalleViaje` porque `useDetalleViaje` lo usa para habilitar la lectura del roster. `AccesosViaje` no se crea: el detalle no tiene accesos a ficha, histórico y expediente; viven en `ViajeShell`.
 - El modal de cierre se llama `CierreViajeModal` porque `CierreViaje.tsx` chocaría por mayúsculas con `cierreViaje.ts`.
 - Ningún archivo de `detalle/`, `historico/` ni `src/lib/avisos/` supera 400 líneas (el mayor es `useDetalleViaje.ts`, 328, sin cambios).
-  **Archivos modificados:** `src/features/viajes/detalle/*`, `tests/viajes/DetalleViajeAvisos.test.tsx`, `CHANGELOG.md`
+  **Archivos modificados:** `src/features/viajes/detalle/*`, `tests/viajes/DetalleViajeAvisos.test.tsx`, `.kiro/specs/viajes-secciones-y-avisos/*`, `CHANGELOG.md`
 
 ## 2026:12:21 18:00
 
