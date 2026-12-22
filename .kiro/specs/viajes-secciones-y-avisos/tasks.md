@@ -59,37 +59,37 @@ Decisiones del Lead del 2026-12-15 incorporadas: límite de 400 líneas acotado 
 - [ ] 6. Preparación
   - [ ] 6.1 Preparar el cierre de la tarjeta (decisión del Lead, 2026-12-15): actualizar el criterio de Trello para que nombre `detalle/`, `historico/` y `src/lib/avisos/`; crear y enlazar una tarjeta de seguimiento para `CrearViaje.tsx` y `FichaTecnicaViaje.tsx`; reestimar por fase. Bloquea el cierre de la Fase 2 y de la tarjeta, no su desarrollo.
     - _Requirements: R7.1_
-  - [ ] 6.2 Trabajar sobre la `pf-wfi-d` más reciente: traerla con merge, nunca rebase de la rama publicada. Si #42 entró, conservar su sección de posiciones. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4.
+  - [x] 6.2 Trabajar sobre la `pf-wfi-d` más reciente: traerla con merge, nunca rebase de la rama publicada. Si #42 entró, conservar su sección de posiciones. Releer `DetalleViaje.tsx` y actualizar `design.md` D-4.
     - _Requirements: R5.4_
-  - [ ] 6.3 Correr la línea base de nuevo y anotarla. Agregar la prueba de caracterización del orden `INCIDENCIA` → `SIN_SENAL` → emergencias en `DetalleViaje` y dejarla en verde **antes** de la tarea 7. Un commit propio.
+  - [x] 6.3 Correr la línea base de nuevo y anotarla. Agregar la prueba de caracterización del orden `INCIDENCIA` → `SIN_SENAL` → emergencias en `DetalleViaje` y dejarla en verde **antes** de la tarea 7. Un commit propio.
 
-- [ ] 7. Detalle: migrar los avisos
-  - [ ] 7.1 Reemplazar el manejo de toasts de `DetalleViaje.tsx` por `useAvisos` y `ContenedorAvisos`.
+- [x] 7. Detalle: migrar los avisos
+  - [x] 7.1 Reemplazar el manejo de toasts de `DetalleViaje.tsx` por `useAvisos` y `ContenedorAvisos`.
     - _Requirements: R1.2_
-  - [ ] 7.2 Suite de viajes en verde.
+  - [x] 7.2 Suite de viajes en verde.
 
-- [ ] 8. Detalle: dividir por sección (un commit por punto)
-  - [ ] 8.1 Extraer `AccionesViaje.tsx` y `useTransicionViaje.ts` (incluye `causaPendiente`).
+- [x] 8. Detalle: dividir por sección (un commit por punto)
+  - [x] 8.1 Extraer `AccionesViaje.tsx` y `useTransicionViaje.ts` (incluye `causaPendiente`).
     - _Requirements: R5.1, R5.2_
-  - [ ] 8.2 Extraer `EtaViaje.tsx` y `useEtaViaje.ts`.
+  - [x] 8.2 Extraer `EtaViaje.tsx` y `useEtaViaje.ts`.
     - _Requirements: R5.1, R5.2_
-  - [ ] 8.3 Extraer `FechaHoraViaje.tsx` y `useFechaHoraViaje.ts`.
+  - [x] 8.3 Extraer `FechaHoraViaje.tsx` y `useFechaHoraViaje.ts`.
     - _Requirements: R5.1, R5.2_
-  - [ ] 8.4 Extraer `CierreViaje.tsx` y `useCierreViaje.ts`.
+  - [x] 8.4 Extraer `CierreViaje.tsx` y `useCierreViaje.ts`.
     - _Requirements: R5.1, R5.2_
-  - [ ] 8.5 Extraer `AsignacionViaje.tsx` y `useAsignacionViaje.ts`.
+  - [x] 8.5 Extraer `AsignacionViaje.tsx` y `useAsignacionViaje.ts`.
     - _Requirements: R5.1, R5.2_
-  - [ ] 8.6 Extraer `AccesosViaje.tsx`.
+  - [x] 8.6 `AccesosViaje.tsx` no aplica: el detalle no tiene esos accesos; viven en `ViajeShell`.
     - _Requirements: R5.1_
-  - [ ] 8.7 Dejar `DetalleViaje.tsx` como composición.
+  - [x] 8.7 Dejar `DetalleViaje.tsx` como composición.
     - _Requirements: R5.3_
 
 - [ ] 9. Cierre de la Fase 2
-  - [ ] 9.1 `typecheck`, `lint` y suite completa en verde, tests sin cambios de lógica.
+  - [x] 9.1 `typecheck`, `lint` y suite completa en verde, tests sin cambios de lógica.
     - _Requirements: R6_
-  - [ ] 9.2 Medir líneas de `detalle/`, `historico/` y `src/lib/avisos/`: ningún archivo sobre 400.
+  - [x] 9.2 Medir líneas de `detalle/`, `historico/` y `src/lib/avisos/`: ningún archivo sobre 400.
     - _Requirements: R5.3, R7_
-  - [ ] 9.3 Actualizar `CHANGELOG.md` y marcar las tareas.
+  - [x] 9.3 Actualizar `CHANGELOG.md` y marcar las tareas.
   - [ ] 9.4 Abrir el PR de la Fase 2. Título propuesto: `[Chore] [Interno] Detalle del viaje por secciones`. Si #42 entra antes, merge de `pf-wfi-d` y repetir la línea base; si entra la Fase 2 primero, #42 la incorpora.
   - [ ] 9.5 Con 6.1 hecha, mover la tarjeta de Trello a Done y avisar a quien tiene «Rediseño de Viajes», que se desbloquea cuando la Fase 2 esté mergeada.
 

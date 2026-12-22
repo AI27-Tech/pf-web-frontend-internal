@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:21 19:30
+
+**Resumen:** `DetalleViaje.tsx` (975 líneas) se divide en secciones con una sola responsabilidad y sus avisos usan `src/lib/avisos/`. Sin cambio de comportamiento, roles, permisos, rutas, textos ni contrato.
+**Cambios:**
+
+- **`detalle/`:** `DetalleViaje.tsx` queda en 286 líneas como composición. Se extraen `AccionesViaje` + `useTransicionViaje` (incluye `causaPendiente`), `EtaViaje` + `useEtaViaje`, `FechaHoraViaje` + `useFechaHoraViaje`, `CierreViajeModal` + `useCierreViaje`, `AsignacionViaje` + `useAsignacionViaje`, `AvisosViaje`, `RutaViaje`, `estadosDetalle` y `useAvisarFalloAccion` (el 403 y el 404 comunes a toda acción).
+- **Avisos:** los toasts del detalle usan `useAvisos` y `ContenedorAvisos`. Mismo texto y 4 s de cierre; el cierre lo programa `Toast` (`duration`) y se cancela al desmontar, en lugar de un `setTimeout` suelto.
+- **Pruebas:** `DetalleViajeAvisos.test.tsx` fija el orden de los avisos (INCIDENCIA, SIN_SENAL, canal caído, emergencias, activación) y pasa antes y después de la división. Los tests existentes no cambiaron.
+- El estado del modal de asignación se queda en `DetalleViaje` porque `useDetalleViaje` lo usa para habilitar la lectura del roster. `AccesosViaje` no se crea: el detalle no tiene accesos a ficha, histórico y expediente; viven en `ViajeShell`.
+- El modal de cierre se llama `CierreViajeModal` porque `CierreViaje.tsx` chocaría por mayúsculas con `cierreViaje.ts`.
+- Ningún archivo de `detalle/`, `historico/` ni `src/lib/avisos/` supera 400 líneas (el mayor es `useDetalleViaje.ts`, 328, sin cambios).
+  **Archivos modificados:** `src/features/viajes/detalle/*`, `tests/viajes/DetalleViajeAvisos.test.tsx`, `.kiro/specs/viajes-secciones-y-avisos/*`, `CHANGELOG.md`
+
 ## 2026:12:21 18:00
 
 **Resumen:** El expediente del viaje, para un rol sin `monitoreo.consultar` (p. ej. Jefe Operativo), muestra un aviso de acceso no disponible con el botón «Volver al viaje». Sin cambio para los roles con capacidad.
