@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026:12:21 17:46
+
+**Resumen:** El README se actualiza al estado real de `pf-wfi-d`. Sin cambio de código.
+**Cambios:**
+
+- **Estado y datos:** quita el «scaffold en arranque», el diseño de tracking por SSE (que no existe en el código) y la tabla de decisiones abiertas del scaffold. Documenta que todo es pull con polling.
+- **Arranque y entorno:** variables `VITE_*` que el código lee, ocho cuentas demo (incluye `cotizacion`), CI, promoción y requisito de autenticación al registry de `@ai27-tech`.
+- **Stack y superficie:** `@ai27-tech/ui` 0.3.0-beta.3, contratos `tracer.56`, Leaflet para el mapa, sesión solo en memoria, rutas reales de `bff` y capacidades por rol. Reportes sigue en construcción.
+- **Pruebas:** agrega `tests/accesibilidad/`, `tests/feedback/` y `e2e/enlace-motive.spec.ts`.
+  **Archivos modificados:** `README.md`, `CHANGELOG.md`
+
 ## 2026:12:21 18:00
 
 **Resumen:** El expediente del viaje, para un rol sin `monitoreo.consultar` (p. ej. Jefe Operativo), muestra un aviso de acceso no disponible con el botón «Volver al viaje». Sin cambio para los roles con capacidad.
