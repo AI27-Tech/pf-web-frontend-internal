@@ -13,7 +13,7 @@
  * No crea componentes nuevos; afordancia faltante se reporta como brecha.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { CalendarClock, Clock, WifiOff } from 'lucide-react';
 
@@ -34,11 +34,10 @@ import {
   Modal,
   Stat,
   Stack,
-  Toast,
-  ToastContainer,
 } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
+import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { ApiError, esNoEncontrado, esProhibido } from '@/lib/api/errors';
 import {
   ErrorAsignacion,
@@ -104,13 +103,6 @@ function faseDelBucle(estado: string): string | null {
 const MENSAJE_ACCION_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';
 const MENSAJE_VIAJE_NO_DISPONIBLE = 'Este viaje ya no está disponible.';
 
-/** Tipo para el estado de toasts */
-interface ToastItem {
-  id: string;
-  message: string;
-  type: 'success' | 'error';
-}
-
 /**
  * Componente principal de presentacion del detalle del viaje.
  *
@@ -131,7 +123,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   /** true cuando el modal de selección de unidades está abierto (E8-T10). */
   const [modalAsignacionAbierto, setModalAsignacionAbierto] = useState(false);
   const d = useDetalleViaje(id, { habilitarRoster: modalAsignacionAbierto });
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
   const [modalEtaAbierto, setModalEtaAbierto] = useState(false);
   /** true si el modal de completar fecha/hora del servicio está abierto (E8-T9). */
   const [modalFechaHoraAbierto, setModalFechaHoraAbierto] = useState(false);
@@ -139,22 +131,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const [causaPendiente, setCausaPendiente] = useState<EstadoViaje | null>(null);
   /** true cuando el modal de motivo de cierre está abierto (E8-T14). */
   const [cierreAbierto, setCierreAbierto] = useState(false);
-  const toastIdRef = useRef(0);
-
-  // Helper para agregar un toast
-  const addToast = (message: string, type: 'success' | 'error' = 'error') => {
-    const id = `toast-${toastIdRef.current++}`;
-    setToasts((prev) => [...prev, { id, message, type }]);
-    // Auto-remover despues de 4 segundos
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  };
-
-  // Helper para remover un toast manualmente
-  const removeToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
 
   // Requirement 7.3: delegacion de 401 a la sesion del AppShell
   if (d.esNoAutorizado) {
@@ -202,11 +178,11 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   // si el viaje ya no existe para el usuario, vuelve a la lista. Devuelve true si lo atendió.
   const avisarFalloDeAccion = (err: unknown): boolean => {
     if (esProhibido(err)) {
-      addToast(MENSAJE_ACCION_SIN_PERMISO, 'error');
+      avisar(MENSAJE_ACCION_SIN_PERMISO, 'error');
       return true;
     }
     if (esNoEncontrado(err)) {
-      addToast(MENSAJE_VIAJE_NO_DISPONIBLE, 'error');
+      avisar(MENSAJE_VIAJE_NO_DISPONIBLE, 'error');
       void navigate({ to: '/viajes' });
       return true;
     }
@@ -218,7 +194,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const enviarTransicion = async (a_estado: EstadoViaje, causa?: string) => {
     try {
       await d.transicionar(a_estado, causa);
-      addToast('Viaje transicionado correctamente', 'success');
+      avisar('Viaje transicionado correctamente', 'success');
     } catch (err) {
       if (avisarFalloDeAccion(err)) {
         // 403 y 404 ya avisados (E8): el detalle queda intacto.
@@ -227,15 +203,15 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
         // detalle. `operacion` -m manda `conflicto` genérico, que cae en
         // `transicion_no_permitida` (BRECHA-CONTRATO en lib/api/viajeDetalle.ts).
         if (err.codigo === 'viaje_en_estado_terminal') {
-          addToast('No se puede transicionar un viaje terminal.', 'error');
+          avisar('No se puede transicionar un viaje terminal.', 'error');
         } else {
-          addToast(
+          avisar(
             'La transición ya no es posible en el estado actual. Se actualizó el detalle.',
             'error',
           );
         }
       } else {
-        addToast('Error al transicionar el viaje.', 'error');
+        avisar('Error al transicionar el viaje.', 'error');
       }
       // Repropaga para que el modal de causa muestre el error en su campo.
       throw err;
@@ -285,7 +261,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     try {
       await d.asignarEscolta(unidades_ids);
       setModalAsignacionAbierto(false);
-      addToast('Escolta asignada correctamente', 'success');
+      avisar('Escolta asignada correctamente', 'success');
     } catch (err) {
       // El formulario conserva la selección y pinta el texto del `Error` que se lanza aquí;
       // nunca el mensaje técnico del `ApiError`. El hook ya relee detalle y roster en 409/400.
@@ -294,21 +270,21 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       if (err instanceof ErrorAsignacion) {
         // 409 sin causa distinguible (BRECHA-CONTRATO en lib/api/viajeDetalle.ts).
         mensaje = MENSAJE_CONFLICTO_ASIGNACION;
-        addToast('No se pudo asignar la escolta.', 'error');
+        avisar('No se pudo asignar la escolta.', 'error');
       } else if (err instanceof ApiError && err.kind === 'invalido') {
         // 400 de `operacion` -m: viaje sin fecha y hora del servicio o unidad inexistente.
         mensaje = viajeInterno.fecha_hora_servicio
           ? 'Una de las unidades seleccionadas ya no existe en el roster. Se actualizó la lista; revisa la selección.'
           : 'El viaje no tiene fecha y hora del servicio. Complétala antes de asignar la escolta.';
-        addToast('No se pudo asignar la escolta.', 'error');
+        avisar('No se pudo asignar la escolta.', 'error');
       } else if (err instanceof ApiError && err.kind === 'prohibido') {
         mensaje = 'No tienes permiso para asignar la escolta de este viaje.';
-        addToast(mensaje, 'error');
+        avisar(mensaje, 'error');
       } else if (avisarFalloDeAccion(err)) {
         // 404: el viaje ya no está disponible; se avisó y se volvió a la lista.
         mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
       } else {
-        addToast('No se pudo asignar la escolta.', 'error');
+        avisar('No se pudo asignar la escolta.', 'error');
       }
       throw new Error(mensaje, { cause: err });
     }
@@ -319,7 +295,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     try {
       await d.cerrarServicio(motivo);
       setCierreAbierto(false);
-      addToast(
+      avisar(
         `Servicio cerrado. La conversación aceptará mensajes durante ${ventanaTrasCierre(motivo)} y después pasará a sólo lectura.`,
         'success',
       );
@@ -336,17 +312,17 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           mensaje =
             'El cierre no es posible en el estado actual del viaje. Se actualizó el detalle; puedes reintentar.';
         }
-        addToast(mensaje, 'error');
+        avisar(mensaje, 'error');
       } else if (err instanceof ApiError && err.status === 400) {
         mensaje = 'El motivo de cierre no es válido';
-        addToast(mensaje, 'error');
+        avisar(mensaje, 'error');
       } else if (err instanceof ApiError && err.status === 403) {
         mensaje = 'El cierre requiere Jefe Operativo o Administrador';
-        addToast(mensaje, 'error');
+        avisar(mensaje, 'error');
       } else if (avisarFalloDeAccion(err)) {
         mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
       } else {
-        addToast(mensaje, 'error');
+        avisar(mensaje, 'error');
       }
 
       // El formulario conserva el motivo y pinta este mensaje en su campo.
@@ -358,7 +334,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     try {
       await d.fijarEta(eta_estimado);
       setModalEtaAbierto(false);
-      addToast('ETA actualizado correctamente', 'success');
+      avisar('ETA actualizado correctamente', 'success');
     } catch (err) {
       // Igual que el cierre: el formulario pinta un texto legible, nunca el del `ApiError`.
       if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
@@ -370,12 +346,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
         mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
       } else if (err instanceof ErrorTransicion) {
         mensaje = 'El viaje ya no admite cambios: está en un estado terminal.';
-        addToast('No se puede fijar ETA en un viaje terminal.', 'error');
+        avisar('No se puede fijar ETA en un viaje terminal.', 'error');
       } else if (err instanceof ApiError && err.kind === 'invalido') {
         mensaje = 'El ETA no es válido. Revisa la fecha y hora.';
-        addToast('Error al guardar el ETA.', 'error');
+        avisar('Error al guardar el ETA.', 'error');
       } else {
-        addToast('Error al guardar el ETA.', 'error');
+        avisar('Error al guardar el ETA.', 'error');
       }
       throw new Error(mensaje, { cause: err });
     }
@@ -387,7 +363,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     try {
       await d.completarFechaHora(fecha_hora_servicio);
       setModalFechaHoraAbierto(false);
-      addToast('Fecha y hora del servicio registrada', 'success');
+      avisar('Fecha y hora del servicio registrada', 'success');
     } catch (err) {
       // Igual que el cierre: el formulario pinta un texto legible, nunca el del `ApiError`.
       if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
@@ -399,13 +375,13 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
         mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
       } else if (err instanceof ErrorTransicion) {
         mensaje = 'El viaje ya no admite cambios: está en un estado terminal.';
-        addToast('No se pudo registrar la fecha y hora.', 'error');
+        avisar('No se pudo registrar la fecha y hora.', 'error');
       } else if (err instanceof ApiError && err.kind === 'invalido') {
         // `operacion` -m rechaza con 400 una fecha no posterior al momento de guardar.
         mensaje = 'La fecha y hora del servicio debe ser posterior a este momento.';
-        addToast('No se pudo registrar la fecha y hora.', 'error');
+        avisar('No se pudo registrar la fecha y hora.', 'error');
       } else {
-        addToast('Error al guardar la fecha y hora.', 'error');
+        avisar('Error al guardar la fecha y hora.', 'error');
       }
       throw new Error(mensaje, { cause: err });
     }
@@ -790,16 +766,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       </Modal>
 
       {/* Toast para avisos de carrera, exito y error (Req 4.1, 4.3, 6.2) */}
-      <ToastContainer position="top-right">
-        {toasts.map((toast) => (
-          <Toast
-            key={toast.id}
-            variant={toast.type === 'success' ? 'success' : 'error'}
-            title={toast.message}
-            onClose={() => removeToast(toast.id)}
-          />
-        ))}
-      </ToastContainer>
+      <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
     </Stack>
   );
 }
