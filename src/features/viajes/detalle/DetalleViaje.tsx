@@ -28,21 +28,18 @@ import {
   SkeletonText,
   Grid,
   Timeline,
-  Modal,
   Stat,
   Stack,
 } from '@ai27-tech/ui';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
-import { ApiError } from '@/lib/api/errors';
-import { ErrorAsignacion, MENSAJE_CONFLICTO_ASIGNACION } from '@/lib/api/viajeDetalle';
 import type { CondicionAbierta, ViajeInterno } from '@/lib/contracts/viajeDetalle';
 import { EstadoViaje, esTerminal } from '@/lib/contracts/viajeDetalle';
 
 import { CierreViajeModal } from './CierreViajeModal';
 import { AccionesViaje } from './AccionesViaje';
-import { AsignacionForm } from './asignacionForm';
+import { AsignacionViaje } from './AsignacionViaje';
 import { nombresDeClientes } from './columnaClienteUnidad';
 import { etiquetaTipoServicio } from '../crear/tipoServicio';
 import { EtaViaje } from './EtaViaje';
@@ -50,11 +47,12 @@ import { pasosSeguimiento } from './seguimiento';
 import { FechaHoraViaje } from './FechaHoraViaje';
 import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
+import { useAsignacionViaje } from './useAsignacionViaje';
 import { useCierreViaje } from './useCierreViaje';
 import { useEtaViaje } from './useEtaViaje';
 import { useFechaHoraViaje } from './useFechaHoraViaje';
 import { useTransicionViaje } from './useTransicionViaje';
-import { MENSAJE_VIAJE_NO_DISPONIBLE, useAvisarFalloAccion } from './useAvisarFalloAccion';
+import { useAvisarFalloAccion } from './useAvisarFalloAccion';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
 import { SeccionEmergenciasViaje } from '@/features/emergencias/activacion/SeccionEmergenciasViaje';
@@ -117,6 +115,9 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const eta = useEtaViaje(d, avisar, avisarFalloDeAccion);
   const fechaHora = useFechaHoraViaje(d, avisar, avisarFalloDeAccion);
   const cierre = useCierreViaje(d, avisar, avisarFalloDeAccion);
+  const asignacion = useAsignacionViaje(d, avisar, avisarFalloDeAccion, () =>
+    setModalAsignacionAbierto(false),
+  );
   const transicion = useTransicionViaje(d, avisar, avisarFalloDeAccion, {
     abrirAsignacion: () => setModalAsignacionAbierto(true),
     abrirCierre: cierre.abrir,
@@ -157,44 +158,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   // Req 4.1: el ETA solo se ofrece cuando el viaje NO está en estado terminal.
   const viajeTerminal = esTerminal(viajeInterno.estado as EstadoViaje);
   const puedeFijarEta = puede(usuario?.rol, 'viaje.eta') && !viajeTerminal;
-
-  // Confirmación de la asignación atómica de la escolta (E8-T10).
-  const handleAsignacionConfirm = async (unidades_ids: string[]) => {
-    if (unidades_ids.length === 0) {
-      throw new Error('Selecciona al menos una unidad para asignar.');
-    }
-
-    try {
-      await d.asignarEscolta(unidades_ids);
-      setModalAsignacionAbierto(false);
-      avisar('Escolta asignada correctamente', 'success');
-    } catch (err) {
-      // El formulario conserva la selección y pinta el texto del `Error` que se lanza aquí;
-      // nunca el mensaje técnico del `ApiError`. El hook ya relee detalle y roster en 409/400.
-      if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
-      let mensaje = 'No se pudo asignar la escolta. Por favor, reintenta.';
-      if (err instanceof ErrorAsignacion) {
-        // 409 sin causa distinguible (BRECHA-CONTRATO en lib/api/viajeDetalle.ts).
-        mensaje = MENSAJE_CONFLICTO_ASIGNACION;
-        avisar('No se pudo asignar la escolta.', 'error');
-      } else if (err instanceof ApiError && err.kind === 'invalido') {
-        // 400 de `operacion` -m: viaje sin fecha y hora del servicio o unidad inexistente.
-        mensaje = viajeInterno.fecha_hora_servicio
-          ? 'Una de las unidades seleccionadas ya no existe en el roster. Se actualizó la lista; revisa la selección.'
-          : 'El viaje no tiene fecha y hora del servicio. Complétala antes de asignar la escolta.';
-        avisar('No se pudo asignar la escolta.', 'error');
-      } else if (err instanceof ApiError && err.kind === 'prohibido') {
-        mensaje = 'No tienes permiso para asignar la escolta de este viaje.';
-        avisar(mensaje, 'error');
-      } else if (avisarFalloDeAccion(err)) {
-        // 404: el viaje ya no está disponible; se avisó y se volvió a la lista.
-        mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
-      } else {
-        avisar('No se pudo asignar la escolta.', 'error');
-      }
-      throw new Error(mensaje, { cause: err });
-    }
-  };
 
   // Nombre del cliente si el catálogo ya está en caché; si no, su id (V-10).
   const nombresCliente = nombresDeClientes(d.clientes);
@@ -420,23 +383,14 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
         rol={usuario?.rol ?? null}
         estado={viajeInterno.estado}
       />
-      <Modal
-        open={modalAsignacionAbierto}
-        onClose={() => setModalAsignacionAbierto(false)}
-        title="Asignar escolta"
-      >
-        <AsignacionForm
-          unidades={d.unidades}
-          cargando={d.cargandoUnidades}
-          error={d.errorUnidades}
-          enviando={d.asignandoEscolta}
-          onConfirm={handleAsignacionConfirm}
-          onCancel={() => setModalAsignacionAbierto(false)}
-          onReintentar={d.reintentarUnidades}
-          clienteViajeId={viajeInterno.cliente_id}
-          nombresCliente={nombresCliente}
-        />
-      </Modal>
+      <AsignacionViaje
+        abierta={modalAsignacionAbierto}
+        onCerrar={() => setModalAsignacionAbierto(false)}
+        d={d}
+        asignacion={asignacion}
+        clienteViajeId={viajeInterno.cliente_id}
+        nombresCliente={nombresCliente}
+      />
 
       <CierreViajeModal cierre={cierre} estado={viajeInterno.estado} />
 
