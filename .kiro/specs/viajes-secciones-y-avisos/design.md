@@ -88,22 +88,27 @@ Reglas:
 - Un hook de sección recibe `avisar` por parámetro. No crea su propio `useAvisos`, para que la pantalla tenga una sola lista de avisos y un solo contenedor.
 - Los nombres de archivos de dominio se conservan en español (`bitacora`, `estadias`, `incidencias`); los técnicos van en inglés (DEC-024). `useAvisos` y `ContenedorAvisos` mantienen la mezcla que ya usa el repo (`useDetalleViaje`, `DelegacionSesion`).
 
-### D-4. Estructura del detalle (Fase 2, [PROPUESTA])
+### D-4. Estructura del detalle (Fase 2, [HECHO])
 
-Se confirma al empezar la Fase 2. #56 ya está incluido (agregó `desactualizado` y la condición «Sin señal» como `Alert` en línea); #42 agregaría una sección de posiciones en el mismo archivo y E2-T15 (contrato `tracer.56`) agregará el aviso de canal caído.
+#56 (sin señal), #42 (posiciones) y E2-T15 (canal caído) ya estaban en `pf-wfi-d`; sus secciones se conservaron. `DetalleViaje.tsx` pasó de 975 a 286 líneas.
 
 ```
 src/features/viajes/detalle/
-  DetalleViaje.tsx              # composición (objetivo: < 250 líneas)
-  secciones/AccionesViaje.tsx   # transiciones + useTransicionViaje.ts (causa pendiente)
-  secciones/EtaViaje.tsx        # + useEtaViaje.ts
-  secciones/FechaHoraViaje.tsx  # + useFechaHoraViaje.ts
-  secciones/CierreViaje.tsx     # + useCierreViaje.ts
-  secciones/AsignacionViaje.tsx # + useAsignacionViaje.ts
-  secciones/AccesosViaje.tsx    # ficha, histórico y expediente
+  DetalleViaje.tsx              # composición (286 líneas)
+  AvisosViaje.tsx               # refresco fallido, INCIDENCIA, SIN_SENAL, canal caído, emergencias, activación
+  RutaViaje.tsx                 # origen, paradas y fase del bucle
+  AccionesViaje.tsx             # transiciones + modal de causa; useTransicionViaje.ts
+  EtaViaje.tsx                  # + useEtaViaje.ts
+  FechaHoraViaje.tsx            # + useFechaHoraViaje.ts
+  CierreViajeModal.tsx          # + useCierreViaje.ts (CierreViaje.tsx chocaría por mayúsculas con cierreViaje.ts)
+  AsignacionViaje.tsx           # + useAsignacionViaje.ts; el estado del modal queda en DetalleViaje
+  estadosDetalle.tsx            # carga, error, 401, 403, 404 y vacío
+  useAvisarFalloAccion.ts       # 403 y 404 comunes a toda acción
+  tiposSeccion.ts
 ```
 
-Las secciones que ya viven en otros archivos (`AvisoActivacionEmergencia`, el carril de emergencias, la evidencia, `posiciones/` de #42) **no se tocan**. `useDetalleViaje.ts` no se divide: devuelve datos y mutaciones y su contrato lo consumen los tests.
+`AccesosViaje` no se crea: el detalle no tiene accesos a ficha, histórico y expediente; viven en `ViajeShell`. El estado del modal de asignación no sale de `DetalleViaje` porque `useDetalleViaje` lo necesita para habilitar el roster.
+Las secciones que ya viven en otros archivos (`AvisoActivacionEmergencia`, el carril de emergencias, la evidencia, `posiciones/`) no se tocan. `useDetalleViaje.ts` no se divide: devuelve datos y mutaciones y su contrato lo consumen los tests.
 
 ### D-5. Qué no se hace
 
