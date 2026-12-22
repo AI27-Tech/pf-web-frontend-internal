@@ -361,6 +361,26 @@ export function obtenerDetalleViajeMock(id: string): ViajeDetalle | null {
 }
 
 /**
+ * Detalle de la lectura `GET /viajes/{id}/detalle`, la única que trae `cliente`
+ * (`ViajeInterno.cliente`, DEC-184). Las respuestas de transición, `fijarEta` y
+ * `completarFechaHora` usan `obtenerDetalleViajeMock` y lo omiten, como el BFF. `nombre` falta
+ * si el cliente no está en `catalogos`; sin `cliente_id` el detalle no lleva `cliente`.
+ */
+export function obtenerDetalleInternoMock(id: string): ViajeDetalle | null {
+  const detalle = obtenerDetalleViajeMock(id);
+  const clienteId = detalle?.viaje.cliente_id;
+  if (!detalle || !clienteId) return detalle;
+  const nombre = CLIENTES_DEMO.find((c) => c.id === clienteId)?.nombre;
+  return {
+    ...detalle,
+    viaje: {
+      ...detalle.viaje,
+      cliente: { id: clienteId, ...(nombre !== undefined && { nombre }) },
+    },
+  };
+}
+
+/**
  * Almacena una mutación de estado del viaje (transición).
  *
  * Valida que la transición sea permitida; si no, devuelve `false` y no cambia el

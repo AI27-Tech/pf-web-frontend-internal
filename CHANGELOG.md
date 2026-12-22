@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:22 12:45
+
+**Resumen:** El detalle del viaje muestra el nombre del cliente, no su identificador, con el mismo criterio que la bandeja (DEC-184).
+**Cambios:**
+
+- **Contratos:** `@ai27-tech/contracts` sube a `0.1.0-tracer.57` (`ViajeInterno.cliente` opcional). `pnpm-workspace.yaml` agrega `tracer.57` a `minimumReleaseAgeExclude`, como los pins anteriores.
+- **`DetalleViaje`:** «Cliente» muestra `cliente.nombre`; si falta, `cliente.id`; sin `cliente`, `cliente_id` y, sin ninguno, «—». Ya no depende del catálogo en caché, que solo usa la asignación. El detalle no pide `/clientes`.
+- **Respuestas de escritura:** `transicionarViaje`, `fijarEta` y `completarFechaHora` omiten `cliente`. El panel no las usa para reemplazar el detalle (solo invalida la lectura), así que el nombre no se pierde.
+- **Mocks:** `GET /viajes/{id}/detalle` devuelve `cliente` (con nombre, sin nombre en `CLI-9999`, y ausente si el viaje no tiene `cliente_id`); las respuestas de escritura lo omiten, como el BFF.
+- **Pruebas:** `DetalleViajeCliente.test.tsx` cubre cliente con nombre, sin nombre y sin cliente.
+- **Dependencia de orden:** el BFF aún no llena `cliente` (`pf-svc-bff` #145 espera este pin). Mientras tanto el detalle muestra `cliente_id`, como antes.
+  **Archivos modificados:** `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `src/features/viajes/detalle/DetalleViaje.tsx`, `src/mocks/data.ts`, `src/mocks/handlers.ts`, `tests/viajes/DetalleViajeCliente.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:21 19:30
 
 **Resumen:** `DetalleViaje.tsx` (975 líneas) se divide en secciones con una sola responsabilidad y sus avisos usan `src/lib/avisos/`. Sin cambio de comportamiento, roles, permisos, rutas, textos ni contrato.
