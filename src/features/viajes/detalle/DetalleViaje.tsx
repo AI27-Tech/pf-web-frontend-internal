@@ -19,10 +19,8 @@ import { CalendarClock, Clock, WifiOff } from 'lucide-react';
 
 import {
   Alert,
-  Button,
   Card,
   CardBody,
-  CardFooter,
   CardHeader,
   DescriptionList,
   EmptyState,
@@ -37,7 +35,7 @@ import {
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
-import { ApiError, esProhibido } from '@/lib/api/errors';
+import { ApiError } from '@/lib/api/errors';
 import {
   ErrorAsignacion,
   ErrorTransicion,
@@ -55,10 +53,11 @@ import { nombresDeClientes } from './columnaClienteUnidad';
 import { etiquetaTipoServicio } from '../crear/tipoServicio';
 import { EtaViaje } from './EtaViaje';
 import { pasosSeguimiento } from './seguimiento';
-import { FechaHoraForm } from './fechaHoraForm';
+import { FechaHoraViaje } from './FechaHoraViaje';
 import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
 import { useEtaViaje } from './useEtaViaje';
+import { useFechaHoraViaje } from './useFechaHoraViaje';
 import { useTransicionViaje } from './useTransicionViaje';
 import { MENSAJE_VIAJE_NO_DISPONIBLE, useAvisarFalloAccion } from './useAvisarFalloAccion';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
@@ -121,8 +120,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
   const avisarFalloDeAccion = useAvisarFalloAccion(avisar);
   const eta = useEtaViaje(d, avisar, avisarFalloDeAccion);
-  /** true si el modal de completar fecha/hora del servicio está abierto (E8-T9). */
-  const [modalFechaHoraAbierto, setModalFechaHoraAbierto] = useState(false);
+  const fechaHora = useFechaHoraViaje(d, avisar, avisarFalloDeAccion);
   /** true cuando el modal de motivo de cierre está abierto (E8-T14). */
   const [cierreAbierto, setCierreAbierto] = useState(false);
   const transicion = useTransicionViaje(d, avisar, avisarFalloDeAccion, {
@@ -241,36 +239,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       }
 
       // El formulario conserva el motivo y pinta este mensaje en su campo.
-      throw new Error(mensaje, { cause: err });
-    }
-  };
-
-  // Confirmación desde el modal de corregir fecha/hora (E8-T9, Req 3.3-3.4).
-  // Al confirmar, la lectura se invalida y `fecha_hora_servicio` queda reflejada.
-  const handleFechaHoraConfirm = async (fecha_hora_servicio: string) => {
-    try {
-      await d.completarFechaHora(fecha_hora_servicio);
-      setModalFechaHoraAbierto(false);
-      avisar('Fecha y hora del servicio registrada', 'success');
-    } catch (err) {
-      // Igual que el cierre: el formulario pinta un texto legible, nunca el del `ApiError`.
-      if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
-      let mensaje = 'No se pudo guardar la fecha y hora. Por favor, reintenta.';
-      if (esProhibido(err)) {
-        mensaje = 'No tienes permiso para cambiar la fecha y hora del servicio.';
-        avisarFalloDeAccion(err);
-      } else if (avisarFalloDeAccion(err)) {
-        mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
-      } else if (err instanceof ErrorTransicion) {
-        mensaje = 'El viaje ya no admite cambios: está en un estado terminal.';
-        avisar('No se pudo registrar la fecha y hora.', 'error');
-      } else if (err instanceof ApiError && err.kind === 'invalido') {
-        // `operacion` -m rechaza con 400 una fecha no posterior al momento de guardar.
-        mensaje = 'La fecha y hora del servicio debe ser posterior a este momento.';
-        avisar('No se pudo registrar la fecha y hora.', 'error');
-      } else {
-        avisar('Error al guardar la fecha y hora.', 'error');
-      }
       throw new Error(mensaje, { cause: err });
     }
   };
@@ -456,24 +424,11 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
             </CardBody>
           </Card>
 
-          {puedeCorregirFechaHora && (
-            <Card variant="outlined">
-              <CardBody>
-                <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text)', margin: 0 }}>
-                  {viajeInterno.fecha_hora_servicio
-                    ? 'Puedes corregir la fecha y hora del servicio.'
-                    : 'Falta la fecha y hora del servicio.'}
-                </p>
-              </CardBody>
-              <CardFooter>
-                <Button variant="secondary" onClick={() => setModalFechaHoraAbierto(true)}>
-                  {viajeInterno.fecha_hora_servicio
-                    ? 'Corregir fecha y hora'
-                    : 'Completar fecha y hora'}
-                </Button>
-              </CardFooter>
-            </Card>
-          )}
+          <FechaHoraViaje
+            fechaHora={fechaHora}
+            fechaHoraActual={viajeInterno.fecha_hora_servicio}
+            puedeCorregir={puedeCorregirFechaHora}
+          />
 
           {viajeInterno.estado === EstadoViaje.Cerrado && (
             <Card variant="outlined">
@@ -527,19 +482,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           onReintentar={d.reintentarUnidades}
           clienteViajeId={viajeInterno.cliente_id}
           nombresCliente={nombresCliente}
-        />
-      </Modal>
-
-      {/* Modal de completar fecha/hora del servicio (E8-T9, Req 3.1) */}
-      <Modal
-        open={modalFechaHoraAbierto}
-        onClose={() => setModalFechaHoraAbierto(false)}
-        title="Completar fecha y hora del servicio"
-      >
-        <FechaHoraForm
-          fechaHoraActual={viajeInterno.fecha_hora_servicio ?? undefined}
-          onConfirm={handleFechaHoraConfirm}
-          onCancel={() => setModalFechaHoraAbierto(false)}
         />
       </Modal>
 
