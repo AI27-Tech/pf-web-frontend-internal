@@ -53,11 +53,12 @@ import { AccionesViaje } from './AccionesViaje';
 import { AsignacionForm } from './asignacionForm';
 import { nombresDeClientes } from './columnaClienteUnidad';
 import { etiquetaTipoServicio } from '../crear/tipoServicio';
-import { EtaForm } from './etaForm';
+import { EtaViaje } from './EtaViaje';
 import { pasosSeguimiento } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
 import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
+import { useEtaViaje } from './useEtaViaje';
 import { useTransicionViaje } from './useTransicionViaje';
 import { MENSAJE_VIAJE_NO_DISPONIBLE, useAvisarFalloAccion } from './useAvisarFalloAccion';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
@@ -119,7 +120,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const d = useDetalleViaje(id, { habilitarRoster: modalAsignacionAbierto });
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
   const avisarFalloDeAccion = useAvisarFalloAccion(avisar);
-  const [modalEtaAbierto, setModalEtaAbierto] = useState(false);
+  const eta = useEtaViaje(d, avisar, avisarFalloDeAccion);
   /** true si el modal de completar fecha/hora del servicio está abierto (E8-T9). */
   const [modalFechaHoraAbierto, setModalFechaHoraAbierto] = useState(false);
   /** true cuando el modal de motivo de cierre está abierto (E8-T14). */
@@ -240,33 +241,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       }
 
       // El formulario conserva el motivo y pinta este mensaje en su campo.
-      throw new Error(mensaje, { cause: err });
-    }
-  };
-
-  const handleEtaConfirm = async (eta_estimado: string) => {
-    try {
-      await d.fijarEta(eta_estimado);
-      setModalEtaAbierto(false);
-      avisar('ETA actualizado correctamente', 'success');
-    } catch (err) {
-      // Igual que el cierre: el formulario pinta un texto legible, nunca el del `ApiError`.
-      if (err instanceof ApiError && err.kind === 'noAutorizado') throw err;
-      let mensaje = 'No se pudo guardar el ETA. Por favor, reintenta.';
-      if (esProhibido(err)) {
-        mensaje = 'No tienes permiso para fijar el ETA de este viaje.';
-        avisarFalloDeAccion(err);
-      } else if (avisarFalloDeAccion(err)) {
-        mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
-      } else if (err instanceof ErrorTransicion) {
-        mensaje = 'El viaje ya no admite cambios: está en un estado terminal.';
-        avisar('No se puede fijar ETA en un viaje terminal.', 'error');
-      } else if (err instanceof ApiError && err.kind === 'invalido') {
-        mensaje = 'El ETA no es válido. Revisa la fecha y hora.';
-        avisar('Error al guardar el ETA.', 'error');
-      } else {
-        avisar('Error al guardar el ETA.', 'error');
-      }
       throw new Error(mensaje, { cause: err });
     }
   };
@@ -521,29 +495,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
             transicion={transicion}
           />
 
-          {/* Formulario de ETA (Req 4.1): solo si el viaje NO es terminal y el rol puede fijarlo (M4). */}
-          {puedeFijarEta && (
-            <Card>
-              <CardHeader>
-                <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text)', margin: 0 }}>
-                  Fijar ETA manual
-                </p>
-              </CardHeader>
-              <CardBody>
-                <p
-                  className="ui-text-body-xs"
-                  style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}
-                >
-                  Ingresa una hora estimada de llegada. Este valor es indicativo, no en vivo.
-                </p>
-              </CardBody>
-              <CardFooter>
-                <Button variant="secondary" onClick={() => setModalEtaAbierto(true)}>
-                  Editar ETA
-                </Button>
-              </CardFooter>
-            </Card>
-          )}
+          <EtaViaje eta={eta} etaActual={viajeInterno.eta_estimado} puedeFijar={puedeFijarEta} />
 
           {/* Modal de selección y asignación de la escolta (E8-T10). */}
           <SeccionEmergenciasViaje
@@ -575,19 +527,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
           onReintentar={d.reintentarUnidades}
           clienteViajeId={viajeInterno.cliente_id}
           nombresCliente={nombresCliente}
-        />
-      </Modal>
-
-      {/* Modal para ETA */}
-      <Modal
-        open={modalEtaAbierto}
-        onClose={() => setModalEtaAbierto(false)}
-        title="Fijar ETA manual"
-      >
-        <EtaForm
-          etaActual={viajeInterno.eta_estimado ?? undefined}
-          onConfirm={handleEtaConfirm}
-          onCancel={() => setModalEtaAbierto(false)}
         />
       </Modal>
 
