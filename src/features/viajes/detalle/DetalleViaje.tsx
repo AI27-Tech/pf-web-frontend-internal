@@ -36,17 +36,11 @@ import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { ApiError } from '@/lib/api/errors';
-import {
-  ErrorAsignacion,
-  ErrorTransicion,
-  MENSAJE_CONFLICTO_ASIGNACION,
-} from '@/lib/api/viajeDetalle';
+import { ErrorAsignacion, MENSAJE_CONFLICTO_ASIGNACION } from '@/lib/api/viajeDetalle';
 import type { CondicionAbierta, ViajeInterno } from '@/lib/contracts/viajeDetalle';
 import { EstadoViaje, esTerminal } from '@/lib/contracts/viajeDetalle';
-import type { MotivoCierre } from '@/lib/contracts/cierreViaje';
 
-import { CierreForm } from './cierreForm';
-import { tipoDeCierre, ventanaTrasCierre } from './cierreViaje';
+import { CierreViajeModal } from './CierreViajeModal';
 import { AccionesViaje } from './AccionesViaje';
 import { AsignacionForm } from './asignacionForm';
 import { nombresDeClientes } from './columnaClienteUnidad';
@@ -56,6 +50,7 @@ import { pasosSeguimiento } from './seguimiento';
 import { FechaHoraViaje } from './FechaHoraViaje';
 import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
+import { useCierreViaje } from './useCierreViaje';
 import { useEtaViaje } from './useEtaViaje';
 import { useFechaHoraViaje } from './useFechaHoraViaje';
 import { useTransicionViaje } from './useTransicionViaje';
@@ -121,11 +116,10 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const avisarFalloDeAccion = useAvisarFalloAccion(avisar);
   const eta = useEtaViaje(d, avisar, avisarFalloDeAccion);
   const fechaHora = useFechaHoraViaje(d, avisar, avisarFalloDeAccion);
-  /** true cuando el modal de motivo de cierre está abierto (E8-T14). */
-  const [cierreAbierto, setCierreAbierto] = useState(false);
+  const cierre = useCierreViaje(d, avisar, avisarFalloDeAccion);
   const transicion = useTransicionViaje(d, avisar, avisarFalloDeAccion, {
     abrirAsignacion: () => setModalAsignacionAbierto(true),
-    abrirCierre: () => setCierreAbierto(true),
+    abrirCierre: cierre.abrir,
   });
 
   // Requirement 7.3: delegacion de 401 a la sesion del AppShell
@@ -162,7 +156,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const condicionesActivas: CondicionAbierta[] = d.condicionesActivas ?? [];
   // Req 4.1: el ETA solo se ofrece cuando el viaje NO está en estado terminal.
   const viajeTerminal = esTerminal(viajeInterno.estado as EstadoViaje);
-  const tipoCierre = tipoDeCierre(viajeInterno.estado as EstadoViaje);
   const puedeFijarEta = puede(usuario?.rol, 'viaje.eta') && !viajeTerminal;
 
   // Confirmación de la asignación atómica de la escolta (E8-T10).
@@ -199,46 +192,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       } else {
         avisar('No se pudo asignar la escolta.', 'error');
       }
-      throw new Error(mensaje, { cause: err });
-    }
-  };
-
-  // Confirmación del cierre del servicio (E8-T14).
-  const handleCierreConfirm = async (motivo: MotivoCierre) => {
-    try {
-      await d.cerrarServicio(motivo);
-      setCierreAbierto(false);
-      avisar(
-        `Servicio cerrado. La conversación aceptará mensajes durante ${ventanaTrasCierre(motivo)} y después pasará a sólo lectura.`,
-        'success',
-      );
-    } catch (err) {
-      let mensaje = 'No se pudo cerrar el servicio. Revisa tu conexión e inténtalo de nuevo.';
-
-      if (err instanceof ErrorTransicion) {
-        if (err.codigo === 'cierre_anticipado_requiere_incidencia') {
-          mensaje = 'El cierre anticipado requiere una incidencia abierta';
-        } else if (err.codigo === 'cierre_anticipado_solo_por_incidencia') {
-          mensaje = 'El cierre anticipado solo es válido por incidencia';
-        } else {
-          // Incluye el `conflicto` que el runtime actual usa como código genérico.
-          mensaje =
-            'El cierre no es posible en el estado actual del viaje. Se actualizó el detalle; puedes reintentar.';
-        }
-        avisar(mensaje, 'error');
-      } else if (err instanceof ApiError && err.status === 400) {
-        mensaje = 'El motivo de cierre no es válido';
-        avisar(mensaje, 'error');
-      } else if (err instanceof ApiError && err.status === 403) {
-        mensaje = 'El cierre requiere Jefe Operativo o Administrador';
-        avisar(mensaje, 'error');
-      } else if (avisarFalloDeAccion(err)) {
-        mensaje = MENSAJE_VIAJE_NO_DISPONIBLE;
-      } else {
-        avisar(mensaje, 'error');
-      }
-
-      // El formulario conserva el motivo y pinta este mensaje en su campo.
       throw new Error(mensaje, { cause: err });
     }
   };
@@ -485,16 +438,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
         />
       </Modal>
 
-      {/* Modal de cierre del servicio (E8-T14). */}
-      <Modal open={cierreAbierto} onClose={() => setCierreAbierto(false)} title="Cerrar servicio">
-        {tipoCierre && (
-          <CierreForm
-            tipo={tipoCierre}
-            onConfirm={handleCierreConfirm}
-            onCancel={() => setCierreAbierto(false)}
-          />
-        )}
-      </Modal>
+      <CierreViajeModal cierre={cierre} estado={viajeInterno.estado} />
 
       {/* Toast para avisos de carrera, exito y error (Req 4.1, 4.3, 6.2) */}
       <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
