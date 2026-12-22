@@ -136,11 +136,12 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const viajeTerminal = esTerminal(viajeInterno.estado as EstadoViaje);
   const puedeFijarEta = puede(usuario?.rol, 'viaje.eta') && !viajeTerminal;
 
-  // Nombre del cliente si el catálogo ya está en caché; si no, su id (V-10).
+  // Catálogo en caché: solo lo usa la asignación para reconocer un préstamo.
   const nombresCliente = nombresDeClientes(d.clientes);
-  const clienteViaje = viajeInterno.cliente_id
-    ? (nombresCliente.get(viajeInterno.cliente_id) ?? viajeInterno.cliente_id)
-    : null;
+  // Mismo criterio que la bandeja: nombre, si falta su id, sin cliente un guion (DEC-184).
+  // `cliente_id` cubre al BFF que aún no llena `cliente`.
+  const clienteViaje =
+    viajeInterno.cliente?.nombre ?? viajeInterno.cliente?.id ?? viajeInterno.cliente_id ?? '—';
 
   // Corregir la fecha y hora del servicio: JO y ADM, mientras el viaje no sea terminal (M4).
   const puedeCorregirFechaHora = puede(usuario?.rol, 'viaje.fechaHora') && !viajeTerminal;

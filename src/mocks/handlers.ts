@@ -16,6 +16,7 @@ import {
   listarClientesMock,
   createSessionWire,
   listarViajesMock,
+  obtenerDetalleInternoMock,
   obtenerDetalleViajeMock,
   transicionarViajeMock,
   fijarEtaMock,
@@ -404,7 +405,8 @@ export const handlers = [
     const { id } = params as { id: string };
     const denegado = denegarAccesoViaje(request, id, 'viaje.ver');
     if (denegado) return denegado;
-    const detalle = obtenerDetalleViajeMock(id);
+    // Solo esta lectura trae `cliente`; las respuestas de escritura lo omiten, como el BFF.
+    const detalle = obtenerDetalleInternoMock(id);
 
     if (!detalle) {
       return respuestaError(404, 'no_encontrado', 'Viaje no encontrado');
