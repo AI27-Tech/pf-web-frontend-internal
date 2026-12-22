@@ -13,25 +13,19 @@
  * No crea componentes nuevos; afordancia faltante se reporta como brecha.
  */
 
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { CalendarClock, Clock, WifiOff } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarClock, Clock } from 'lucide-react';
 
 import {
-  Alert,
   Card,
   CardBody,
   CardHeader,
   DescriptionList,
-  EmptyState,
-  Skeleton,
-  SkeletonText,
   Grid,
   Timeline,
   Stat,
   Stack,
 } from '@ai27-tech/ui';
-import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import type { CondicionAbierta, ViajeInterno } from '@/lib/contracts/viajeDetalle';
@@ -45,7 +39,16 @@ import { etiquetaTipoServicio } from '../crear/tipoServicio';
 import { EtaViaje } from './EtaViaje';
 import { pasosSeguimiento } from './seguimiento';
 import { FechaHoraViaje } from './FechaHoraViaje';
-import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
+import { AvisosViaje } from './AvisosViaje';
+import { RutaViaje } from './RutaViaje';
+import {
+  DelegacionSesion,
+  EstadoCargando,
+  EstadoError,
+  EstadoVacio,
+  SinPermiso,
+  ViajeNoEncontrado,
+} from './estadosDetalle';
 import { useDetalleViaje } from './useDetalleViaje';
 import { useAsignacionViaje } from './useAsignacionViaje';
 import { useCierreViaje } from './useCierreViaje';
@@ -56,39 +59,13 @@ import { useAvisarFalloAccion } from './useAvisarFalloAccion';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
 import { SeccionEmergenciasViaje } from '@/features/emergencias/activacion/SeccionEmergenciasViaje';
-import { AlertaEmergenciasActivas } from '@/features/emergencias/activacion/AlertaEmergenciasActivas';
 import { useEmergenciasViaje } from '@/features/emergencias/activacion/useEmergenciasViaje';
 import { puede } from '@/lib/permisos';
 import { useActivacionEmergencia } from '@/features/viajes/activacionEmergenciaContexto';
-import { AvisoActivacionEmergencia } from '@/features/viajes/AvisoActivacionEmergencia';
 import { formatearFechaHora } from '@/lib/fechas';
 
 export interface DetalleViajeProps {
   readonly id: string;
-}
-
-/** Variante de Badge por condicion. */
-
-/**
- * Fase del bucle multi-parada derivada del estado canónico del viaje (Req 5.1).
- *
- * BRECHA CONOCIDA: el contrato de `destinos` ({nombre, numero_envio}) NO trae
- * estado por parada, así que no es posible marcar cuál parada específica arribó
- * o descargó sin inventar dato (requirements.md, brecha #4). Lo que sí se deriva
- * honestamente del `estado` canónico es la FASE del bucle en curso. Si el `bff`
- * publica estado por parada, esta vista se enriquece sin reescribir la capa.
- */
-function faseDelBucle(estado: string): string | null {
-  switch (estado) {
-    case 'EN_TRANSITO':
-      return 'En tránsito hacia la siguiente parada';
-    case 'EN_DESTINO':
-      return 'Arribó a una parada (pendiente de descarga)';
-    case 'EN_DESCARGA':
-      return 'Descargando en la parada actual';
-    default:
-      return null;
-  }
 }
 
 /**
@@ -165,54 +142,18 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     ? (nombresCliente.get(viajeInterno.cliente_id) ?? viajeInterno.cliente_id)
     : null;
 
-  const incidenciaAbierta = condicionesActivas.find((c) => c.tipo === 'INCIDENCIA');
-  const sinSenalAbierta = condicionesActivas.find((c) => c.tipo === 'SIN_SENAL');
-  const canalCaido = avisoCanalCaido(d.canal);
   // Corregir la fecha y hora del servicio: JO y ADM, mientras el viaje no sea terminal (M4).
   const puedeCorregirFechaHora = puede(usuario?.rol, 'viaje.fechaHora') && !viajeTerminal;
 
   return (
     <Stack gap={4}>
-      {/* Refresco fallido de forma seguida: lo de abajo puede estar viejo (E2-T14, PR #56). */}
-      {d.desactualizado && (
-        <Alert variant="warning" title="No se pudo actualizar">
-          Mostramos los últimos datos recibidos; seguimos intentando.
-        </Alert>
-      )}
-      {/* Incidencia abierta: aviso arriba del detalle, con enlace al histórico (E8-T8). */}
-      {incidenciaAbierta && (
-        <Alert variant="warning">
-          {`Incidencia abierta desde ${formatearFechaHora(incidenciaAbierta.abierta_en)}. `}
-          <Link
-            to="/viajes/$id/historico"
-            params={{ id }}
-            style={{ color: 'var(--ui-color-primary)', textDecoration: 'underline' }}
-          >
-            Ver histórico
-          </Link>
-        </Alert>
-      )}
-      {/* Sin señal: la condición la abre y la cierra operacion; el panel solo la presenta. */}
-      {sinSenalAbierta && (
-        <Alert variant="warning" title="Sin señal">
-          {`Sin señal de la escolta desde ${formatearFechaHora(sinSenalAbierta.abierta_en)}. `}
-          {
-            'Una unidad dejó de reportar su posición; la condición se cierra sola cuando todas vuelven a reportar.'
-          }
-        </Alert>
-      )}
-      {/* Canal caído (E2-T15, DEC-170): aviso aparte de las condiciones, no es una condición ni un
-          estado del viaje. Se retira solo cuando el detalle deja de traer `caido`. */}
-      {canalCaido && (
-        <Alert variant="warning" icon={<WifiOff size={18} aria-hidden="true" />}>
-          {`${textoCanalCaido(canalCaido)}. `}
-          La falta de posiciones no indica que la unidad perdió la señal.
-        </Alert>
-      )}
-      {/* Emergencias abiertas del viaje, junto a la alerta de incidencia. */}
-      <AlertaEmergenciasActivas casos={emergencias.casos} />
-      {/* Error de la última activación. */}
-      <AvisoActivacionEmergencia />
+      <AvisosViaje
+        id={id}
+        desactualizado={d.desactualizado}
+        condiciones={condicionesActivas}
+        canal={d.canal}
+        casosEmergencia={emergencias.casos}
+      />
 
       <Card>
         <CardHeader>
@@ -278,67 +219,11 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
             </CardBody>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text)', margin: 0 }}>
-                Ruta
-              </p>
-            </CardHeader>
-            <CardBody>
-              <Stack gap={3}>
-                <div>
-                  <p
-                    className="ui-text-body-xs"
-                    style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}
-                  >
-                    Origen
-                  </p>
-                  <p
-                    className="ui-text-body-sm"
-                    style={{ color: 'var(--ui-color-text)', margin: 0 }}
-                  >
-                    {viajeInterno.origen}
-                  </p>
-                </div>
-                {viajeInterno.destinos.map((destino, indice) => (
-                  <div key={destino.numero_envio ?? `parada-${indice}`}>
-                    <p
-                      className="ui-text-body-xs"
-                      style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}
-                    >
-                      Parada {indice + 1}
-                    </p>
-                    <p
-                      className="ui-text-body-sm"
-                      style={{ color: 'var(--ui-color-text)', margin: 0 }}
-                    >
-                      {destino.nombre}
-                    </p>
-                    {destino.numero_envio && (
-                      <p
-                        className="ui-text-body-xs"
-                        style={{ color: 'var(--ui-color-text-muted)', margin: 0 }}
-                      >
-                        Envío: {destino.numero_envio}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </Stack>
-              {viajeInterno.destinos.length > 1 && faseDelBucle(viajeInterno.estado) && (
-                <p
-                  className="ui-text-body-xs"
-                  style={{
-                    color: 'var(--ui-color-text)',
-                    margin: 'var(--ui-space-2) 0 0 0',
-                    fontStyle: 'italic',
-                  }}
-                >
-                  {faseDelBucle(viajeInterno.estado)}
-                </p>
-              )}
-            </CardBody>
-          </Card>
+          <RutaViaje
+            origen={viajeInterno.origen}
+            destinos={viajeInterno.destinos}
+            estado={viajeInterno.estado}
+          />
 
           <FechaHoraViaje
             fechaHora={fechaHora}
@@ -398,133 +283,4 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
       <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
     </Stack>
   );
-}
-
-/**
- * Estado de carga (Req 5.1).
- */
-function EstadoCargando() {
-  return (
-    <div role="status" aria-label="Cargando detalles del viaje">
-      <Stack gap={4}>
-        <Card>
-          <CardHeader>
-            <SkeletonText lines={1} />
-          </CardHeader>
-          <CardBody>
-            <Skeleton width="100%" height="1.5rem" />
-          </CardBody>
-        </Card>
-        <Grid minItemWidth="12rem" gap={4}>
-          <Card>
-            <CardBody>
-              <SkeletonText lines={2} />
-            </CardBody>
-          </Card>
-          <Card>
-            <CardBody>
-              <SkeletonText lines={2} />
-            </CardBody>
-          </Card>
-        </Grid>
-        <Grid minItemWidth="22rem" gap={4}>
-          <Stack gap={4}>
-            <Card>
-              <CardHeader>
-                <SkeletonText lines={1} />
-              </CardHeader>
-              <CardBody>
-                <SkeletonText lines={4} />
-              </CardBody>
-            </Card>
-          </Stack>
-          <Stack gap={4}>
-            <Card>
-              <CardHeader>
-                <SkeletonText lines={1} />
-              </CardHeader>
-              <CardBody>
-                <SkeletonText lines={3} />
-              </CardBody>
-            </Card>
-            <Card>
-              <CardBody>
-                <SkeletonText lines={2} />
-              </CardBody>
-            </Card>
-          </Stack>
-        </Grid>
-      </Stack>
-    </div>
-  );
-}
-
-/**
- * Estado de error con accion de reintento (Req 7.1, 7.2).
- */
-function EstadoError({ onReintentar }: { readonly onReintentar: () => void }) {
-  return (
-    <BloqueError mensaje="No se pudo cargar el detalle del viaje." onReintentar={onReintentar} />
-  );
-}
-
-/**
- * Sin permiso (403): la sesión es válida pero el rol no tiene acceso a este viaje.
- * El alcance responde 404, no 403 (Requirement T2.6).
- */
-function SinPermiso() {
-  return <Alert variant="danger">No tienes permiso para ver el detalle de este viaje.</Alert>;
-}
-
-/**
- * No encontrado (404): el viaje no existe o no es visible para este usuario. No sugiere un
- * permiso faltante (Requirement T2.2).
- */
-function ViajeNoEncontrado() {
-  return (
-    <Card>
-      <CardBody>
-        <EmptyState
-          role="status"
-          title="Viaje no encontrado"
-          description="Revisa el identificador o vuelve a la lista de viajes."
-          action={
-            <Link to="/viajes" className="ui-text-body-sm">
-              Volver a viajes
-            </Link>
-          }
-        />
-      </CardBody>
-    </Card>
-  );
-}
-
-/**
- * Estado vacio: no hay datos tras carga (Req 6.1).
- */
-function EstadoVacio() {
-  return (
-    <Card>
-      <CardBody>
-        <EmptyState size="sm" title="No hay datos disponibles para este viaje." />
-      </CardBody>
-    </Card>
-  );
-}
-
-/**
- * Delegacion de sesion en 401 (Req 7.3).
- */
-function DelegacionSesion() {
-  const { logout } = useSession();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    void (async () => {
-      await logout();
-      void navigate({ to: '/login', search: { redirect: '/viajes' } });
-    })();
-  }, [logout, navigate]);
-
-  return null;
 }
