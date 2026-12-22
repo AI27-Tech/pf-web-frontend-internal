@@ -38,7 +38,7 @@ import {
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
-import { ApiError, esNoEncontrado, esProhibido } from '@/lib/api/errors';
+import { ApiError, esProhibido } from '@/lib/api/errors';
 import {
   ErrorAsignacion,
   ErrorTransicion,
@@ -61,6 +61,7 @@ import { nombreEstado, pasosSeguimiento, siguientePaso } from './seguimiento';
 import { FechaHoraForm } from './fechaHoraForm';
 import { avisoCanalCaido, textoCanalCaido } from './canalSenal';
 import { useDetalleViaje } from './useDetalleViaje';
+import { MENSAJE_VIAJE_NO_DISPONIBLE, useAvisarFalloAccion } from './useAvisarFalloAccion';
 import { SeccionPosicionesViaje } from '../posiciones/SeccionPosicionesViaje';
 import styles from './progresoViaje.module.css';
 import { SeccionEmergenciasViaje } from '@/features/emergencias/activacion/SeccionEmergenciasViaje';
@@ -99,10 +100,6 @@ function faseDelBucle(estado: string): string | null {
   }
 }
 
-/** Avisos de un `403` y un `404` al ejecutar una acción (Requirement T2.3 y T2.4). */
-const MENSAJE_ACCION_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';
-const MENSAJE_VIAJE_NO_DISPONIBLE = 'Este viaje ya no está disponible.';
-
 /**
  * Componente principal de presentacion del detalle del viaje.
  *
@@ -116,7 +113,6 @@ const MENSAJE_VIAJE_NO_DISPONIBLE = 'Este viaje ya no está disponible.';
 export function DetalleViaje({ id }: DetalleViajeProps) {
   const { casoActivado } = useActivacionEmergencia();
   const { usuario } = useSession();
-  const navigate = useNavigate();
   // Una sola lista de casos para la alerta y el carril. Solo roles con carril la piden.
   const tieneCarril = puede(usuario?.rol, 'emergencia.verDeViaje');
   const emergencias = useEmergenciasViaje(id, { habilitado: tieneCarril });
@@ -124,6 +120,7 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const [modalAsignacionAbierto, setModalAsignacionAbierto] = useState(false);
   const d = useDetalleViaje(id, { habilitarRoster: modalAsignacionAbierto });
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
+  const avisarFalloDeAccion = useAvisarFalloAccion(avisar);
   const [modalEtaAbierto, setModalEtaAbierto] = useState(false);
   /** true si el modal de completar fecha/hora del servicio está abierto (E8-T9). */
   const [modalFechaHoraAbierto, setModalFechaHoraAbierto] = useState(false);
@@ -173,21 +170,6 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   // Estado y rol: la máquina de estados fija las aristas y la política, las que ejerce el rol (M4).
   const accionesVisibles = accionesPermitidas(d.acciones, usuario?.rol);
   const puedeFijarEta = puede(usuario?.rol, 'viaje.eta') && !viajeTerminal;
-
-  // 403 y 404 comunes a toda acción (T2.3, T2.4): avisa con Toast y deja la pantalla intacta;
-  // si el viaje ya no existe para el usuario, vuelve a la lista. Devuelve true si lo atendió.
-  const avisarFalloDeAccion = (err: unknown): boolean => {
-    if (esProhibido(err)) {
-      avisar(MENSAJE_ACCION_SIN_PERMISO, 'error');
-      return true;
-    }
-    if (esNoEncontrado(err)) {
-      avisar(MENSAJE_VIAJE_NO_DISPONIBLE, 'error');
-      void navigate({ to: '/viajes' });
-      return true;
-    }
-    return false;
-  };
 
   // Envío real de la transición (con causa opcional). Clasifica el 409 por el
   // código REAL devuelto por el wrapper (Req 3.3).
