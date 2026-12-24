@@ -6,7 +6,7 @@
 **Cambios:**
 
 - **`src/components/estados/`:** `EstadoCarga` (`role="status"`), `EstadoVacio`, `EstadoError` (`role="alert"`), `NoEncontrado` (`role="status"`) y `SinPermiso`, que reexporta el de `components/permisos`.
-- **`EstadoError`:** distingue 404 (muestra `NoEncontrado`, sin Reintentar), red (agrega «Revisa tu conexión.») y falla del servidor. «Reintentar» solo aparece en red y servidor; un 400, 409 u otro 4xx no lo ofrece. `BloqueError.onReintentar` pasa a ser opcional.
+- **`EstadoError`:** distingue 404 (muestra `NoEncontrado`, sin Reintentar; en un listado, con `coleccion`, el 404 es falla del listado y conserva Reintentar), red (agrega «Revisa tu conexión.») y falla del servidor. «Reintentar» solo aparece en red y servidor; un 400, 409 u otro 4xx no lo ofrece. `BloqueError.onReintentar` pasa a ser opcional.
 - **`BandejaViajes`:** el error y el 403 ya no reemplazan la página; el encabezado y el filtro siguen visibles. El vacío con filtro activo muestra «Sin resultados» con «Limpiar filtro», y sin filtro conserva «Sin viajes» (con «Crear viaje» si el rol puede). Con filtro activo ya no se consulta el alcance propio.
 - **Pruebas:** `EstadosCompartidos.test.tsx` y `BandejaViajesEstados.test.tsx`.
 - **Sin cambio:** textos de error y de permiso de la bandeja, rutas, roles y contrato.
