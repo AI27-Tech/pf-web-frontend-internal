@@ -362,7 +362,8 @@ describe('E2-T14 · condición «Sin señal» en el detalle', () => {
     await advanceTimers(100);
 
     expect(screen.getByRole('alert')).toHaveTextContent('No tienes permiso');
-    expect(screen.getByRole('heading')).not.toHaveTextContent('Sin señal');
+    // SinPermiso agrega su propio título: se comprueba que ya no haya un título de sin señal.
+    expect(screen.queryByRole('heading', { name: /sin señal/i })).not.toBeInTheDocument();
     expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument();
     // Perdido el acceso, el polling se detiene: no se vuelve a pedir el detalle.
     expect(requestCount).toBe(2);

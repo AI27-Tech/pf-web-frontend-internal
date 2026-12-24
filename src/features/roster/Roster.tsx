@@ -20,7 +20,6 @@ import {
   Modal,
   Pagination,
   PageHeader,
-  SkeletonText,
   Stack,
   Table,
   Toast,
@@ -28,7 +27,7 @@ import {
 } from '@ai27-tech/ui';
 import type { Column } from '@ai27-tech/ui';
 
-import { BloqueError } from '@/components/feedback/BloqueError';
+import { EstadoCarga, EstadoError, EstadoVacio, SinPermiso } from '@/components/estados';
 import { useSession } from '@/context/SessionContext';
 import { esProhibido } from '@/lib/api/errors';
 import type { Unidad } from '@/lib/contracts/unidades';
@@ -155,9 +154,14 @@ function RosterAutorizado() {
         <CardBody>
           <Stack gap={3}>
             {esProhibido(r.error) ? (
-              <Alert variant="danger">No tienes permiso para consultar el roster.</Alert>
+              <SinPermiso descripcion="No tienes permiso para consultar el roster." />
             ) : r.error ? (
-              <BloqueError mensaje="No se pudo cargar el roster." onReintentar={r.reintentar} />
+              <EstadoError
+                error={r.error}
+                mensaje="No se pudo cargar el roster."
+                onReintentar={r.reintentar}
+                coleccion
+              />
             ) : (
               <>
                 <Table<Unidad>
@@ -166,7 +170,7 @@ function RosterAutorizado() {
                   rowKey={(u) => u.id}
                   loading={r.cargando}
                   aria-label="Roster de unidades"
-                  emptyState="El roster no tiene unidades."
+                  emptyState={<EstadoVacio compacto titulo="El roster no tiene unidades." />}
                   density="compact"
                 />
                 {(r.hayAnterior || r.haySiguiente) && (
@@ -196,7 +200,7 @@ function RosterAutorizado() {
       >
         {edicion &&
           (vehiculos.isPending || custodios.isPending || clientes.isPending ? (
-            <SkeletonText lines={5} />
+            <EstadoCarga etiqueta="Cargando vehículos y custodios" lineas={5} />
           ) : vehiculos.error || custodios.error ? (
             <Alert variant="danger">
               {esProhibido(vehiculos.error) || esProhibido(custodios.error)

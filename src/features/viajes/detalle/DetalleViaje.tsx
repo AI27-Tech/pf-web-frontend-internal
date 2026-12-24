@@ -26,6 +26,8 @@ import {
   Stat,
   Stack,
 } from '@ai27-tech/ui';
+import { Link } from '@tanstack/react-router';
+import { EstadoError, EstadoVacio, SinPermiso, TarjetaEstado } from '@/components/estados';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import type { CondicionAbierta, ViajeInterno } from '@/lib/contracts/viajeDetalle';
@@ -41,14 +43,8 @@ import { pasosSeguimiento } from './seguimiento';
 import { FechaHoraViaje } from './FechaHoraViaje';
 import { AvisosViaje } from './AvisosViaje';
 import { RutaViaje } from './RutaViaje';
-import {
-  DelegacionSesion,
-  EstadoCargando,
-  EstadoError,
-  EstadoVacio,
-  SinPermiso,
-  ViajeNoEncontrado,
-} from './estadosDetalle';
+import { DelegacionSesion, EstadoCargando } from './estadosDetalle';
+import { ViajeNoEncontrado } from '../ViajeNoEncontrado';
 import { useDetalleViaje } from './useDetalleViaje';
 import { useAsignacionViaje } from './useAsignacionViaje';
 import { useCierreViaje } from './useCierreViaje';
@@ -107,17 +103,35 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
 
   // Un 403 no es sesión vencida: se dice y la sesión sigue.
   if (d.esProhibido) {
-    return <SinPermiso />;
+    return (
+      <TarjetaEstado>
+        <SinPermiso descripcion="No tienes permiso para ver el detalle de este viaje." />
+      </TarjetaEstado>
+    );
   }
 
   // Un 404 es "no encontrado" (no existe o queda fuera del alcance): no sugiere un permiso.
   if (d.esNoEncontrado) {
-    return <ViajeNoEncontrado />;
+    return (
+      <ViajeNoEncontrado
+        accion={
+          <Link to="/viajes" className="ui-text-body-sm">
+            Volver a viajes
+          </Link>
+        }
+      />
+    );
   }
 
   // Requirement 7.1/7.2: error generico con reintento
   if (d.error) {
-    return <EstadoError onReintentar={d.reintentar} />;
+    return (
+      <EstadoError
+        error={d.error}
+        mensaje="No se pudo cargar el detalle del viaje."
+        onReintentar={d.reintentar}
+      />
+    );
   }
 
   // Requirement 5.1: indicador de carga
@@ -127,7 +141,11 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
 
   // Si no hay datos tras carga, mostrar estado vacio
   if (!d.viaje) {
-    return <EstadoVacio />;
+    return (
+      <TarjetaEstado>
+        <EstadoVacio compacto titulo="No hay datos disponibles para este viaje." />
+      </TarjetaEstado>
+    );
   }
 
   const viajeInterno: ViajeInterno = d.viaje;

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
-import { Divider, EmptyState, Inline, Stack } from '@ai27-tech/ui';
+import { Divider, Inline, Stack } from '@ai27-tech/ui';
 
-import { BloqueError } from '@/components/feedback/BloqueError';
+import { EstadoError, EstadoVacio } from '@/components/estados';
 import { formatearFechaHora } from '@/lib/fechas';
 import type { EntradaBitacora } from '@/lib/contracts/historicoViaje';
 
@@ -26,11 +26,16 @@ export function BitacoraLista({ estado }: { readonly estado: HistoricoVm['bitaco
   }
   if (estado.error) {
     return (
-      <BloqueError mensaje="No se pudo cargar la bitácora." onReintentar={estado.reintentar} />
+      <EstadoError
+        error={estado.error}
+        mensaje="No se pudo cargar la bitácora."
+        onReintentar={estado.reintentar}
+        coleccion
+      />
     );
   }
   if (items.length === 0) {
-    return <EmptyState size="sm" title="Aún no hay notas en la bitácora." />;
+    return <EstadoVacio compacto titulo="Aún no hay notas en la bitácora." />;
   }
   return (
     <div

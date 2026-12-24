@@ -6,23 +6,18 @@
  * asignación vigente del viaje (`obtenerAsignacion`, tracer.39), en solo lectura.
  */
 
-import { Grid, Stack } from '@ai27-tech/ui';
+import { Button, Grid, Stack } from '@ai27-tech/ui';
 import { useNavigate } from '@tanstack/react-router';
 
+import { EstadoError, EstadoVacio, SinPermiso, TarjetaEstado } from '@/components/estados';
 import { RequiereCapacidad } from '@/components/permisos/RequiereCapacidad';
 import { useSession } from '@/context/SessionContext';
 import { puede } from '@/lib/permisos';
 
 import { DatosViaje } from './DatosViaje';
 import { EscoltaFicha } from './EscoltaFicha';
-import {
-  DelegacionSesion,
-  EstadoCargando,
-  EstadoError,
-  EstadoVacio,
-  SinPermiso,
-  ViajeNoEncontrado,
-} from './estadosPantalla';
+import { DelegacionSesion, EstadoCargando } from './estadosPantalla';
+import { ViajeNoEncontrado } from '../ViajeNoEncontrado';
 import { FichaSeccion } from './FichaSeccion';
 import { useFichaTecnica } from './useFichaTecnica';
 
@@ -54,17 +49,50 @@ function ContenidoFicha({ id }: FichaTecnicaViajeProps) {
   }
 
   if (f.esProhibido) {
-    return <SinPermiso onVolver={() => void navigate({ to: '/viajes/$id', params: { id } })} />;
+    return (
+      <TarjetaEstado>
+        <SinPermiso
+          descripcion="No tienes permiso para ver la ficha técnica de este viaje."
+          accion={
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => void navigate({ to: '/viajes/$id', params: { id } })}
+            >
+              Volver al detalle
+            </Button>
+          }
+        />
+      </TarjetaEstado>
+    );
   }
 
   // Un 404 del detalle o de la ficha es "no encontrado": el viaje no existe o queda fuera
   // del alcance.
   if (f.esNoEncontrado) {
-    return <ViajeNoEncontrado onVolver={() => void navigate({ to: '/viajes' })} />;
+    return (
+      <ViajeNoEncontrado
+        accion={
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => void navigate({ to: '/viajes' })}
+          >
+            Volver a viajes
+          </Button>
+        }
+      />
+    );
   }
 
   if (f.error) {
-    return <EstadoError onReintentar={f.reintentar} />;
+    return (
+      <EstadoError
+        error={f.error}
+        mensaje="No se pudo cargar la ficha técnica del viaje."
+        onReintentar={f.reintentar}
+      />
+    );
   }
 
   if (f.cargando) {
@@ -72,7 +100,11 @@ function ContenidoFicha({ id }: FichaTecnicaViajeProps) {
   }
 
   if (!f.detalle) {
-    return <EstadoVacio mensaje="No hay datos disponibles para este viaje." />;
+    return (
+      <TarjetaEstado>
+        <EstadoVacio compacto titulo="No hay datos disponibles para este viaje." />
+      </TarjetaEstado>
+    );
   }
 
   const viaje = f.detalle.viaje;

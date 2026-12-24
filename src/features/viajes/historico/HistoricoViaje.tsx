@@ -19,7 +19,9 @@ import { BitacoraLista } from './bitacora/BitacoraLista';
 import { useNotaBitacora } from './bitacora/useNotaBitacora';
 import { EstadiasTabla } from './estadias/EstadiasTabla';
 import { useEstadias } from './estadias/useEstadias';
-import { DelegacionSesion, SinPermiso, ViajeNoEncontrado } from './estadosPantalla';
+import { SinPermiso, TarjetaEstado } from '@/components/estados';
+import { DelegacionSesion } from './estadosPantalla';
+import { ViajeNoEncontrado } from '../ViajeNoEncontrado';
 import { EstadiaForm } from './EstadiaForm';
 import { ETIQUETA_MOTIVO } from './etiquetas';
 import { IncidenciaForm } from './IncidenciaForm';
@@ -64,7 +66,11 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   }
 
   if (h.esProhibido) {
-    return <SinPermiso />;
+    return (
+      <TarjetaEstado>
+        <SinPermiso descripcion="No tienes permiso para ver el histórico de este viaje." />
+      </TarjetaEstado>
+    );
   }
 
   if (h.esNoEncontrado) {

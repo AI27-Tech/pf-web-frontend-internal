@@ -1,5 +1,38 @@
 # CHANGELOG
 
+## 2026:12:24 14:00
+
+**Resumen:** Parte 2 de 2 de los estados de pantalla compartidos: detalle, ficha técnica, histórico y roster dejan sus copias locales y usan `src/components/estados/`. Sin cambio de roles, rutas ni contrato.
+**Cambios:**
+
+- **`DetalleViaje`, `FichaTecnicaViaje`, `HistoricoViaje`:** error, sin permiso, no encontrado y vacío salen de los componentes compartidos. `detalle/estadosDetalle.tsx` y `ficha/estadosPantalla.tsx` conservan solo su esqueleto de carga (ahora dentro de `EstadoCarga`) y la delegación de sesión; `historico/estadosPantalla.tsx` conserva solo la delegación.
+- **404 de un viaje:** nuevo `features/viajes/ViajeNoEncontrado` (un solo texto para las tres pantallas, con la salida propia de cada una). El 404 ya no ofrece Reintentar.
+- **Falla del servidor o de red:** el error conserva Reintentar y su texto propio por pantalla; un 4xx distinto de 404 no lo ofrece.
+- **Sin permiso:** el 403 usa `SinPermiso` compartido (`role="alert"`, con título «Sin permiso»), con «Volver al detalle» en la ficha. Cambia la presentación: antes era un `Alert` sin título.
+- **Secciones del histórico (bitácora, incidencias, estadías) y `Roster`:** carga con `EstadoCarga` (`role="status"`), error con `EstadoError` (conserva Reintentar también ante un 404 de listado) y vacío con `EstadoVacio`.
+- **Componentes:** `EstadoVacio` acepta `compacto`; `TarjetaEstado` enmarca los estados de pantalla completa.
+- **Pruebas:** `EstadosPantallaViajes.test.tsx` cubre carga, error, 404 y 403 de la ficha. `SinSenalDetalle.test.tsx` cambia un selector: `SinPermiso` agrega un título, así que ya no hay un solo `heading`.
+- **Sin cambio:** `ExpedienteViaje` (sus avisos son de la descarga, no de la pantalla) y la delegación de sesión de cada pantalla.
+  **Archivos modificados:**
+- `src/components/estados/EstadoVacio.tsx`
+- `src/components/estados/index.ts`
+- `src/components/estados/TarjetaEstado.tsx`
+- `src/features/roster/Roster.tsx`
+- `src/features/viajes/detalle/DetalleViaje.tsx`
+- `src/features/viajes/detalle/estadosDetalle.tsx`
+- `src/features/viajes/ficha/estadosPantalla.tsx`
+- `src/features/viajes/ficha/FichaTecnicaViaje.tsx`
+- `src/features/viajes/historico/bitacora/BitacoraLista.tsx`
+- `src/features/viajes/historico/CargaBloques.tsx`
+- `src/features/viajes/historico/estadias/EstadiasTabla.tsx`
+- `src/features/viajes/historico/estadosPantalla.tsx`
+- `src/features/viajes/historico/HistoricoViaje.tsx`
+- `src/features/viajes/historico/incidencias/IncidenciasLista.tsx`
+- `src/features/viajes/ViajeNoEncontrado.tsx`
+- `tests/viajes/EstadosPantallaViajes.test.tsx`
+- `tests/viajes/SinSenalDetalle.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:24 12:00
 
 **Resumen:** Estados de pantalla compartidos (carga, vacío, error, sin permiso y no encontrado) y su primer uso en la bandeja de viajes. Parte 1 de 2 de la tarjeta; la Parte 2 migra detalle, ficha, histórico, expediente y roster.

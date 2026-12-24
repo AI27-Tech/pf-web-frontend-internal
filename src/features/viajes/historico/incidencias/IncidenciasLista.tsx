@@ -1,6 +1,6 @@
-import { Badge, Button, Divider, EmptyState, Inline, Stack } from '@ai27-tech/ui';
+import { Badge, Button, Divider, Inline, Stack } from '@ai27-tech/ui';
 
-import { BloqueError } from '@/components/feedback/BloqueError';
+import { EstadoError, EstadoVacio } from '@/components/estados';
 import { formatearFechaHora } from '@/lib/fechas';
 import type { Incidencia } from '@/lib/contracts/historicoViaje';
 
@@ -22,15 +22,17 @@ export function IncidenciasLista({
   }
   if (estado.error) {
     return (
-      <BloqueError
+      <EstadoError
+        error={estado.error}
         mensaje="No se pudieron cargar las incidencias."
         onReintentar={estado.reintentar}
+        coleccion
       />
     );
   }
   const items = estado.datos?.items ?? [];
   if (items.length === 0) {
-    return <EmptyState size="sm" title="No hay incidencias registradas en este viaje." />;
+    return <EstadoVacio compacto titulo="No hay incidencias registradas en este viaje." />;
   }
   return (
     <Stack gap={3}>
