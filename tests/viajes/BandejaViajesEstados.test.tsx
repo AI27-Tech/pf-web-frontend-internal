@@ -50,11 +50,14 @@ describe('BandejaViajes · estados compartidos', () => {
     expect(screen.getByText('Estado')).toBeInTheDocument();
   });
 
-  it('un 404 del listado no ofrece Reintentar', async () => {
+  it('un 404 del listado es falla del listado y conserva Reintentar', async () => {
     server.use(http.get(BFF_VIAJES, () => new HttpResponse(null, { status: 404 })));
     renderBandeja();
-    await screen.findByRole('status');
-    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudo cargar el listado de viajes.',
+    );
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(screen.queryByText('Revisa el enlace o vuelve a la lista.')).not.toBeInTheDocument();
   });
 
   it('vacío por filtro: «Sin resultados» con «Limpiar filtro», que vuelve al listado', async () => {

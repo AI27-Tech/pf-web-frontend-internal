@@ -75,6 +75,7 @@ export function BandejaViajes() {
       error={b.error}
       mensaje="No se pudo cargar el listado de viajes."
       onReintentar={b.reintentar}
+      coleccion
     />
   ) : null;
   return (
