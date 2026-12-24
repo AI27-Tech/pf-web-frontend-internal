@@ -11,7 +11,9 @@ import { entrarA } from './support/sesion';
 test('el Ejecutivo reclama una conversación del pool y envía un mensaje', async ({ page }) => {
   await entrarA(page, 'ejecutivo', '/conversaciones');
   await page.getByRole('button', { name: /Cliente Norte\s*En el pool/ }).click();
-  await expect(page.getByText('La conversación está en el pool.')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Conversación abierta' }).getByText('En el pool'),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enviar mensaje' })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Reclamar' }).click();

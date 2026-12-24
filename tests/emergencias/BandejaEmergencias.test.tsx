@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { render } from '../helpers/renderConQuery';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -115,6 +116,24 @@ describe('bandeja de Reacción: visibilidad y gestos por rol', () => {
     render(<BandejaEmergencias />);
     expect(await screen.findByRole('row', { name: /Abierta/ })).toBeInTheDocument();
     expect(screen.getAllByRole('row', { name: /Abierta|Cerrada/ })).toHaveLength(1);
+  });
+
+  it('conserva el contador en el título completo y no restaura el título anterior al salir', async () => {
+    document.title = 'Título previo';
+    server.use(
+      http.get(path('/panel/emergencias'), () =>
+        HttpResponse.json({
+          items: [caso({ id: 'em-1' }), caso({ id: 'em-2' })],
+          cursor_siguiente: null,
+        }),
+      ),
+    );
+
+    const view = render(<BandejaEmergencias />);
+    await waitFor(() => expect(document.title).toBe('(2) Emergencias · AI27 · Panel interno'));
+
+    view.unmount();
+    expect(document.title).toBe('(2) Emergencias · AI27 · Panel interno');
   });
 
   it('una emergencia abierta sin responsable ofrece Reclamar', async () => {
@@ -308,10 +327,12 @@ describe('bandeja de emergencias: supervisor consulta y cierra', () => {
       }),
     );
     render(<DetalleEmergencia />);
-    await screen.findByText('Datos del servicio');
+    // Con el caso cargado ya hay botón de cierre (el esqueleto de carga también dice 'Datos del servicio').
+    expect(
+      (await screen.findAllByRole('button', { name: 'Cerrar emergencia' })).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Reclamar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Resolver' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Cerrar emergencia' }).length).toBeGreaterThan(0);
   });
 
   it('cerrar desde la bandeja navega sin el caso en la búsqueda', async () => {

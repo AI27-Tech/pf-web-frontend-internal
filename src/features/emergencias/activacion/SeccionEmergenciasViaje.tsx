@@ -52,12 +52,15 @@ function CarrilEmergencias({
   const [errorCierre, setErrorCierre] = useState<Error | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  // Un caso activado fuera de esta sección (cabecera) pasa a ser el seleccionado. Se ajusta el
+  // estado durante el render, sin efecto: solo cuando llega un caso activado distinto.
+  const [activadoVisto, setActivadoVisto] = useState(casoActivado);
+  if (casoActivado !== activadoVisto) {
+    setActivadoVisto(casoActivado);
+    if (casoActivado) setSeleccionado(casoActivado.id);
+  }
   useEffect(() => {
-    if (!casoActivado) return;
-    // Sincroniza el selector con una activación hecha fuera de esta sección (cabecera).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSeleccionado(casoActivado.id);
-    void recargar();
+    if (casoActivado) void recargar();
   }, [casoActivado, recargar]);
 
   const casoActual = emergencias.casos.find((c) => c.id === seleccionado);
@@ -71,7 +74,6 @@ function CarrilEmergencias({
       // El 201 llega sin cuerpo: no hay nota que insertar; se refresca la lista de casos.
       await emergencias.agregarNota(seleccionado, cuerpo);
       setAviso('Nota guardada.');
-      void emergencias.recargar();
       return true;
     } catch (e) {
       const error = e instanceof Error ? e : new Error('No se pudo agregar la nota');
@@ -92,7 +94,6 @@ function CarrilEmergencias({
       await emergencias.cerrar(seleccionado);
       setSeleccionado(undefined);
       setAviso('Emergencia cerrada.');
-      await emergencias.recargar();
     } catch (e) {
       setErrorCierre(e instanceof Error ? e : new Error('No se pudo cerrar la emergencia'));
       void emergencias.recargar();

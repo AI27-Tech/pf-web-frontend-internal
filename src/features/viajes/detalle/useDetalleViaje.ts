@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Hook de datos del detalle del viaje (E8-T8, E8-T10).
  *
  * Conecta la lectura del detalle, el roster y las mutaciones con TanStack Query,
@@ -29,6 +29,14 @@ import type { EstadoViaje, ViajeDetalle, ViajeInterno } from '@/lib/contracts/vi
 
 import { fechaHoraAISO } from '../crear/adaptadorCrearViaje';
 import { accionesDesde } from './accionesTransicion';
+import { invalidarViaje } from '../claves';
+import { detailRefreshInterval } from './detailRefresh';
+import {
+  recordRefreshFailure,
+  refreshFailures,
+  resetRefreshFailures,
+  STALE_AFTER_FAILURES,
+} from './refreshFailures';
 
 export interface UseDetalleViajeOptions {
   /** Habilita la lectura del roster cuando el formulario de asignación está abierto. */
@@ -41,12 +49,22 @@ export interface DetalleViajeHook {
   readonly viaje: ViajeInterno | null;
   /** Condiciones activas del viaje (dato separado del estado). */
   readonly condicionesActivas: ViajeDetalle['condiciones_activas'];
+  /** Canal con el proveedor de GPS (E2-T15). `undefined` = sin información, no es aviso. */
+  readonly canal: ViajeDetalle['canal'];
   /** Acciones (transiciones) permitidas derivadas del estado actual. */
   readonly acciones: EstadoViaje[];
   /** true mientras la petición de lectura está en curso y no hay datos. */
   readonly cargando: boolean;
-  /** Error de la petición de lectura, o null si no hubo. */
+  /**
+   * Error de la carga inicial, o null si no hubo. Un fallo de un refresco con datos
+   * previos no aparece aquí: el detalle se conserva (E2-T14).
+   */
   readonly error: Error | null;
+  /**
+   * true si el refresco falló de forma seguida (`STALE_AFTER_FAILURES` veces) y se
+   * muestra el último detalle recibido. Se retira con el primer refresco exitoso.
+   */
+  readonly desactualizado: boolean;
   /** true si cualquier operación activa requiere delegar la sesión. */
   readonly esNoAutorizado: boolean;
   /** true si el detalle respondió 403: sin permiso para este viaje; la sesión sigue. */
@@ -92,8 +110,36 @@ export function useDetalleViaje(
 
   const query = useQuery({
     queryKey: ['viaje', id],
-    queryFn: () => obtenerDetalle(id, accessToken),
+    queryFn: async () => {
+      try {
+        const detalle = await obtenerDetalle(id, accessToken);
+        resetRefreshFailures(queryClient, id);
+        return detalle;
+      } catch (fetchError) {
+        // Solo los fallos genéricos (p. ej. 500 o red) cuentan para el aviso de dato
+        // desactualizado; 401/403/404 tienen su propia pantalla.
+        if (
+          !esSesionInvalida(fetchError) &&
+          !esProhibido(fetchError) &&
+          !esNoEncontrado(fetchError)
+        ) {
+          recordRefreshFailure(queryClient, id);
+        }
+        throw fetchError;
+      }
+    },
     retry: false,
+    // La condición SIN_SENAL se abre y se cierra en el servidor: el detalle se
+    // refresca solo mientras el viaje está en curso (E2-T14).
+    // Si un refresco pierde la sesión o el acceso (401/403/404), TanStack conserva los
+    // datos previos y el estado seguiría "en curso": se detiene el intervalo (R2.7, R4.3).
+    refetchInterval: (queryState) => {
+      const error = queryState.state.error;
+      if (esSesionInvalida(error) || esProhibido(error) || esNoEncontrado(error)) return false;
+      return detailRefreshInterval(queryState.state.data?.viaje.estado);
+    },
+    // Con la pestaña oculta no se consulta; al volver, TanStack Query reanuda.
+    refetchIntervalInBackground: false,
   });
 
   const rosterQuery = useQuery({
@@ -112,9 +158,26 @@ export function useDetalleViaje(
     enabled: false,
   });
 
-  const viajeInterno = query.data?.viaje ?? null;
-  const condicionesActivas = query.data?.condiciones_activas ?? [];
-  const error = query.isError ? (query.error as Error) : null;
+  // Si un refresco pierde la sesión o el acceso (401/403/404), TanStack conserva los datos
+  // previos; no se entregan a la presentación para no mostrar estado ni condiciones viejos
+  // (E2-T14, R4). Mismo criterio que detiene el refresco arriba.
+  const accesoPerdido =
+    esSesionInvalida(query.error) || esProhibido(query.error) || esNoEncontrado(query.error);
+  const viajeInterno = accesoPerdido ? null : (query.data?.viaje ?? null);
+  const condicionesActivas = accesoPerdido ? [] : (query.data?.condiciones_activas ?? []);
+  // Solo la lectura del detalle alimenta el aviso: las transiciones, `fijarEta` y
+  // `completarFechaHora` no traen `canal` y solo invalidan la consulta (E2-T15).
+  const canal = accesoPerdido ? undefined : query.data?.canal;
+  // Un fallo de refresco con datos previos no reemplaza el detalle por el error:
+  // la condición puede cambiar en el siguiente ciclo. 401/403/404 se clasifican
+  // aparte desde query.error y conservan su pantalla (E2-T14).
+  const initialError = query.isError && query.data === undefined ? (query.error as Error) : null;
+  // Tras N fallos seguidos con datos previos, se avisa que el detalle puede estar viejo;
+  // el primer refresco exitoso lo retira (decisión del Lead, PR #56).
+  const desactualizado =
+    !accesoPerdido &&
+    query.isRefetchError &&
+    refreshFailures(queryClient, id) >= STALE_AFTER_FAILURES;
   const errorUnidades = rosterQuery.isError ? (rosterQuery.error as Error) : null;
 
   const acciones =
@@ -126,7 +189,7 @@ export function useDetalleViaje(
       return transicionar(id, entrada, accessToken);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id, { emergencias: true });
     },
     onError: (mutationError) => {
       // Un 409 dice que el viaje ya no está donde la pantalla creía: se relee el detalle.
@@ -134,7 +197,7 @@ export function useDetalleViaje(
       // `transicion_no_permitida` (internal/viajes/transicion.go). Defecto del backend ya
       // decidido: al corregirse, se retira esta marca.
       if (mutationError instanceof ApiError && mutationError.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+        invalidarViaje(queryClient, id, { emergencias: true });
       }
     },
   });
@@ -143,13 +206,13 @@ export function useDetalleViaje(
     mutationFn: async ({ motivo }: { motivo: MotivoCierre }) =>
       transicionar(id, entradaDeCierre(motivo), accessToken),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id, { emergencias: true });
     },
     onError: (mutationError) => {
       // Una carrera durante el cierre puede resolver la incidencia entre la
       // lectura y la escritura; refrescar evita mostrar un detalle obsoleto.
       if (mutationError instanceof ApiError && mutationError.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+        invalidarViaje(queryClient, id, { emergencias: true });
       }
     },
   });
@@ -158,7 +221,7 @@ export function useDetalleViaje(
     mutationFn: async ({ eta_estimado }: { eta_estimado: string }) =>
       fijarEta(id, { eta_estimado: fechaHoraAISO(eta_estimado) }, accessToken),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id);
     },
   });
 
@@ -170,7 +233,7 @@ export function useDetalleViaje(
         accessToken,
       ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
+      invalidarViaje(queryClient, id);
     },
   });
 
@@ -182,8 +245,7 @@ export function useDetalleViaje(
       return asignarEscolta(id, { unidades_ids }, accessToken);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
-      void queryClient.invalidateQueries({ queryKey: ['unidades'] });
+      invalidarViaje(queryClient, id, { unidades: true });
     },
     onError: (mutationError) => {
       // Un 409 (viaje o escolta cambiaron) o un 400 (unidad que ya no existe, viaje sin
@@ -192,8 +254,7 @@ export function useDetalleViaje(
         mutationError instanceof ApiError &&
         (mutationError.kind === 'conflicto' || mutationError.kind === 'invalido')
       ) {
-        void queryClient.invalidateQueries({ queryKey: ['viaje', id] });
-        void queryClient.invalidateQueries({ queryKey: ['unidades'] });
+        invalidarViaje(queryClient, id, { unidades: true });
       }
     },
   });
@@ -242,9 +303,11 @@ export function useDetalleViaje(
   return {
     viaje: viajeInterno,
     condicionesActivas,
+    canal,
     acciones,
     cargando: query.isPending,
-    error,
+    error: initialError,
+    desactualizado,
     esNoAutorizado,
     esProhibido: esProhibidoDetalle,
     esNoEncontrado: esNoEncontrado(query.error),

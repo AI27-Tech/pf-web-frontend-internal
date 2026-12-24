@@ -6,6 +6,8 @@ import { SinPermiso } from './SinPermiso';
 interface RequiereCapacidadProps {
   readonly capacidad: Capacidad;
   readonly children: ReactNode;
+  /** Lo que se muestra sin la capacidad. Por defecto, el SinPermiso genérico. */
+  readonly sinPermiso?: ReactNode;
 }
 
 /**
@@ -13,7 +15,7 @@ interface RequiereCapacidadProps {
  * capacidad, así sus hooks de datos no disparan peticiones (Requirement 2.5).
  * Decide solo por rol; no valida alcance. La autoridad real es el BFF.
  */
-export function RequiereCapacidad({ capacidad, children }: RequiereCapacidadProps) {
+export function RequiereCapacidad({ capacidad, children, sinPermiso }: RequiereCapacidadProps) {
   const { usuario } = useSession();
-  return puede(usuario?.rol, capacidad) ? <>{children}</> : <SinPermiso />;
+  return puede(usuario?.rol, capacidad) ? <>{children}</> : (sinPermiso ?? <SinPermiso />);
 }

@@ -8,9 +8,9 @@
  * - La sesión (`useSession`) y el router (`useSearch`/`useNavigate`) se sustituyen
  *   por dobles mínimos; la conversación abierta se controla con el parámetro de
  *   búsqueda `conversacion`.
- * - El polling se sustituye por un disparador manual (`dispararPolling`): la
- *   cadencia no es parte del contrato y las pruebas no dependen del reloj. El
- *   polling real se prueba en `actualizacion.test.ts`.
+ * - El sondeo (`refetchInterval` de React Query) se dispara a mano con `dispararPolling`, que
+ *   refresca las consultas activas: la cadencia no es parte del contrato y las pruebas no
+ *   dependen del reloj.
  * - "Otra persona" y "el cliente" actúan con las funciones `simular...Mock` del
  *   dataset, que cambian el estado del servidor sin pasar por la UI.
  *
@@ -25,6 +25,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
@@ -32,6 +33,7 @@ import { BandejaConversaciones } from '@/features/conversaciones/BandejaConversa
 import { TEXTOS_ERROR_CONVERSACIONES } from '@/lib/api/conversacionesTextos';
 import { onCut, restablecerCorte } from '@/lib/api/sessionCut';
 import { API_PREFIX } from '@/lib/constants';
+import { Rol } from '@/lib/contracts';
 import {
   CLIENTE_SIN_NOMBRE_DEMO,
   CONVERSACIONES_DEMO_IDS as ID,
@@ -40,6 +42,7 @@ import {
   compactarVentanaConversacionesMock,
   forzarFalloConversaciones,
   listarMensajesMock,
+  mockAccessToken,
   reiniciarConversacionesMock,
   simularLiberacionDeOtraPersonaMock,
   simularMensajeDeClienteMock,
@@ -58,14 +61,13 @@ const OTRA_PERSONA = 'usr-demo-2';
 /* -------------------------------------------------------------------------- */
 
 const entorno = vi.hoisted(() => {
-  const polling = new Set<() => unknown>();
   const oyentes = new Set<() => void>();
   let search: { conversacion?: string } = {};
   const usuario = { id: 'usr-demo-1', rol: 'ejecutivo', audiencia: 'interno' };
   return {
-    polling,
+    // El token real se firma en iniciarSesionComo (beforeEach), porque aquí aún no hay imports.
     // Objeto estable entre renders: `useNombresCliente` depende de la identidad de `sesion`.
-    valorSesion: { sesion: { accessToken: 'token-de-prueba', usuario }, usuario } as {
+    valorSesion: { sesion: { accessToken: '', usuario }, usuario } as {
       sesion: { accessToken: string; usuario: { id: string; rol: string; audiencia: string } };
       usuario: { id: string; rol: string; audiencia: string };
     },
@@ -98,27 +100,16 @@ vi.mock('@tanstack/react-router', async () => {
   };
 });
 
-vi.mock('@/features/conversaciones/actualizacion', () => ({
-  crearPolling: (consultar: () => unknown) => ({
-    iniciar: () => {
-      entorno.polling.add(consultar);
-    },
-    detener: () => {
-      entorno.polling.delete(consultar);
-    },
-  }),
-}));
-
-/** Ejecuta una vuelta de polling de la bandeja y de la conversación abierta. */
+/** Una vuelta de sondeo: refresca las consultas activas (bandeja y conversación abierta). */
 async function dispararPolling() {
   await act(async () => {
-    await Promise.all([...entorno.polling].map((consultar) => consultar()));
+    await queryClient.refetchQueries({ queryKey: ['conversaciones'], type: 'active' });
   });
 }
 
 function iniciarSesionComo(id: string, rol = 'ejecutivo') {
   const usuario = { id, rol, audiencia: 'interno' };
-  entorno.valorSesion = { sesion: { accessToken: 'token-de-prueba', usuario }, usuario };
+  entorno.valorSesion = { sesion: { accessToken: mockAccessToken(rol as Rol), usuario }, usuario };
   cambiarSujetoConversacionesMock(id);
 }
 
@@ -128,6 +119,7 @@ function iniciarSesionComo(id: string, rol = 'ejecutivo') {
 
 const server = setupServer(...handlers);
 let urlsSolicitadas: string[] = [];
+let queryClient: QueryClient;
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' });
@@ -147,10 +139,10 @@ const desfaseReloj = ahoraReal() - INSTANTE_BASE_DATASET;
 
 beforeEach(() => {
   vi.spyOn(Date, 'now').mockImplementation(() => ahoraReal() - desfaseReloj);
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } });
   reiniciarConversacionesMock();
   iniciarSesionComo(SUJETO);
   restablecerCorte();
-  entorno.polling.clear();
   entorno.setSearch({});
   urlsSolicitadas = [];
 });
@@ -168,7 +160,11 @@ afterAll(() => server.close());
 
 function renderBandeja(conversacion?: string) {
   entorno.setSearch(conversacion ? { conversacion } : {});
-  return render(<BandejaConversaciones />);
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <BandejaConversaciones />
+    </QueryClientProvider>,
+  );
 }
 
 function seccion(indice: 0 | 1): HTMLElement {
@@ -204,8 +200,8 @@ function solicitudes(operacion: OperacionConversaciones) {
 const TEXTO_ERROR = TEXTOS_ERROR_CONVERSACIONES;
 
 const TEXTO_BANNER = {
-  pool: 'La conversación está en el pool.',
-  otro: 'La conversación está reclamada por otra persona.',
+  pool: 'En el pool',
+  otro: 'Otra persona',
   soloLectura: 'La conversación está en solo lectura.',
   desactualizada: 'La vista puede estar desactualizada.',
 } as const;
@@ -501,8 +497,9 @@ describe('Devolver al pool (Requirements 6 y 7)', () => {
 
     // Segunda persona del pool (otra sesión) reclama y lee el historial completo.
     cleanup();
+    // Como al cambiar de sesión en la app: la caché del usuario anterior no se reutiliza.
+    queryClient.clear();
     iniciarSesionComo(OTRA_PERSONA);
-    entorno.polling.clear();
     renderBandeja(ID.mia);
 
     await usuario.click(await esperarBotonDelPanel('Reclamar'));
@@ -521,8 +518,9 @@ describe('Devolver al pool (Requirements 6 y 7)', () => {
     );
     // Y el primer usuario, al volver, ya no puede responder y ve la nueva respuesta.
     cleanup();
+    // Como al cambiar de sesión en la app: la caché del usuario anterior no se reutiliza.
+    queryClient.clear();
     iniciarSesionComo(SUJETO);
-    entorno.polling.clear();
     renderBandeja(ID.mia);
     expect(await within(panel()).findByText('Continúo yo la atención')).toBeInTheDocument();
     expect(within(panel()).getByText(TEXTO_BANNER.otro)).toBeInTheDocument();

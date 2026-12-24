@@ -75,26 +75,17 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
         void handleConfirm();
       }}
     >
-      <div>
-        <FormField label="Fecha y hora del servicio" required>
-          <DateTimeInput
-            value={valor}
-            onChange={(nuevo) => {
-              setValor(nuevo);
-              setError(null);
-            }}
-            disabled={cargando}
-          />
-        </FormField>
-        {error && (
-          <p
-            className="ui-text-body-xs"
-            style={{ color: 'var(--ui-color-error)', marginTop: 'var(--ui-space-1)' }}
-          >
-            {error}
-          </p>
-        )}
-      </div>
+      {/* FormField enlaza el error al campo (aria-describedby) y lo anuncia (role="alert"). */}
+      <FormField label="Fecha y hora del servicio" required error={error ?? undefined}>
+        <DateTimeInput
+          value={valor}
+          onChange={(nuevo) => {
+            setValor(nuevo);
+            setError(null);
+          }}
+          disabled={cargando}
+        />
+      </FormField>
 
       <Inline gap={2} align="stretch" justify="end" wrap={false}>
         <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">

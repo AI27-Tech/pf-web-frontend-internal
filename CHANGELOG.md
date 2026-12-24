@@ -1,5 +1,506 @@
 # CHANGELOG
 
+## 2026:12:24 12:00
+
+**Resumen:** Estados de pantalla compartidos (carga, vacío, error, sin permiso y no encontrado) y su primer uso en la bandeja de viajes. Parte 1 de 2 de la tarjeta; la Parte 2 migra detalle, ficha, histórico, expediente y roster.
+**Cambios:**
+
+- **`src/components/estados/`:** `EstadoCarga` (`role="status"`), `EstadoVacio`, `EstadoError` (`role="alert"`), `NoEncontrado` (`role="status"`) y `SinPermiso`, que reexporta el de `components/permisos`.
+- **`EstadoError`:** distingue 404 (muestra `NoEncontrado`, sin Reintentar; en un listado, con `coleccion`, el 404 es falla del listado y conserva Reintentar), red (agrega «Revisa tu conexión.») y falla del servidor. «Reintentar» solo aparece en red y servidor; un 400, 409 u otro 4xx no lo ofrece. `BloqueError.onReintentar` pasa a ser opcional.
+- **`BandejaViajes`:** el error y el 403 ya no reemplazan la página; el encabezado y el filtro siguen visibles. El vacío con filtro activo muestra «Sin resultados» con «Limpiar filtro», y sin filtro conserva «Sin viajes» (con «Crear viaje» si el rol puede). Con filtro activo ya no se consulta el alcance propio.
+- **Pruebas:** `EstadosCompartidos.test.tsx` y `BandejaViajesEstados.test.tsx`.
+- **Sin cambio:** textos de error y de permiso de la bandeja, rutas, roles y contrato.
+  **Archivos modificados:**
+- `src/components/estados/EstadoCarga.tsx`
+- `src/components/estados/EstadoVacio.tsx`
+- `src/components/estados/EstadoError.tsx`
+- `src/components/estados/NoEncontrado.tsx`
+- `src/components/estados/index.ts`
+- `src/components/feedback/BloqueError.tsx`
+- `src/features/viajes/BandejaViajes.tsx`
+- `tests/feedback/EstadosCompartidos.test.tsx`
+- `tests/viajes/BandejaViajesEstados.test.tsx`
+- `CHANGELOG.md`
+
+## 2026:12:22 12:45
+
+**Resumen:** El detalle del viaje muestra el nombre del cliente, no su identificador, con el mismo criterio que la bandeja (DEC-184).
+**Cambios:**
+
+- **Contratos:** `@ai27-tech/contracts` sube a `0.1.0-tracer.57` (`ViajeInterno.cliente` opcional). `pnpm-workspace.yaml` agrega `tracer.57` a `minimumReleaseAgeExclude`, como los pins anteriores.
+- **`DetalleViaje`:** «Cliente» muestra `cliente.nombre`; si falta, `cliente.id`; sin `cliente`, `cliente_id` y, sin ninguno, «—». Ya no depende del catálogo en caché, que solo usa la asignación. El detalle no pide `/clientes`.
+- **Respuestas de escritura:** `transicionarViaje`, `fijarEta` y `completarFechaHora` omiten `cliente`. El panel no las usa para reemplazar el detalle (solo invalida la lectura), así que el nombre no se pierde.
+- **Mocks:** `GET /viajes/{id}/detalle` devuelve `cliente` (con nombre, sin nombre en `CLI-9999`, y ausente si el viaje no tiene `cliente_id`); las respuestas de escritura lo omiten, como el BFF.
+- **Pruebas:** `DetalleViajeCliente.test.tsx` cubre cliente con nombre, sin nombre y sin cliente.
+- **Dependencia de orden:** el BFF aún no llena `cliente` (`pf-svc-bff` #145 espera este pin). Mientras tanto el detalle muestra `cliente_id`, como antes.
+  **Archivos modificados:** `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `src/features/viajes/detalle/DetalleViaje.tsx`, `src/mocks/data.ts`, `src/mocks/handlers.ts`, `tests/viajes/DetalleViajeCliente.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:21 19:30
+
+**Resumen:** `DetalleViaje.tsx` (975 líneas) se divide en secciones con una sola responsabilidad y sus avisos usan `src/lib/avisos/`. Sin cambio de comportamiento, roles, permisos, rutas, textos ni contrato.
+**Cambios:**
+
+- **`detalle/`:** `DetalleViaje.tsx` queda en 286 líneas como composición. Se extraen `AccionesViaje` + `useTransicionViaje` (incluye `causaPendiente`), `EtaViaje` + `useEtaViaje`, `FechaHoraViaje` + `useFechaHoraViaje`, `CierreViajeModal` + `useCierreViaje`, `AsignacionViaje` + `useAsignacionViaje`, `AvisosViaje`, `RutaViaje`, `estadosDetalle` y `useAvisarFalloAccion` (el 403 y el 404 comunes a toda acción).
+- **Avisos:** los toasts del detalle usan `useAvisos` y `ContenedorAvisos`. Mismo texto y 4 s de cierre; el cierre lo programa `Toast` (`duration`) y se cancela al desmontar, en lugar de un `setTimeout` suelto.
+- **Pruebas:** `DetalleViajeAvisos.test.tsx` fija el orden de los avisos (INCIDENCIA, SIN_SENAL, canal caído, emergencias, activación) y pasa antes y después de la división. Los tests existentes no cambiaron.
+- El estado del modal de asignación se queda en `DetalleViaje` porque `useDetalleViaje` lo usa para habilitar la lectura del roster. `AccesosViaje` no se crea: el detalle no tiene accesos a ficha, histórico y expediente; viven en `ViajeShell`.
+- El modal de cierre se llama `CierreViajeModal` porque `CierreViaje.tsx` chocaría por mayúsculas con `cierreViaje.ts`.
+- Ningún archivo de `detalle/`, `historico/` ni `src/lib/avisos/` supera 400 líneas (el mayor es `useDetalleViaje.ts`, 328, sin cambios).
+  **Archivos modificados:** `src/features/viajes/detalle/*`, `tests/viajes/DetalleViajeAvisos.test.tsx`, `.kiro/specs/viajes-secciones-y-avisos/*`, `CHANGELOG.md`
+
+## 2026:12:21 18:00
+
+**Resumen:** El expediente del viaje, para un rol sin `monitoreo.consultar` (p. ej. Jefe Operativo), muestra un aviso de acceso no disponible con el botón «Volver al viaje». Sin cambio para los roles con capacidad.
+**Cambios:**
+
+- **`SinPermiso`:** acepta una `accion` opcional. **`RequiereCapacidad`:** acepta `sinPermiso` opcional; sin él conserva el aviso genérico.
+- **`ExpedienteViaje`:** muestra «Expediente no disponible. Tu rol no tiene acceso al expediente de este viaje.» con «Volver al viaje». La ruta `expediente.tsx` deja de repetir la guarda.
+- **Pruebas:** `ExpedienteRoles.test.tsx`, `ExpedienteViaje.test.tsx` y `acciones-por-rol.spec.ts` esperan el aviso y el botón.
+  **Archivos modificados:** `src/components/permisos/*`, `src/features/viajes/expediente/*`, `src/routes/_private/viajes/$id/expediente.tsx`, `tests/viajes/Expediente*.test.tsx`, `e2e/acciones-por-rol.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:18 17:30
+
+**Resumen:** `CrearViaje.tsx` (677 líneas) y `FichaTecnicaViaje.tsx` (617) se dividen en secciones con una sola responsabilidad, y sus avisos usan `src/lib/avisos/`. Sin cambio de comportamiento, roles, permisos, rutas, textos ni contrato.
+**Cambios:**
+
+- **`crear/`:** `CrearViaje.tsx` queda en 284 líneas como composición. Se extraen `SeccionRuta` + `useRutaViaje`, `SeccionServicioEscolta` + `useServicioEscolta`, `SeccionProgramacion` + `useProgramacion`, `RosterUnidades`, `ResultadoCreacion` y `AccesoNoAutorizado`.
+- **`ficha/`:** `FichaTecnicaViaje.tsx` queda en 98 líneas como composición. Se extraen `estadosPantalla`, `DatosViaje`, `EscoltaFicha`, `FichaConfirmada`, `FichaSeccion`, `useBorradorFicha` y `textoSecundario`.
+- **Avisos:** los avisos de guardado de la ficha usan `useAvisos` y `ContenedorAvisos`. El aviso de `403` de `CrearViaje` conserva su estado booleano (un solo aviso que se enciende o se apaga) y se pinta con `ContenedorAvisos`. Mismo texto y 4 s de cierre. Diferencia menor en la ficha: el cierre lo programa `Toast` (`duration`) y se cancela al desmontar, en lugar de un `setTimeout` suelto. Ambas pantallas pintan ahora un `ToastContainer` siempre presente, aunque vacío, como el histórico.
+- Ningún archivo de `crear/` ni `ficha/` supera 400 líneas (el mayor es `FichaEditor.tsx`, 366, sin cambios). Los tests existentes no cambiaron.
+  **Archivos modificados:** `src/features/viajes/crear/*`, `src/features/viajes/ficha/*`, `CHANGELOG.md`
+
+## 2026:12:18 12:20
+
+**Resumen:** El typecheck revisa `e2e/` con su propio `tsconfig.e2e.json`, de modo que un tipo roto en una prueba e2e falla `pnpm typecheck` y el CI.
+**Cambios:**
+
+- **`tsconfig.e2e.json`:** nuevo, con `include: ["e2e"]`, tipos de Node y de Playwright y `noUncheckedIndexedAccess`. Referenciado desde `tsconfig.json`.
+- **`tsconfig.node.json`:** deja de incluir `e2e`.
+- Los e2e existentes pasan el typecheck sin cambios; no se modificó lo que prueban.
+  **Archivos modificados:** `tsconfig.e2e.json`, `tsconfig.json`, `tsconfig.node.json`, `CHANGELOG.md`
+
+## 2026:12:17 22:00
+
+**Resumen:** Aviso «Sin conexión con el proveedor» dentro del detalle del viaje (E2-T15, DEC-170). Cuando el backend reporta `canal.estado = caido`, el detalle muestra el aviso con la hora de `desde` en `America/Mexico_City`, aparte de la condición «Sin señal».
+**Cambios:**
+
+- **Contratos:** `@ai27-tech/contracts` sube a `0.1.0-tracer.56` (campo `canal` en `ViajeDetalle`).
+- **`canalSenal.ts`:** `avisoCanalCaido` solo devuelve aviso con `caido`; `normal`, ausente o un estado desconocido no muestran nada. Sin `desde` el aviso sale sin hora.
+- **`useDetalleViaje`, `DetalleViaje`:** expone `canal` desde la lectura del detalle y pinta un `Alert` de advertencia con icono. Las respuestas de transición, `fijarEta` y `completarFechaHora` solo invalidan la consulta, así que no borran el aviso. No hay botón de cierre; se retira cuando el detalle ya no trae `caido`.
+- **Mocks:** `src/mocks/canalSenal.ts` con las cinco variantes; `VJ-1006` queda con el canal caído.
+- **Pruebas:** `tests/viajes/CanalSenalDetalle.test.tsx`.
+  **Archivos modificados:** `package.json`, `pnpm-lock.yaml`, `src/lib/contracts/viajeDetalle.ts`, `src/features/viajes/detalle/canalSenal.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/DetalleViaje.tsx`, `src/mocks/canalSenal.ts`, `src/mocks/almacen-viajes.ts`, `tests/viajes/CanalSenalDetalle.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:17 21:00
+
+**Resumen:** Tercera revisión del PR #63. cargarMas de la bandeja de conversaciones ya no pisa el delta de un sondeo que terminó mientras la página estaba en vuelo, y abrir o resolver una incidencia o estadía deja de releer todo el viaje.
+**Cambios:**
+
+- **`useTrabajoBandeja`:** `cargarMas` escribe con `setQueryData` funcional (mezcla contra la caché vigente) y la `revision` no retrocede.
+- **`invalidarViaje`:** nueva opción `soloDetalle` (invalidación exacta de `['viaje', id]`); `useHistoricoViaje` la usa tras abrir o resolver incidencias y abrir o cerrar estadías, que ya invalidan sus propias listas. Bitácora, posiciones, escolta y evidencias no se releen.
+- **Pruebas:** caso nuevo en `tests/conversaciones/carreraSondeo.test.tsx` y `tests/viajes/invalidarViaje.test.ts`.
+  **Archivos modificados:** `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/viajes/claves.ts`, `src/features/viajes/historico/useHistoricoViaje.ts`, `tests/conversaciones/carreraSondeo.test.tsx`, `tests/viajes/invalidarViaje.test.ts`, `CHANGELOG.md`
+
+## 2026:12:17 20:00
+
+**Resumen:** Segunda revisión del PR #63. El sondeo incremental de conversaciones ya no pisa una página cargada mientras el ciclo estaba en vuelo.
+**Cambios:**
+
+- **`useTrabajoBandeja`, `useConversacion`:** el `queryFn` del sondeo relee la caché después de los `await` y mezcla el delta contra ella, no contra la foto tomada al inicio. Se conservan la página de `cargarMas` y la de `cargarAnteriores` (con su `hayMensajesAnteriores`), como hacía la mezcla funcional de la base.
+- **Pruebas:** `tests/conversaciones/carreraSondeo.test.tsx` deja el sondeo en vuelo, carga una página y comprueba que ambas sobreviven.
+  **Archivos modificados:** `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/conversaciones/useConversacion.ts`, `tests/conversaciones/carreraSondeo.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:17 19:00
+
+**Resumen:** Revisión del PR #63. Se corrige un ciclo de recargas al activar una emergencia y el error de paginación que sobrevivía a una lectura exitosa.
+**Cambios:**
+
+- **`useEmergenciasViaje`:** `recargar` depende de `query.refetch` (estable) y no del objeto `query`; deja de cambiar en cada render y de encadenar peticiones en `SeccionEmergenciasViaje`.
+- **`useTrabajoBandeja`, `useBandejaEmergencias`, `useCasoEmergencia`, `useConversacion`:** el error de «cargar más» o de historial guarda la lectura (`dataUpdatedAt`) en que ocurrió y se descarta cuando llega una lectura nueva.
+- **Pruebas:** `tests/emergencias/recargarEstable.test.tsx` y `tests/conversaciones/errorPaginacion.test.tsx`.
+  **Archivos modificados:** `src/features/emergencias/activacion/useEmergenciasViaje.ts`, `src/features/conversaciones/useTrabajoBandeja.ts`, `src/features/conversaciones/useConversacion.ts`, `src/features/emergencias/useBandejaEmergencias.ts`, `src/features/emergencias/useCasoEmergencia.ts`, `tests/emergencias/recargarEstable.test.tsx`, `tests/conversaciones/errorPaginacion.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:17 10:00
+
+**Resumen:** Estado de servidor unificado con React Query (tarjeta «Estado de servidor: unificar conversaciones, emergencias y viajes con React Query»). Conversaciones y emergencias dejan `fetch` + `useState` + `useEffect`; viajes ya usaba React Query y ahora invalida de forma cruzada.
+**Cambios:**
+
+- **`src/app/providers.tsx`, `src/lib/constants.ts`:** `staleTime` global de 5 s (`CONSULTA_STALE_TIME_MS`); el sondeo y las invalidaciones lo ignoran.
+- **Conversaciones:** `useTrabajoBandeja` y `useConversacion` usan `useQuery` con `refetchInterval`. El sondeo incremental (`revision`, `despuesDe`) mezcla el delta con la caché. Las acciones refrescan la conversación e invalidan las bandejas. Se elimina `actualizacion.ts` y dos `eslint-disable`. `BandejaConversaciones` navega con `navigate({ to, search })` tipado, sin `as unknown as`.
+- **Emergencias:** `useBandejaEmergencias`, `useCasoEmergencia` y `useEmergenciasViaje` usan `useQuery` (`refetchInterval` en bandeja y caso). Activar, reclamar, devolver, resolver, cerrar y anotar invalidan `['emergencias']`. Se elimina `actualizacion.ts` y tres `eslint-disable` (incluido el de `SeccionEmergenciasViaje`, que ajusta el estado durante el render).
+- **Viajes:** `claves.ts` con `invalidarViaje`. Transición y cierre refrescan detalle, listado y emergencias; asignar también el roster; incidencias y estadías, detalle y listado; crear viaje relee el listado.
+- **Pruebas:** se elimina el test del polling propio; `BandejaConversaciones.test.tsx` dispara el sondeo con `refetchQueries`; nuevo `tests/helpers/renderConQuery.tsx` para las pruebas de emergencias.
+  **Archivos modificados:** `src/app/providers.tsx`, `src/lib/constants.ts`, `src/features/conversaciones/*`, `src/features/emergencias/*`, `src/features/viajes/claves.ts`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/historico/useHistoricoViaje.ts`, `src/features/viajes/crear/useCrearViaje.ts`, `tests/conversaciones/*`, `tests/emergencias/*`, `tests/helpers/renderConQuery.tsx`, `CHANGELOG.md`
+
+## 2026:12:17 08:00
+
+**Resumen:** Rediseño visual del panel de mensajería interno (`/conversaciones` y la vista de conversaciones de solicitudes). Solo presentación: no cambia el comportamiento, los textos ni los roles.
+**Cambios:**
+
+- **`conversaciones.module.css`:** lista y conversación pegadas, sin espacio entre ellas, con esquinas poco redondeadas y una línea fina entre las dos, sobre fondo gris; filas de la lista planas, sin tarjeta ni borde, con la elegida en azul tenue (el primario al 18 %, el mismo de las pestañas del dashboard) y el hover en el mismo azul al 10 %; cabecera blanca con sombra suave; mensajes sobre fondo gris con burbuja gris del cliente (izquierda, el color de siempre) y del equipo en color primario (derecha); compositor como tarjeta. Proporción de columnas 1:2. Todo con tokens `--ui-*`, así que sigue el tema claro y oscuro.
+- **`ListaTrabajo.tsx`:** cada fila lleva un ícono de usuario (decorativo) y agrupa el nombre con su tag, que ahora es más chico (tokens del `Badge`).
+- **Título de la lista:** el de `/conversaciones` pasa de «Bandeja de conversaciones» a «Conversaciones» y el contador queda junto al título. El título de la vista de solicitudes no cambia. `e2e/inicio-y-menu-por-rol.spec.ts` espera el título nuevo.
+- **Cabecera de la conversación:** las acciones (Reclamar, Devolver al pool, Transferir, Marcar atendida) pasan a la esquina superior derecha, y el banner de estado y los errores quedan dentro de la cabecera, no en una franja aparte. `CabeceraConversacion` recibe los avisos como `children`.
+- **Sin texto repetido:** el banner ya no repite «La conversación está en el pool.» ni «…reclamada por otra persona.», porque la etiqueta de la cabecera («En el pool», «Otra persona») lo dice. Se conserva el de solo lectura y la marca de vista desactualizada. Las pruebas y `e2e/conversaciones.spec.ts` leen la etiqueta.
+- **«Actualizado» junto al viaje:** la hora de actualización pasa a la línea del viaje en la cabecera (`CabeceraConversacion` recibe `actualizadoEn`), y el contenedor de avisos no se pinta si no hay nada que avisar.
+- **Todo el espacio disponible:** `/conversaciones` ya no tiene margen, esquinas ni sombra alrededor. Ocupa el alto completo (la altura ya no descuenta una barra superior que no existe) y `AppShell.tsx` no limita su ancho a 90 rem en esa ruta.
+  **Archivos modificados:** `src/features/conversaciones/` (`conversaciones.module.css`, `ListaTrabajo.tsx`, `BandejaConversaciones.tsx`), `src/components/layout/AppShell.tsx`, `e2e/inicio-y-menu-por-rol.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:16 17:40
+
+**Resumen:** Revisión del PR #61. Se registra la deuda del peer de eslint y la prueba de fecha y hora usa el título real del diálogo.
+**Cambios:**
+
+- **`docs/DEUDA-TECNICA.md`:** nueva entrada: `eslint-plugin-jsx-a11y@6.10.2` declara peer `eslint` hasta 9 y el repo usa 10.10.0; se actualiza cuando el plugin lo soporte.
+- **`tests/accesibilidad/tecladoDialogosCriticos.test.tsx`:** el diálogo de fecha y hora se monta con el título de producción («Completar fecha y hora del servicio»).
+  **Archivos modificados:** `docs/DEUDA-TECNICA.md`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:16 17:15
+
+**Resumen:** Accesibilidad de los diálogos del panel y lint `jsx-a11y` (tarjeta «Accesibilidad: diálogos con foco y teclado, y lint jsx-a11y»). Los diálogos ya usan `Modal` de `@ai27-tech/ui`, que da foco al abrir, trampa de foco, cierre con Escape y retorno del foco; se agregan pruebas de teclado para los críticos y se corrigen los errores que no se anunciaban.
+**Cambios:**
+
+- **Lint:** `eslint-plugin-jsx-a11y@6.10.2` con `flatConfigs.recommended` sobre `src/**/*.tsx`. Declara `eslint` hasta la 9 como peer; con la 10 funciona y el lint pasa.
+- **ETA y fecha y hora del servicio:** el error se pasa por `FormField` (`error`) en lugar de un `<p>` suelto, así queda enlazado al campo con `aria-describedby` y se anuncia con `role="alert"`.
+- **Bitácora:** la región con scroll conserva `tabIndex={0}` para desplazarla con teclado (WCAG 2.1.1); la regla `no-noninteractive-tabindex` se desactiva solo en esa línea.
+- **Login (decisión de Producto):** se quita el enlace «¿Olvidaste tu contraseña?» (`href="#"`) hasta que exista el flujo de recuperación.
+- **Pruebas:** `tests/accesibilidad/tecladoDialogosCriticos.test.tsx` cubre resolución de emergencia, revocación de sesiones, cierre de viaje, ETA, fecha y hora y asignación: foco al abrir, Tab y Mayús+Tab dentro del diálogo, Escape, retorno del foco, etiqueta del campo y error anunciado.
+  **Archivos modificados:** `eslint.config.js`, `package.json`, `pnpm-lock.yaml`, `src/features/viajes/detalle/etaForm.tsx`, `src/features/viajes/detalle/fechaHoraForm.tsx`, `src/features/viajes/historico/bitacora/BitacoraLista.tsx`, `src/features/sesion/LoginForm.tsx`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:16 15:00
+
+**Resumen:** Dos hallazgos menores de la segunda revisión del PR #60. Una falla al leer el alcance ya no se muestra como «sin viajes», y los avisos de posición del mapa se calculan sobre todos los viajes.
+**Cambios:**
+
+- **`MensajeVacio`:** si falla la lectura del alcance, muestra «No se pudo revisar tus clientes asignados.» con «Reintentar» (`BloqueError`), en lugar de «Sin viajes para mostrar.».
+- **`avisosPosiciones.ts` (nuevo):** calcula los avisos de posición sobre todos los viajes, sin los 403. Un viaje degradado y otro con fallo duro dan un aviso cada uno; antes solo contaba el primer error. `DashboardMonitoreo` pinta un `Alert` por aviso. Los textos no cambian.
+- **Pruebas:** `avisosPosiciones.test.ts` (sin errores, solo 403, degradado con y sin lectura previa, y errores mixtos en los dos órdenes) y, en `DashboardMonitoreo.test.tsx`, la falla del alcance con reintento.
+  **Verificación:** `tsc --build --force`, `eslint --max-warnings=0` y `prettier --check` sin errores. `vitest`: 161 archivos, 2240 pruebas y 1 `todo`. `playwright e2e/dashboard-y-expediente.spec.ts`: 3 de 3.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`MensajeVacio.tsx`, `DashboardMonitoreo.tsx`, `avisosPosiciones.ts`)
+- `tests/viajes/` (`avisosPosiciones.test.ts`, `DashboardMonitoreo.test.tsx`), `CHANGELOG.md`
+
+## 2026:12:16 13:30
+
+**Resumen:** Revisión del PR #59. `POST /viajes/:id/transiciones` del mock responde 401 sin token aunque el cuerpo esté vacío o sea JSON inválido.
+**Cambios:**
+
+- **`src/mocks/handlers.ts`:** el handler lee el cuerpo con `leerCuerpo` (tolerante) antes de la guarda, porque la capacidad depende de `a_estado`. Antes `request.json()` lanzaba `SyntaxError` y no se llegaba al 401.
+- **`tests/mocks/erroresBff.test.ts`:** pruebas de 401 sin token con cuerpo vacío y con JSON inválido.
+  **Archivos modificados:** `src/mocks/handlers.ts`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
+
+## 2026:12:16 13:00
+
+**Resumen:** Ajustes de la revisión del PR #60. El mapa base vuelve al INEGI por defecto, la ficha compacta del mapa muestra la dirección, y las lecturas por viaje y los estilos propios quedan enlazados a sus tarjetas. Reemplaza la entrada de OpenStreetMap por defecto (12:30), que el Lead no aprobó.
+**Cambios:**
+
+- **Mapa base (decisión del Lead):** INEGI por defecto; OpenStreetMap solo para pruebas o con un proveedor autorizado, por `VITE_MAPA_BASE_*`. `configMapaBase.ts`, `MapaPosiciones.tsx`, `configMapaBase.test.ts` y `.env.example` vuelven a como estaban antes de la entrada de las 12:30. `MapaPosiciones.test.tsx` espera el WMS del INEGI y sigue borrando `VITE_MAPA_BASE_*` durante la prueba, así que ya no depende del `.env.local` de cada quien.
+- **Dirección en la ficha compacta (decisión del Lead):** `marcasMapa.ts` pasa la `direccion` como `nota` de la ficha en línea; `MapaPosiciones` la pinta debajo de la línea, escapada, con ancho máximo de 18 rem. Sin dirección no se agrega nada.
+- **Lecturas por viaje (decisión del Lead):** se acepta el costo 2N temporal. `usePosicionesViajes` lleva un `TODO(flota)` enlazado a la tarjeta [Contrato] de la lectura de flota (https://trello.com/c/RGBzHpdh).
+- **Posición vieja o ausente (decisión del Lead):** se confirma el comportamiento actual, sin cambios.
+- **Estilos propios:** `globals.css` marca como `BRECHA-UI` el bloque del dashboard (vidrio con colores fijos y selectores `_footer_` y `_badge_`) y lo enlaza a la tarjeta [Librería] (https://trello.com/c/Y8K0l7pi).
+- **Pruebas:** dirección en la ficha compacta solo si viene, y nota escapada en el HTML del marcador.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/` (`configMapaBase.ts`, `MapaPosiciones.tsx`, `usePosicionesViajes.ts`), `src/features/monitoreo/dashboard/marcasMapa.ts`, `src/styles/globals.css`
+- `tests/viajes/` (`configMapaBase.test.ts`, `MapaPosiciones.test.tsx`, `marcasMapa.test.ts`), `CHANGELOG.md`
+
+## 2026:12:16 12:30
+
+**Resumen:** Revisión del PR #59. `GET /gps` del modo mock exige token y rol, y se cubren con 401 las rutas de conversaciones y emergencias que faltaban.
+**Cambios:**
+
+- **`src/lib/permisos/capacidades.ts`:** capacidad `gps.listar` (JO, MON, SUP, COO, REA y ADM; ejecutivo y cotizacion reciben 403 según `bff.yaml` `listarGps`, DEC-158 #1).
+- **`src/mocks/handlers.ts`:** `GET /gps` responde 401 sin token válido y 403 sin la capacidad.
+- **`src/mocks/alcance.ts`:** el encabezado ya no dice que un token no decodificable pasa sin restricción.
+- **`tests/mocks/erroresBff.test.ts`:** 401 de `GET /gps`, `GET /bandeja/trabajo`, `DELETE /conversaciones/:id/reclamos/:rid`, `DELETE /panel/emergencias/:eid/reclamos/:rid`, `POST /panel/viajes/:id/emergencias` y `POST /panel/viajes/:id/emergencias/:eid/notas`; 403 y 200 de `GET /gps`.
+- **`src/lib/permisos/permisos.test.ts`:** fila de `gps.listar`.
+  **Verificación:** `tsc --noEmit` y `vitest run` sin errores (158 archivos, 2273 pruebas).
+  **Archivos modificados:** `src/lib/permisos/capacidades.ts`, `permisos.test.ts`, `src/mocks/handlers.ts`, `alcance.ts`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
+
+## 2026:12:16 11:30
+
+**Resumen:** Rediseño del dashboard de monitoreo. El mapa ocupa toda el área de contenido y el resto flota sobre él: lista de viajes, detalle, histórico, ruta y menú de acciones. Cada viaje en curso tiene su punto en el mapa, ligado a su número. Solo datos que la plataforma ya entrega. Sustituye la entrada «parte 1» de este rediseño.
+**Cambios:**
+
+- **Mapa (`MapaPosiciones`):** `DashboardMonitoreo` pinta la escolta de cada viaje en curso del reporte. El punto lleva el número del viaje si la unidad está en su escolta, y el de la unidad si no. Un clic en el punto abre ese viaje. Solo el viaje abierto muestra la ficha completa, con botón para plegarla; los demás muestran una línea. `construirMarcas` (`marcasMapa.ts`) arma las marcas. La ficha se pliega o se muestra con un botón de icono y el encuadre deja libre la zona que tapan los paneles.
+- **Lecturas:** `usePosicionesViajes` hace una lectura de posiciones y una de escolta por viaje en curso, con las mismas claves de caché que `usePosicionesViaje`. Un 403 o 404 invalida solo ese viaje; un 503 o error degradado conserva la última lectura como «última posición conocida». Mientras el contrato no tenga lectura de flota (`.scratch/feat-dashboard-redesign/brief-endpoint-flota.md`), son N lecturas desde el navegador.
+- **Lista flotante (`TarjetaViajes`):** viajes del reporte con búsqueda por número de viaje y los filtros Estado y Creado (`FiltrosDashboard`), paginación y un botón para ocultarla. El filtro por cliente y el enlace «Ver todos los viajes» ya no existen en el diseño. Con el reporte vacío, `MensajeVacio` distingue «sin clientes asignados» de «sin viajes» (DEC-149 #24).
+- **Cabecera:** título con el indicador de frescura del reporte (`IndicadorFrescura`) y, a la derecha, los KPIs (`FilaKpis`) o, con un viaje abierto, el menú de acciones (`MenuAccionesViaje`).
+- **Viaje abierto:** panel inferior con el detalle (`PanelDetalleViaje`, con los avisos «Sin señal» y «No se pudo actualizar»), y panel derecho con el histórico (`PanelHistoricoViaje`, pestañas con color) y la ruta (`PanelRutaViaje`). La bitácora usa `RegistroLista`.
+- **Menú lateral:** `SesionSidebar` sustituye a `SessionTopbar`: la sesión va en el menú lateral y se retira la barra superior.
+- **Estilos:** efecto de vidrio para la lista, las fichas y los paneles (`.lista-vidrio`, `.ficha-vidrio`; variables `--fondo-vidrio`, `--borde-vidrio`, `--sombra-vidrio`, `--filtro-vidrio`), sin tocar el control de zoom.
+- **Mocks:** `src/mocks/posiciones.ts` sirve posiciones de VJ-1006 (`UN-1005`) y VJ-1010 (`UN-1007`) además de VJ-1001. La unidad demo de VJ-1001 pasa de `UN-1005` a `UN-1099` para no chocar con VJ-1006.
+- **Integración con `pf-wfi-d`:** se resuelven los conflictos de `MapaPosiciones.tsx` y `CHANGELOG.md` conservando ambos cambios. El encuadre de una sola unidad usa `setView` solo cuando ningún panel cubre el mapa. `HistoricoViaje.tsx` toma la versión de #58; `PanelHistoricoViaje` importa de `historico/incidencias/ResolucionForm` y `historico/presentacion`. `usePosicionesViajes` conserva a propósito la huella como única dependencia de su `useMemo`.
+- **Pruebas:** se reactivan `DashboardMonitoreo.test.tsx` y `DashboardRoles.test.tsx` (el mapa se sustituye en el primero; la prueba del filtro por cliente queda como `it.todo`), se reescribe `e2e/dashboard-y-expediente.spec.ts` y se agregan `marcasMapa.test.ts` y `DashboardMapaViajes.test.tsx`. `tsconfig.node.json` incluye `e2e` en el chequeo de tipos; por eso `e2e/screen-navigation.spec.ts` usa `element.ownerDocument.activeElement === element` y evita el error TS2584.
+  **Decisiones:** una lectura por viaje (N lecturas) hasta que exista la lectura de flota. La fila de la lista es por viaje, no por unidad. Los KPIs se conservan en la cabecera. Sin búsqueda por económico o placas por ahora.
+  **Pendientes:** el panel inferior se recorta con el aviso «Sin señal» (tope de 16 rem) y la etiqueta «Fecha y hora del servidor» se trunca; sin revisión responsive ni de roles distintos de administrador y monitorista; colores de vidrio fijos en CSS (BRECHA-UI) y selectores frágiles `_footer_` y `_badge_` en pruebas.
+  **Verificación:** `tsc --build`, `eslint --max-warnings=0` y `prettier --check` sin errores. `vitest`: 160 archivos, 2231 pruebas pasan, 1 `todo` y 1 falla solo con el `.env.local` local (`MapaPosiciones.test.tsx` espera INEGI y el entorno local usa OpenStreetMap; no falla sin ese archivo). `playwright e2e/dashboard-y-expediente.spec.ts`: 3 de 3.
+  **Archivos modificados:**
+- `src/features/monitoreo/dashboard/` (`DashboardMonitoreo.tsx`, `marcasMapa.ts`, `MensajeVacio.tsx`, `TarjetaViajes.tsx`, `FiltrosDashboard.tsx`, `FilaKpis.tsx`, `TarjetaKpi.tsx`, `MenuAccionesViaje.tsx`, `PanelDetalleViaje.tsx`, `PanelHistoricoViaje.tsx`, `PanelRutaViaje.tsx`, `RegistroLista.tsx`, `registroLista.module.css`, `ToastsDashboard.tsx`, `useAvisosDashboard.ts`, `filtrosViajes.ts`)
+- `src/features/viajes/posiciones/` (`MapaPosiciones.tsx`, `usePosicionesViajes.ts`, `textoHoraPosicion.ts`, `estadosEnCurso.ts`), `src/mocks/posiciones.ts`, `src/styles/globals.css`
+- `src/components/layout/` (`SesionSidebar.tsx`, `AppShell.tsx`, `NavigationSidebar.tsx`, `index.ts`; se elimina `SessionTopbar.tsx`), `tsconfig.node.json`
+- `tests/viajes/` (`DashboardMonitoreo`, `DashboardRoles`, `DashboardMapaViajes`, `marcasMapa`, `MapaPosiciones`), `tests/layout/`, `e2e/dashboard-y-expediente.spec.ts`, `e2e/screen-navigation.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:16 09:50
+
+**Resumen:** Modo mock: ninguna operación acepta una petición sin token válido. Se elimina `permitirSinToken` de `autorizarMock`; viajes, conversaciones, emergencias y clientes responden 401 `no_autorizado` con la forma `{ codigo, mensaje }`.
+**Cambios:**
+
+- **`src/mocks/autorizacion.ts`:** `autorizarMock` ya no recibe opciones.
+- **`alcance.ts`, `handlers.ts`, `emergencias.ts`:** se quitan las 17 llamadas con `{ permitirSinToken: true }`. El 403 por rol sigue saliendo del token.
+- **`BandejaConversaciones.test.tsx`:** firma la sesión con `mockAccessToken(rol)` en lugar de `'token-de-prueba'`.
+- **`tests/mocks/erroresBff.test.ts`:** 32 pruebas de 401 sin token (viajes, conversaciones, emergencias y clientes).
+  **Verificación:** `bff.yaml` tracer.53 declara 401 en las operaciones de conversaciones, mensajes, emergencias y `listarClientes`. `typecheck`, `lint` y `vitest run` sin errores (158 archivos, 2257 pruebas).
+  **Archivos modificados:** `src/mocks/autorizacion.ts`, `alcance.ts`, `handlers.ts`, `emergencias.ts`, `tests/conversaciones/BandejaConversaciones.test.tsx`, `tests/mocks/erroresBff.test.ts`, `CHANGELOG.md`
+
+## 2026:12:15 16:41
+
+**Resumen:** Refactor sin cambio de comportamiento, Fase 1 de «Detalle y histórico del viaje: separar secciones y unificar avisos». Un solo mecanismo de avisos con limpieza de temporizadores y `HistoricoViaje` dividido por sección. El detalle del viaje queda para la Fase 2.
+**Cambios:**
+
+- **`src/lib/avisos` (nuevo):** `useAvisos` (lista de avisos, `avisar` con variante por defecto `error` y `duracionMs` opcional, 4 s por defecto; `cerrar`) y `ContenedorAvisos`. Reemplaza el manejo de toasts propio del histórico. El cierre automático lo programa cada `Toast` de `@ai27-tech/ui` con `duration`, que cancela su temporizador al desmontarse; ya no se actualiza estado de un componente desmontado.
+- **`HistoricoViaje`:** pasa de 767 a 240 líneas y queda como composición. Se separan estados de pantalla (`estadosPantalla.tsx`), presentación (`presentacion.ts`), `useAhora`, `CargaBloques`, `useAvisarFallo`, la bitácora (`BitacoraLista`, `useNotaBitacora`), las estadías (`EstadiasTabla`, `useEstadias`) y las incidencias (`IncidenciasLista`, `ResolucionForm`, `useIncidencias`). Mismo marcado, textos y permisos. Ningún archivo de `historico/` ni de `src/lib/avisos/` supera 400 líneas.
+- **Spec:** `.kiro/specs/viajes-secciones-y-avisos/` con requisitos, diseño, tareas y brechas. Decisiones del Lead del 2026-12-15 incorporadas (límite de 400 líneas acotado a `detalle/`, `historico/` y `src/lib/avisos/`; merge y no rebase de `pf-wfi-d`; rama `chore/`; prueba de caracterización del orden de avisos antes de extraer el detalle).
+  **Verificación:** `typecheck`, `lint` y `vitest run` completos sin errores (158 archivos, 2225 pruebas, tras traer `pf-wfi-d` con #42 y #57). Las 48 pruebas del histórico pasan sin cambios en su lógica; se agregan 9 pruebas del mecanismo de avisos con temporizadores falsos.
+  **Pendientes registrados en el spec:** Fase 2 (detalle) y, antes de cerrar la tarjeta, actualizar el criterio de aceptación, crear la tarjeta de seguimiento para `CrearViaje.tsx` y `FichaTecnicaViaje.tsx`, y reestimar por fase.
+  **Archivos modificados:**
+- Código nuevo: `src/lib/avisos/useAvisos.ts`, `src/lib/avisos/ContenedorAvisos.tsx`, `src/lib/avisos/index.ts`, `src/features/viajes/historico/estadosPantalla.tsx`, `presentacion.ts`, `useAhora.ts`, `CargaBloques.tsx`, `tiposSeccion.ts`, `useAvisarFallo.ts`, `bitacora/BitacoraLista.tsx`, `bitacora/useNotaBitacora.ts`, `estadias/EstadiasTabla.tsx`, `estadias/useEstadias.ts`, `incidencias/IncidenciasLista.tsx`, `incidencias/ResolucionForm.tsx`, `incidencias/useIncidencias.ts`
+- Código editado: `src/features/viajes/historico/HistoricoViaje.tsx`
+- Pruebas nuevas: `src/lib/avisos/avisos.test.tsx`
+- Spec: `.kiro/specs/viajes-secciones-y-avisos/` (`.config.kiro`, `requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
+- `CHANGELOG.md`
+
+## 2026:12:14 14:00
+
+**Resumen:** E8-T22: ajustes de la revisión del Lead al mapa de posiciones de la escolta (PR #42).
+**Cambios:**
+
+- **Ubicación:** la sección queda debajo de las columnas del detalle; se retira el TODO de `DetalleViaje.tsx`.
+- **Velocidad:** se muestra sin unidad (`textoVelocidad` ya no pinta `km/h` ni recibe la fuente).
+- **`503` o error degradado:** si había posiciones, se conservan marcas y lista con la etiqueta «Última posición conocida» (`Badge` en la lista, segunda línea en la etiqueta de la marca, `title`/`aria-label` del marcador). El aviso ya no dice que el seguimiento GPS no está disponible: dice que no se pudo consultar o actualizar la posición. Los demás errores conservan el error genérico con reintento. `usePosicionesViaje` expone `ultimaConocida`.
+- **Mapa base:** INEGI es el mapa base de producción (DEC-174) y `VITE_MAPA_BASE_*` conserva el respaldo. Se retira el preajuste de OpenStreetMap: `xyz` queda como tipo genérico que exige URL y atribución, y sin ellas cae en INEGI (respuesta del Lead al brief, opción A). Se actualizan `.env.example` y el spec. El comentario de `MapaPosiciones.tsx` cita DEC-174 en lugar del TODO de proveedor abierto.
+- **Escolta:** se corrige el comentario de `usePosicionesViaje`: comparte la clave `['viaje', id, 'escolta']` con `useFichaTecnica` y se revalida en cada montaje.
+- **Pruebas:** `503` sin lectura previa, `503` después de una lectura exitosa (etiqueta y retiro al recuperarse), etiqueta de la marca sin reencuadre, `xyz` incompleto que cae en INEGI y `xyz` completo con el origen configurado.
+
+- **Movimiento y dirección (DEC-165, actualización de la tarjeta):** cada unidad muestra su estado junto a la hora: «En marcha», «Detenido», «Estacionado desde HH:MM» o «Sin señal desde HH:MM». `estacionado` va neutro; `sin_senal` lleva advertencia con icono y texto, sin notificaciones. La dirección va debajo de la hora solo si viene. Los textos son los de DEC-171 #2 y quedan por confirmar para el panel. Mocks `posicionesMovimientoDemo` con los cuatro estados, una unidad sin `movimiento` y direcciones ficticias; `VJ-1001` los sirve en `dev:mock`.
+- **Decisiones:** DEC-175 registrada en el repo de contexto.
+
+**Archivos modificados:**
+
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,MapaPosiciones.tsx,usePosicionesViaje.ts,formatoPosicion.ts,configMapaBase.ts}`, `src/lib/contracts/posiciones.ts`, `src/mocks/posiciones.ts`, `.env.example`
+- Pruebas: `tests/viajes/PosicionesViaje.test.tsx`, `tests/viajes/MapaPosiciones.test.tsx`, `tests/viajes/configMapaBase.test.ts`
+- Spec: `.kiro/specs/e8-t22-mapa-posiciones-escolta/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`)
+- `CHANGELOG.md`
+
+## 2026:12:11 10:00
+
+**Resumen:** E2-T14: condición «Sin señal» en el detalle del viaje. El panel muestra el aviso con su hora de apertura, retira el falso «Sin incidencias» y refresca el detalle mientras el viaje está en curso para reflejar la apertura y el cierre automáticos.
+**Cambios:**
+
+- **`DetalleViaje`:** aviso `Alert` con título «Sin señal» y `abierta_en` formateada con `formatearFechaHora`. Convive con el aviso de `INCIDENCIA` y no se cierra a mano: desaparece cuando el `bff` deja de devolver la condición.
+- **`ViajeShell`:** «Sin incidencias» solo aparece cuando `condiciones_activas` está vacío. Con `SIN_SENAL` u otra condición se muestran los badges y desaparece el neutro.
+- **`useDetalleViaje` / `detailRefresh`:** refresco de 15 s solo en `EN_EMBARQUE`, `EN_TRANSITO`, `EN_DESTINO` y `EN_DESCARGA`; se pausa con la pestaña oculta. Un fallo genérico de refresco conserva el último detalle válido. Con `401`, `403` o `404` el refresco se detiene y el hook deja de entregar el viaje y las condiciones previos; `ViajeShell` ya no necesita su propio filtro.
+- **Dato desactualizado (decisión del Lead, PR #56):** tras dos fallos seguidos del refresco, `DetalleViaje` muestra el aviso «No se pudo actualizar» sobre el último detalle recibido; se retira con el primer refresco exitoso. `refreshFailures.ts` lleva la cuenta por `QueryClient` y viaje, compartida por `ViajeShell` y `DetalleViaje`; `401`, `403` y `404` no cuentan.
+- **Pruebas:** helper de cadencia (12 casos), contador de fallos (4 casos) y `SinSenalDetalle.test.tsx` (16 casos), con el aviso de dato desactualizado tras dos fallos y su retiro al recuperarse: aviso, fecha, encabezado, incidencia sola, ambas condiciones y sus badges, apertura/cierre por refresco, terminal sin intervalo, `500` en refresco con datos conservados y petición contada, reintento en el ciclo siguiente, `403` inicial sin repetición en 30 s, `403` y `404` en refresco que retiran los datos previos y detienen el polling, pausa con la pestaña oculta y condición desconocida.
+
+**Verificación:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (151 archivos, 2137 pruebas) y `pnpm build:mock` sin errores. En la corrida completa, `CrearViajeRoles.test.tsx` falló una vez por tiempo; pasa sola (10 de 10, dos corridas) y no toca archivos de este cambio.
+
+**Pendientes registrados en el spec:** GPS caído con «Sin incidencias» (DEC-170, se atiende en E2-T15) y plazo de 60 s → 90 s en E1-HU-040/E2-T14. El Lead confirmó el texto y la variante `warning` del aviso «Sin señal» y la cadencia de 15 s (PR #56, 2026-12-14).
+
+**Archivos modificados:**
+
+- Código: `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/detalle/useDetalleViaje.ts`, `src/features/viajes/detalle/detailRefresh.ts`, `src/features/viajes/detalle/refreshFailures.ts`, `src/features/viajes/ViajeShell.tsx`
+- Pruebas: `src/features/viajes/detalle/detailRefresh.test.ts`, `src/features/viajes/detalle/refreshFailures.test.ts`, `tests/viajes/SinSenalDetalle.test.tsx`
+- Spec: `.kiro/specs/e2-t14-condicion-sin-senal/` (`.config.kiro`, `requirements.md`, `design.md`, `tasks.md`)
+- `CHANGELOG.md`
+
+## 2026:12:11 04:30
+
+**Resumen:** Título de la pestaña y foco al cambiar de pantalla. Cada ruta conocida actualiza `document.title` con su nombre y el sufijo institucional; al terminar una navegación, el foco llega al `h1` de la nueva pantalla. Los cambios de filtros, pestañas y conversación seleccionada no roban el foco.
+**Cambios:**
+
+- **`src/lib/navigation/screenMetadata.ts` (nuevo):** resolvedor puro de títulos por ruta, rutas dinámicas con identificador, detalle de solicitud por `?id=` e identidad de pantalla. Rutas desconocidas conservan `AI27 · Panel interno`.
+- **`src/app/shell/ScreenAccessibility.tsx` (nuevo):** mantiene el título y se suscribe a `onRendered` del router para enfocar después de rutas con carga diferida. Enfoca `main h1` o `main` como respaldo; no agrega UI ni regiones vivas.
+- **`src/routes/__root.tsx`:** monta `ScreenAccessibility` antes de `Outlet`.
+- **`BandejaEmergencias.tsx`:** el contador de casos abiertos se compone con el título institucional completo. Al salir ya no restaura un título capturado que podría pisar el de la pantalla destino.
+- **Pruebas:** `screen-metadata.test.ts`, `screen-accessibility.test.tsx` y `e2e/screen-navigation.spec.ts`; se amplía `BandejaEmergencias.test.tsx` con el contador y la salida de la bandeja.
+  **Decisiones:** sin cambios de contrato ni de `@ai27-tech/ui`; no se declara `BRECHA-UI` porque el foco es responsabilidad del portal. `/solicitudes?id=` sí cambia la identidad de pantalla; `vista`, `conversacion`, `seccion`, filtros y paginación no.
+  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (150 archivos, 2147 pruebas) y `playwright e2e/screen-navigation.spec.ts` (1/1) sin errores. Pendiente revisión manual con lector de pantalla; no se declara conformidad WCAG.
+  **Archivos modificados:**
+- `src/app/shell/ScreenAccessibility.tsx`, `src/lib/navigation/screenMetadata.ts`, `src/routes/__root.tsx`, `src/features/emergencias/BandejaEmergencias.tsx`
+- `tests/layout/screen-metadata.test.ts`, `tests/layout/screen-accessibility.test.tsx`, `tests/emergencias/BandejaEmergencias.test.tsx`, `tests/emergencias/polling.test.tsx`, `e2e/screen-navigation.spec.ts`
+- `.kiro/specs/titulo-pestana-foco-navegacion/`, `CHANGELOG.md`
+
+## 2026:12:10 17:51
+
+**Resumen:** E2-T12, cierre de la revisión del PR #54. El filtro «Enlace» solo se ofrece cuando el estado de los enlaces se conoce; si la consulta falla o queda parcial, se retira y limpia su selección. Se corrigieron las citas a DEC-173 y se verificó por qué beta.3 y los ajustes de pruebas viajan juntos.
+**Cambios:**
+
+- **`SeccionVehiculos` / `SeccionCatalogo`:** el filtro «Enlace» desaparece durante carga, error o recorrido parcial de los enlaces vigentes. Si estaba aplicado, se elimina solo esa selección y se conservan las demás; la tabla muestra «Sin dato» y no ofrece el icono.
+- **DEC-173 #6:** con beta.2 el e2e pasa 4/4, pero 3 pruebas unitarias del filtro fallan porque buscan `role="option"`; con beta.3 esas pruebas pasan 30/30. Beta.3 y los ajustes `button` → `option` se quedan juntos por esa evidencia, no por preferencia.
+- **Trazabilidad:** `BRECHAS.md`, `requirements.md` (R11.8/R11.9), `design.md` (D-10/D-11) y comentarios de `enlacesMotive.ts`, `ContadorSinEnlazar.tsx` y `mensajes.ts` alineados con DEC-173.
+- **Pruebas:** nuevos casos para filtro ausente con error o recorrido parcial y para limpiar una selección previa cuando la consulta pasa a error. Se verifica que el filtro de tipo se conserva cuando se retira el de enlace.
+  **Nota:** las entradas anteriores de E2-T12 son bitácora de estados intermedios de la rama; el estado final es el de esta entrada y el de DEC-163, DEC-169 y DEC-173.
+  **Verificación:** `pnpm run typecheck`, `pnpm run lint`, `pnpm run build:mock`, `vitest` (148 archivos, 2105 pruebas) y `playwright` (70 pruebas) sin errores. `prettier --check` de los archivos tocados sin errores.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionCatalogo.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/` (`ContadorSinEnlazar.tsx`, `mensajes.ts`), `src/lib/api/enlacesMotive.ts`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`BRECHAS.md`, `requirements.md`, `design.md`), `CHANGELOG.md`
+
+## 2026:12:10 13:00
+
+**Resumen:** E2-T12, cierre del pendiente de DEC-173 sobre el contador. El contador «N sin enlazar» y el aviso de cifra parcial se ven solo en la pestaña «Vehículos».
+**Cambios:**
+
+- **`Catalogos.tsx`:** el contador de la cabecera y el aviso de página se muestran solo con la pestaña «Vehículos» activa y el permiso de enlace. En «Custodios» no aparecen.
+- **Pruebas:** dos nuevas: el contador desaparece al pasar a «Custodios» y vuelve en «Vehículos», y el aviso de cifra parcial tampoco aparece en «Custodios».
+- **Spec:** `requirements.md` (R11.8), `design.md` (D-10) y `BRECHAS.md` registran la decisión; ya no queda pendiente la visibilidad por pestaña.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 17 archivos, 132 pruebas. `playwright`: specs de catálogos y enlace de Motive en verde.
+  **Archivos modificados:**
+- `src/features/catalogos/Catalogos.tsx`, `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `BRECHAS.md`)
+
+## 2026:12:10 12:00
+
+**Resumen:** E2-T12, respuesta del Lead en DEC-173 (2026-12-10). La tabla de vehículos gana el filtro «Enlace» y el recorrido de «sin enlazar» avisa cuando llega al tope de páginas. Se retira el borrador de la enmienda porque DEC-173 ya está registrada.
+**Cambios:**
+
+- **Filtro «Enlace» (DEC-173 #1):** la tabla de vehículos ofrece «Enlazado» y «Sin enlazar», para los tres roles. «Sin enlazar» deja solo vehículos activos sin enlace vigente; los inactivos y los de estado desconocido no aparecen. Un vehículo de Motive sin par en el catálogo (B2710 y B2711) no está en el filtro: se ve en el selector del modal y en el contador (DEC-173 #2).
+- **Aviso del tope (DEC-173 #5):** `listarSinEnlazar` y `listarEnlacesVigentes` devuelven `{ items, parcial }`. Si el recorrido llega a las 50 páginas con cursor pendiente, el contador muestra «N+ sin enlazar» y un aviso en la página y en el modal dice que hay más pendientes de los cargados y que la cifra es parcial. Con la lista de enlaces vigentes cortada, la tabla muestra «Sin dato».
+- **Spec:** `requirements.md` (R7.1, R7.9, R11.7 a R11.9), `design.md` (D-3, D-10), `tasks.md` (3.11 y 3.12) y `BRECHAS.md` se alinean con DEC-173: el rediseño solo se aparta de DEC-169 #7 y, de forma temporal, de #4 en el contador. Se elimina `DEC-propuesta-rediseno.md`, sustituido por DEC-173.
+- **Pruebas:** filtro «Enlazado» y «Sin enlazar», B2710 fuera del filtro pero en el contador y el selector, contador «50+» con el aviso de cifra parcial, aviso ausente con la lista completa, y el recorrido devuelve `parcial` en el tope y no con un cursor repetido.
+  **Decisiones:** `@ai27-tech/ui` `0.3.0-beta.3` y los ajustes de pruebas de `roster`, `solicitudes` y `viajes` se quedan juntos porque las pruebas del filtro buscan `role="option"`: con beta.2 fallan 3; con beta.3 pasan 30/30 (DEC-173 #6). El e2e pasa con beta.2 (4/4), así que la diferencia es el marcado del selector que consumen las pruebas. El contador y su aviso se ven solo en «Vehículos» (DEC-173 #4).
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2101 pruebas; una prueba de `BandejaConversaciones` falló de forma intermitente y pasa sola (54 de 54, dos corridas). `playwright`: 70 de 70.
+  **Archivos modificados:**
+- `src/lib/api/enlacesMotive.ts`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/enlaceMotive/` (`AvisoSinEnlazarParcial.tsx`, `ContadorSinEnlazar.tsx`, `EnlaceMotiveDialog.tsx`, `useEnlaceMotive.ts`)
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `tests/catalogos/enlaceMotive/enlacesMotiveApi.test.ts`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`; se elimina `DEC-propuesta-rediseno.md`)
+
+## 2026:12:09 00:30
+
+**Resumen:** E2-T12, alineación con DEC-169. Se agrega el tope de páginas (#8) y vuelve el contador «N sin enlazar» de la cabecera (#4). La única diferencia que queda con la decisión es la tarjeta «sin enlazar» sobre la tabla (#7).
+**Cambios:**
+
+- **Tope de páginas:** `MAX_PAGINAS` = 50 en el recorrido de `listarVehiculosMotiveSinEnlazar` y `listarEnlacesMotive`. Se suma al corte por cursor `null` o repetido. No se pide un tamaño de página: el contrato no tiene parámetro de límite y el servidor decide (hasta 100).
+- **Contador:** `ContadorSinEnlazar` vuelve a la cabecera de Catálogos para `administrador`, `coordinador` y `jefe_operativo`: `Badge` neutro «N sin enlazar», sin número mientras carga o si falla, «0 sin enlazar» con la lista vacía. Usa la misma consulta del selector del modal. En ese momento «en reserva» seguía sin criterio; DEC-173 #3 lo fijó después y #4 mantiene temporalmente el conteo de todos los pendientes.
+- **Spec:** `requirements.md` (R11.7 y R11.8), `design.md` (D-4, D-10, capas), `tasks.md` (3.10 y 4.3), `BRECHAS.md` y `DEC-propuesta-rediseno.md` ahora solo enmiendan DEC-169 #7.
+- **Pruebas:** prueba del tope de páginas, cuatro del contador (cabecera, baja al enlazar, «0 sin enlazar», falla sin número), no se muestra al monitorista, y vuelve la propiedad «contador coherente». El e2e comprueba «4 sin enlazar».
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 148 archivos, 2096 pruebas. `playwright`: 70 de 70.
+  **Archivos modificados:**
+- `src/lib/api/enlacesMotive.ts`, `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/enlaceMotive/ContadorSinEnlazar.tsx`
+- `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`, `DEC-propuesta-rediseno.md`)
+
+## 2026:12:08 23:30
+
+**Resumen:** E2-T12, cierre previo al PR. Si fallan los enlaces vigentes, la tabla ya no dice «Sin enlazar» para todos los vehículos. El spec se actualiza al diseño final y a que DEC-169 ya está registrada.
+**Cambios:**
+
+- **`CeldaMotive`:** nuevo estado «Sin dato» cuando `listarEnlacesMotive` falla. `SeccionVehiculos` oculta entonces el icono de «Acciones». Antes, un error se veía como «Sin enlazar» en todas las filas.
+- **`requirements.md`:** se reescriben R2, R7 y R11 y los escenarios afectados para el diseño final (tabla con estado, icono en «Acciones», modal con sugerencias y confirmación en línea, esqueleto con la forma del modal). Se retiran la lista «sin enlazar» y el contador.
+- **`design.md`:** capas, decisiones D-2, D-3, D-4, D-5, D-7 y D-10, flujo del modal, componentes, mocks, propiedades (la 8 pasa a «estado coherente en la tabla») y estrategia de pruebas.
+- **`tasks.md`:** las tareas 3.3, 4.1, 4.2 y 4.3 quedan marcadas como reemplazadas y se agregan las 3.6 a 3.9.
+- **DEC-169:** ahora está registrada en `ai27-platform-context` (`892108a`). Se corrigen las citas en `requirements.md`, `design.md`, `BRECHAS.md`, `tasks.md` y en `ordenSinEnlazar.ts`.
+- **`DEC-propuesta-rediseno.md` (nuevo):** borrador de DEC-173 que enmienda DEC-169 #4 y #7. No se escribió nada en el repo de contexto.
+- **Pruebas:** nueva prueba de la tabla con los enlaces vigentes en error.
+  **Decisiones:** el rediseño (sin tarjeta «sin enlazar» ni contador) se aparta de DEC-169 #4 y #7, que están registradas. Queda pendiente de confirmar con el Lead antes de abrir el PR.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest` completo: 2088 de 2089 (falló una prueba de `BandejaConversaciones`, ajena a este cambio, que pasa sola: 54 de 54). `playwright`: 70 de 70. Después de los últimos cambios, `vitest` de `tests/catalogos` y `src/lib` (604 pruebas) y los 7 e2e de catálogos y enlace pasan.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`, `src/features/catalogos/enlaceMotive/ordenSinEnlazar.ts`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+- `.kiro/specs/e2-t12-enlace-vehiculos-motive/` (`requirements.md`, `design.md`, `tasks.md`, `BRECHAS.md`, `DEC-propuesta-rediseno.md`)
+
+## 2026:12:08 23:00
+
+**Resumen:** E2-T12, esqueleto de carga del modal «Vehículo en Motive». Ahora repite la estructura del contenido real, así que al llegar los datos nada se mueve.
+**Cambios:**
+
+- **`EsqueletoEnlace.tsx` (nuevo):** `EsqueletoModalEnlace` dibuja el resumen en dos columnas (4 campos con etiqueta y valor), las dos pestañas, el selector con su etiqueta y la fila de botones. `EsqueletoSelector` es el selector solo. Usan `Skeleton`, `Grid`, `Inline` y `Stack` de la librería.
+- **`EnlaceMotiveDialog`:** reemplaza los dos `SkeletonText` genéricos: el esqueleto completo mientras llega el enlace y `EsqueletoSelector` mientras llega la lista de vehículos de Motive. El esqueleto tiene `role="status"`, `aria-busy` y el nombre «Cargando enlace».
+- **Pruebas:** nueva prueba que retiene la respuesta del enlace, comprueba la forma del esqueleto (8 + 2 + 2 + 2 bloques, sin pestañas) y que luego aparece el contenido.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 118 pruebas.
+  **Archivos modificados:**
+- `src/features/catalogos/enlaceMotive/EsqueletoEnlace.tsx`, `src/features/catalogos/enlaceMotive/EnlaceMotiveDialog.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 22:30
+
+**Resumen:** E2-T12, tercer ajuste de la tabla de vehículos. El estado de enlace y el vehículo de Motive al que está enlazado pasan a dos columnas separadas.
+**Cambios:**
+
+- **`SeccionVehiculos`:** la columna «Motive» muestra solo el estado («Enlazado», «Sin enlazar» o «No aplica») y la columna nueva «ID en Motive» muestra el `vehicle_id` al que está enlazado, o «—» si no tiene enlace o está inactivo.
+- **`CeldaMotive.tsx`:** exporta `CeldaMotive` (estado) y `CeldaIdMotive` (`vehicle_id`); ambas son solo informativas y usan el mismo `Skeleton` mientras llegan los enlaces.
+- **Pruebas:** la prueba del estado en la tabla verifica la columna nueva y que el estado y el `vehicle_id` están en celdas distintas.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: 7 de 7 en los specs de enlace de Motive y catálogos.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 22:00
+
+**Resumen:** E2-T12, segundo ajuste de la tabla de vehículos. La columna «Motive» vuelve a ser solo informativa y el icono de enlace va antes que «Editar» en «Acciones».
+**Cambios:**
+
+- **`CeldaMotive`:** se quita el botón. Con enlace muestra «Enlazado» y el `vehicle_id` como texto; sin enlace, «Sin enlazar»; inactivo, «No aplica».
+- **`SeccionVehiculos`:** en «Acciones», el icono de Motive (`AccionMotive`) va primero y «Editar» después, para que la columna se vea igual en todas las filas. El icono es ahora la única entrada al modal de enlace.
+- **Pruebas:** el nombre accesible del icono para un vehículo enlazado es «Cambiar o quitar el enlace de …». Se reemplazan las pruebas del estado pulsable por una que verifica el orden del icono antes de «Editar» y que la celda «Motive» no contiene botones.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: specs de catálogos y de enlace de Motive, todos en verde.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `tests/catalogos/enlaceMotive/tecladoDialogos.test.tsx`, `e2e/enlace-motive.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:08 21:30
+
+**Resumen:** E2-T12, ajuste de la tabla de vehículos. Enlazar se opera desde un icono en la columna «Acciones», y el estado de la columna «Motive» se puede pulsar cuando el vehículo está enlazado.
+**Cambios:**
+
+- **`AccionMotive` (nuevo):** botón de solo icono (`Link2` de `lucide-react`) en «Acciones», con nombre accesible: «Enlazar P-102 · … con Motive» sin enlace y «Cambiar o quitar el enlace de P-101 · …» con enlace. Un vehículo inactivo no lo muestra. Ya no hay botón «Enlazar» o «Gestionar» dentro de la columna «Motive».
+- **`CeldaMotive`:** sin enlace muestra «Sin enlazar» como antes; con enlace, «Enlazado» y el `vehicle_id` forman un botón que abre el mismo modal.
+- **`SeccionVehiculos`:** la columna «Acciones» ahora aparece con `catalogos.escribir` o con `catalogos.enlazarMotive`. «Editar» sigue visible solo con `escribir`, así que el jefe operativo ve el icono sin «Editar».
+- **Pruebas:** se reemplaza la prueba de «Enlazar»/«Gestionar» por dos: el icono de «Acciones» y el estado pulsable abren el mismo modal, y sin enlace el estado no se pulsa.
+  **Verificación:** `pnpm typecheck` y `pnpm lint` sin errores. `vitest` de `tests/catalogos`: 16 archivos, 117 pruebas. `playwright`: 37 de 37 en los specs de catálogos, enlace de Motive y acciones por rol.
+  **Archivos modificados:**
+- `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/AccionMotive.tsx`, `src/features/catalogos/enlaceMotive/CeldaMotive.tsx`
+- `tests/catalogos/enlaceMotive/EnlaceMotive.test.tsx`, `CHANGELOG.md`
+
+## 2026:12:08 21:00
+
+**Resumen:** E2-T12, rediseño del flujo de enlazar. La tabla de vehículos solo muestra el estado de enlace de cada vehículo y toda la operación (enlazar, cambiar, quitar, historia) pasa a un solo modal. Todo con componentes de `@ai27-tech/ui`.
+**Cambios:**
+
+- **Tabla:** la columna «Motive» muestra «Enlazado» con el `vehicle_id` (verde) o «Sin enlazar» (neutro, sin tono de alerta), o «No aplica» si el vehículo está inactivo, y un botón «Enlazar» o «Gestionar» que abre el modal. El estado sale de un solo `listarEnlacesMotive` con `solo_vigentes=true`.
+- **Modal «Vehículo en Motive»:** resumen del vehículo y su estado, y dos pestañas: «Enlace» (selector y acciones) e «Historia». La confirmación de cambiar y quitar es una alerta dentro del mismo modal, ya no un segundo modal.
+- **Sugerencias:** el modal marca como «Sugerido» y lista primero los vehículos de Motive cuyo número coincide con el económico del vehículo, con un aviso. Nunca se preseleccionan.
+- **Se eliminan:** la lista «Vehículos de Motive sin enlazar» encima de la tabla, el contador «N sin enlazar» de la cabecera y `ConfirmarEnlaceDialog`, con sus componentes de apoyo (`SeccionSinEnlazar`, `FilaSugerencias`, `SelectorVehiculoCatalogo`, `vehiculosSinEnlace`, `ContadorSinEnlazar`).
+- **Nuevos:** `CeldaMotive` y `EstadoEnlace`. `EnlaceVigente` pasa a ser el resumen del modal.
+- **Pruebas:** se reescriben las de componentes, el teclado de diálogos y el e2e. De las propiedades se adaptan la 1, 6, 8 (ahora «estado coherente en la tabla») y 9, y se retira `contadorCoherente`.
+  **Decisiones:** cambio pedido por quien revisa el flujo. Queda fuera de pantalla lo que `requirements.md` pide en R7 (lista con columnas de muestras y VIN) y R11 (contador); los vehículos de Motive sin coincidencia en el catálogo ya solo se ven en el selector del modal. El spec (`requirements.md`, `design.md`) sigue sin actualizarse con este cambio.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 147 archivos, 2087 pruebas. `playwright test`: 70 de 70.
+  **Archivos modificados:**
+- `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/enlaceMotive/*`
+- `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `.kiro/specs/e2-t12-enlace-vehiculos-motive/tasks.md`, `CHANGELOG.md`
+
+## 2026:12:08 20:00
+
+**Resumen:** E2-T12: enlace de vehículos de Motive en `/catalogos` (DEC-163, E5-HU-039). Cada vehículo tiene una sección «Vehículo en Motive» para enlazar, cambiar y quitar, y la pestaña «Vehículos» muestra la lista «Vehículos de Motive sin enlazar» con sugerencias por económico. Lo operan `jefe_operativo`, `coordinador` y `administrador`.
+**Cambios:**
+
+- **`package.json`:** `@ai27-tech/contracts` sube de `0.1.0-tracer.48` a `0.1.0-tracer.55` (B-4, aprobado por el Lead). Sin cambios de código por la subida.
+- **Permisos:** capacidad `catalogos.enlazarMotive` (`JO`, `COO`, más `ADM`) y `puedeEnlazarMotive`, independiente de `catalogos.escribir`.
+- **`src/lib/contracts/enlacesMotive.ts` y `src/lib/api/enlacesMotive.ts`:** tipos re-exportados del contrato y wrapper de las seis operaciones (el cuerpo de crear y cambiar lleva solo `vehicle_id`).
+- **`src/features/catalogos/enlaceMotive/`:** hooks, mensajes, orden por `number` con vacíos al final (D-9), diálogo «Vehículo en Motive», confirmaciones de cambiar y quitar, lista «sin enlazar» con sugerencias 0, 1 y N, y contador neutro «N sin enlazar» en la cabecera.
+- **`SeccionVehiculos.tsx` y `Catalogos.tsx`:** columna «Motive» visible con la nueva capacidad (el jefe operativo la ve sin «Editar»), lista montada encima de la tabla y contador en la cabecera.
+- **`src/mocks/enlacesMotive.ts`:** las seis rutas con la precedencia de errores del contrato; los `409` sin `codigo`. `src/mocks/roster.ts` suma tres vehículos al catálogo mock (B2474 y B2475, este repetido) para ejercitar las sugerencias, así que el catálogo pasa de 12 a 15 vehículos.
+- **Pruebas:** `tests/catalogos/enlaceMotive/` (unitarias, componentes, nueve propiedades y teclado de diálogos) y `e2e/enlace-motive.spec.ts`. Se actualizan los conteos de vehículos en `tests/catalogos/Catalogos.test.tsx` y `e2e/solicitudes-y-catalogos.spec.ts`.
+  **Decisiones:** el `409` usa un mensaje genérico con prevención en la interfaz (B-1). `ConfirmDialog` se compone con `Modal` y `Button` hasta que la librería lo publique (B-2). B2710 y B2711 no se separan (B-6). Las decisiones del Lead del 2026-12-08 se citan como DEC-169, aún no registrada en el repo de contexto. Pendiente: la tarea 5.6 (e2e con `demo.sh up --gps`) sigue bloqueada hasta que `core` suba los pines.
+  **Verificación:** `pnpm typecheck`, `pnpm lint` y `pnpm build:mock` sin errores. `vitest`: 147 archivos, 2089 pruebas. `playwright test`: 70 de 70.
+  **Archivos modificados:**
+- `package.json`, `pnpm-lock.yaml`, `CHANGELOG.md`
+- `src/lib/permisos/capacidades.ts`, `src/lib/permisos/permisos.test.ts`, `src/lib/contracts/enlacesMotive.ts`, `src/lib/api/enlacesMotive.ts`
+- `src/features/catalogos/Catalogos.tsx`, `src/features/catalogos/SeccionVehiculos.tsx`, `src/features/catalogos/afordancias.ts`, `src/features/catalogos/enlaceMotive/*`
+- `src/mocks/enlacesMotive.ts`, `src/mocks/handlers.ts`, `src/mocks/roster.ts`
+- `tests/catalogos/Catalogos.test.tsx`, `tests/catalogos/enlaceMotive/*`, `e2e/enlace-motive.spec.ts`, `e2e/solicitudes-y-catalogos.spec.ts`
+
 ## 2026:12:08 19:00
 
 **Resumen:** Ajustes a la revisión del PR #52 (seis comentarios en línea). La matriz y los e2e vuelven a coincidir: la fila de «Pasar a» estaba mal para el administrador y la de histórico prometía más de lo que se probaba. El e2e pasa de 64 a 66 pruebas.
@@ -323,6 +824,18 @@
 - `src/features/viajes/evidencia/` (`urlDescarga.ts`, `validarArchivo.ts`, `useEvidenciaViaje.ts`, `EvidenciaViaje.tsx`, `SubirEvidencia.tsx`)
 - `tests/lib/redireccion.test.ts`, `tests/sesion/loginRedirect.test.ts`, `tests/viajes/validacionEvidencia.test.ts`, `tests/viajes/EvidenciaViaje.test.tsx`
 - `CHANGELOG.md`
+
+## 2026:12:04 11:00
+
+**Resumen:** El mapa de posiciones de la escolta deja su formateador propio de hora y antigüedad y usa `src/lib/fechas.ts` (DEC-156 #6-#7), el único módulo de fechas del panel. Se funde `pf-wfi-d` con el PR 43, que ya corrigió la fecha de la tarjeta de servicio.
+
+**Cambios:**
+
+- **Posiciones:** la hora usa `formatearFechaHora` y la antigüedad `formatearRelativo`. Se borran `formatearHoraPosicion` y `antiguedadPosicion` de `formatoPosicion.ts`; quedan `textoRumbo` y `textoVelocidad`, que no son fechas.
+- **Formato visible:** la hora no cambia (`30 nov 2026, 14:05`). La antigüedad pasa de "hace 45 s" a "hace un momento" (menos de 1 min), y a partir de 24 h ya no se repite entre paréntesis.
+- **Pruebas:** `PosicionesViaje.test.tsx` ajustada. La prueba de formato del detalle en `FechaHoraYEta.test.tsx` se conserva: `pf-wfi-d` no prueba el detalle renderizado.
+  **Archivos modificados:**
+- `src/features/viajes/posiciones/{SeccionPosicionesViaje.tsx,formatoPosicion.ts}`, `tests/viajes/PosicionesViaje.test.tsx`, `CHANGELOG.md`
 
 ## 2026:12:03 19:00
 
