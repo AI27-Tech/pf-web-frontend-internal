@@ -10,7 +10,17 @@
 - **`BandejaViajes`:** el error y el 403 ya no reemplazan la página; el encabezado y el filtro siguen visibles. El vacío con filtro activo muestra «Sin resultados» con «Limpiar filtro», y sin filtro conserva «Sin viajes» (con «Crear viaje» si el rol puede). Con filtro activo ya no se consulta el alcance propio.
 - **Pruebas:** `EstadosCompartidos.test.tsx` y `BandejaViajesEstados.test.tsx`.
 - **Sin cambio:** textos de error y de permiso de la bandeja, rutas, roles y contrato.
-  **Archivos modificados:** `src/components/estados/*`, `src/components/feedback/BloqueError.tsx`, `src/features/viajes/BandejaViajes.tsx`, `tests/feedback/EstadosCompartidos.test.tsx`, `tests/viajes/BandejaViajesEstados.test.tsx`, `CHANGELOG.md`
+  **Archivos modificados:**
+- `src/components/estados/EstadoCarga.tsx`
+- `src/components/estados/EstadoVacio.tsx`
+- `src/components/estados/EstadoError.tsx`
+- `src/components/estados/NoEncontrado.tsx`
+- `src/components/estados/index.ts`
+- `src/components/feedback/BloqueError.tsx`
+- `src/features/viajes/BandejaViajes.tsx`
+- `tests/feedback/EstadosCompartidos.test.tsx`
+- `tests/viajes/BandejaViajesEstados.test.tsx`
+- `CHANGELOG.md`
 
 ## 2026:12:22 12:45
 
