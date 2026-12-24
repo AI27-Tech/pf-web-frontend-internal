@@ -12,24 +12,12 @@
 
 import { useEffect } from 'react';
 
-import {
-  Alert,
-  Button,
-  Card,
-  CardBody,
-  EmptyState,
-  FilterBar,
-  Inline,
-  PageHeader,
-  SkeletonText,
-  Stack,
-  Table,
-} from '@ai27-tech/ui';
+import { Button, FilterBar, Inline, PageHeader, Stack, Table } from '@ai27-tech/ui';
 import type { FilterDefinition } from '@ai27-tech/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 
-import { BloqueError } from '@/components/feedback/BloqueError';
+import { EstadoCarga, EstadoError, EstadoVacio, SinPermiso } from '@/components/estados';
 import { useSession } from '@/context/SessionContext';
 import { puede } from '@/lib/permisos';
 import { ESTADOS_VIAJE, EstadoViaje } from '@/lib/contracts/viajes';
@@ -64,8 +52,10 @@ export function BandejaViajes() {
   const navigate = useNavigate();
   const columnasViaje = obtenerColumnasViaje();
   // B-04: solo con la lista vacía y un rol que tiene alcance propio se pregunta cuáles son sus
-  // clientes. Con cualquier otro rol la petición no se emite.
-  const listaVacia = !b.cargando && b.error === null && b.filas.length === 0;
+  // clientes. Con cualquier otro rol la petición no se emite. Con un filtro activo, la lista
+  // vacía se explica por el filtro y no por el alcance.
+  const listaVacia =
+    !b.cargando && b.error === null && b.filas.length === 0 && !b.estadoSeleccionado;
   const alcance = useMiAlcance(listaVacia && puede(usuario?.rol, 'alcance.leerPropio'));
 
   // Requirement 7.3: un 401 no pinta el error genérico del listado; se delega al flujo de
@@ -75,16 +65,18 @@ export function BandejaViajes() {
     return <DelegacionSesion />;
   }
 
-  // Un 403 no es sesión vencida: se avisa la falta de permiso y la sesión sigue.
-  if (b.esProhibido) {
-    return <SinPermiso />;
-  }
-
-  // Requirement 7.1/7.2: cualquier otro fallo muestra error + reintento (filtro vigente).
-  if (b.error) {
-    return <EstadoError onReintentar={b.reintentar} />;
-  }
-
+  // Requirement 7.1/7.2: un fallo se muestra en lugar de la tabla; el encabezado y el filtro
+  // siguen visibles y el reintento conserva el filtro vigente. Un 403 no es sesión vencida:
+  // se avisa la falta de permiso y la sesión sigue.
+  const fallo = b.esProhibido ? (
+    <SinPermiso descripcion="No tienes permiso para ver el listado de viajes." />
+  ) : b.error ? (
+    <EstadoError
+      error={b.error}
+      mensaje="No se pudo cargar el listado de viajes."
+      onReintentar={b.reintentar}
+    />
+  ) : null;
   return (
     <Stack gap={4}>
       <PageHeader
@@ -116,14 +108,24 @@ export function BandejaViajes() {
         showActiveFilterChips
       />
 
-      <Table<ViajeVista>
-        columns={columnasViaje}
-        data={[...b.filas]}
-        loading={b.cargando} // Requirement 5.1
-        emptyState={<MensajeVacio alcance={alcance} />} // Requirement 6.1
-        aria-label="Bandeja de viajes"
-        density="comfortable"
-      />
+      {fallo ?? (
+        <Table<ViajeVista>
+          columns={columnasViaje}
+          data={[...b.filas]}
+          loading={b.cargando} // Requirement 5.1
+          emptyState={
+            <MensajeVacio
+              alcance={alcance}
+              hayFiltro={Boolean(b.estadoSeleccionado)}
+              onLimpiarFiltro={() => b.cambiarFiltro(undefined)}
+              puedeCrear={puede(usuario?.rol, 'viaje.crear')}
+              onCrear={() => void navigate({ to: '/viajes/crear' })}
+            />
+          } // Requirement 6.1
+          aria-label="Bandeja de viajes"
+          density="comfortable"
+        />
+      )}
 
       {/*
         Requirement 4: el bff pagina por cursor opaco y no publica su tamaño de página ni
@@ -131,7 +133,7 @@ export function BandejaViajes() {
         (si ya se avanzó) y "Siguiente" (si llegó `cursor_siguiente`). Avanzar usa el
         cursor recibido (Req 4.2); retroceder reusa el cursor visitado.
       */}
-      {(b.pagina > 1 || b.cursorSiguiente) && (
+      {!fallo && (b.pagina > 1 || b.cursorSiguiente) && (
         <Inline gap={2} justify="end" align="center" aria-label="Paginación de viajes">
           <Button
             variant="secondary"
@@ -162,51 +164,62 @@ export function BandejaViajes() {
   );
 }
 
-/** Estado vacío: no hay viajes en el alcance. El filtro sigue visible (Req 6.2). */
-function MensajeVacio({ alcance }: { readonly alcance: ReturnType<typeof useMiAlcance> }) {
-  // B-04: "sin clientes asignados" (el alcance no tiene clientes) es distinto de "sin viajes".
-  if (alcance.isFetching) {
-    return <SkeletonText lines={2} />;
-  }
-  if (alcance.data && alcance.data.clientes_efectivos_ids.length === 0) {
+/**
+ * Estado vacío (Req 6.1/6.2). Con filtro activo, «sin resultados» y «Limpiar filtro»; sin
+ * filtro, «sin viajes» con la acción que corresponde al rol (crear, si tiene la capacidad).
+ */
+function MensajeVacio({
+  alcance,
+  hayFiltro,
+  onLimpiarFiltro,
+  puedeCrear,
+  onCrear,
+}: {
+  readonly alcance: ReturnType<typeof useMiAlcance>;
+  readonly hayFiltro: boolean;
+  readonly onLimpiarFiltro: () => void;
+  readonly puedeCrear: boolean;
+  readonly onCrear: () => void;
+}) {
+  if (hayFiltro) {
     return (
-      <EmptyState
-        title="Sin clientes asignados"
-        description="Todavía no tienes clientes en tu alcance. Pide que te los asignen."
+      <EstadoVacio
+        titulo="Sin resultados"
+        descripcion="Ningún viaje coincide con el filtro."
+        accion={
+          <Button variant="secondary" size="sm" type="button" onClick={onLimpiarFiltro}>
+            Limpiar filtro
+          </Button>
+        }
       />
     );
   }
-  return <EmptyState title="Sin viajes" description="No hay viajes en tu alcance." />;
-}
-
-/**
- * Estado de error con acción de reintento (Req 7.1/7.2). `BloqueError` (Alert danger con
- * el botón Reintentar) va dentro de un `Card`.
- */
-function EstadoError({ onReintentar }: { readonly onReintentar: () => void }) {
+  // B-04: "sin clientes asignados" (el alcance no tiene clientes) es distinto de "sin viajes".
+  if (alcance.isFetching) {
+    return <EstadoCarga etiqueta="Cargando alcance" />;
+  }
+  if (alcance.data && alcance.data.clientes_efectivos_ids.length === 0) {
+    return (
+      <EstadoVacio
+        titulo="Sin clientes asignados"
+        descripcion="Todavía no tienes clientes en tu alcance. Pide que te los asignen."
+      />
+    );
+  }
   return (
-    <Card variant="outlined">
-      <CardBody>
-        <BloqueError
-          mensaje="No se pudo cargar el listado de viajes."
-          onReintentar={onReintentar}
-        />
-      </CardBody>
-    </Card>
+    <EstadoVacio
+      titulo="Sin viajes"
+      descripcion="No hay viajes en tu alcance."
+      accion={
+        puedeCrear ? (
+          <Button variant="primary" size="sm" type="button" onClick={onCrear}>
+            Crear viaje
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }
-
-/** Sin permiso (403): la sesión es válida pero el rol no alcanza al listado. */
-function SinPermiso() {
-  return (
-    <Card variant="outlined">
-      <CardBody>
-        <Alert variant="danger">No tienes permiso para ver el listado de viajes.</Alert>
-      </CardBody>
-    </Card>
-  );
-}
-
 /**
  * Delegación de sesión en 401 (Req 7.3). No pinta error: cierra la sesión local y deja que
  * la guarda `_private` redirija a /login conservando el destino.

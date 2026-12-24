@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026:12:24 12:00
+
+**Resumen:** Estados de pantalla compartidos (carga, vacío, error, sin permiso y no encontrado) y su primer uso en la bandeja de viajes. Parte 1 de 2 de la tarjeta; la Parte 2 migra detalle, ficha, histórico, expediente y roster.
+**Cambios:**
+
+- **`src/components/estados/`:** `EstadoCarga` (`role="status"`), `EstadoVacio`, `EstadoError` (`role="alert"`), `NoEncontrado` (`role="status"`) y `SinPermiso`, que reexporta el de `components/permisos`.
+- **`EstadoError`:** distingue 404 (muestra `NoEncontrado`, sin Reintentar), red (agrega «Revisa tu conexión.») y falla del servidor. «Reintentar» solo aparece en red y servidor; un 400, 409 u otro 4xx no lo ofrece. `BloqueError.onReintentar` pasa a ser opcional.
+- **`BandejaViajes`:** el error y el 403 ya no reemplazan la página; el encabezado y el filtro siguen visibles. El vacío con filtro activo muestra «Sin resultados» con «Limpiar filtro», y sin filtro conserva «Sin viajes» (con «Crear viaje» si el rol puede). Con filtro activo ya no se consulta el alcance propio.
+- **Pruebas:** `EstadosCompartidos.test.tsx` y `BandejaViajesEstados.test.tsx`.
+- **Sin cambio:** textos de error y de permiso de la bandeja, rutas, roles y contrato.
+  **Archivos modificados:** `src/components/estados/*`, `src/components/feedback/BloqueError.tsx`, `src/features/viajes/BandejaViajes.tsx`, `tests/feedback/EstadosCompartidos.test.tsx`, `tests/viajes/BandejaViajesEstados.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:22 12:45
 
 **Resumen:** El detalle del viaje muestra el nombre del cliente, no su identificador, con el mismo criterio que la bandeja (DEC-184).
