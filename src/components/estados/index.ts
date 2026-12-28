@@ -6,4 +6,5 @@ export { EstadoCarga } from './EstadoCarga';
 export { EstadoVacio } from './EstadoVacio';
 export { EstadoError } from './EstadoError';
 export { NoEncontrado } from './NoEncontrado';
+export { TarjetaEstado } from './TarjetaEstado';
 export { SinPermiso } from '@/components/permisos/SinPermiso';

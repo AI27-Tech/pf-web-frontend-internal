@@ -19,7 +19,10 @@ import { BitacoraLista } from './bitacora/BitacoraLista';
 import { useNotaBitacora } from './bitacora/useNotaBitacora';
 import { EstadiasTabla } from './estadias/EstadiasTabla';
 import { useEstadias } from './estadias/useEstadias';
-import { DelegacionSesion, SinPermiso, ViajeNoEncontrado } from './estadosPantalla';
+import { useNavigate } from '@tanstack/react-router';
+import { SinPermiso, TarjetaEstado } from '@/components/estados';
+import { DelegacionSesion } from './estadosPantalla';
+import { ViajeNoEncontrado } from '../ViajeNoEncontrado';
 import { EstadiaForm } from './EstadiaForm';
 import { ETIQUETA_MOTIVO } from './etiquetas';
 import { IncidenciaForm } from './IncidenciaForm';
@@ -38,6 +41,7 @@ export interface HistoricoViajeProps {
 export function HistoricoViaje({ id }: HistoricoViajeProps) {
   const { usuario } = useSession();
   const h = useHistoricoViaje(id);
+  const navigate = useNavigate();
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
   const avisarFallo = useAvisarFallo(avisar);
   const { notaAbierta, setNotaAbierta, registrarNota } = useNotaBitacora(h, avisar, avisarFallo);
@@ -64,11 +68,27 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   }
 
   if (h.esProhibido) {
-    return <SinPermiso />;
+    return (
+      <TarjetaEstado>
+        <SinPermiso descripcion="No tienes permiso para ver el histórico de este viaje." />
+      </TarjetaEstado>
+    );
   }
 
   if (h.esNoEncontrado) {
-    return <ViajeNoEncontrado />;
+    return (
+      <ViajeNoEncontrado
+        accion={
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => void navigate({ to: '/viajes' })}
+          >
+            Volver a viajes
+          </Button>
+        }
+      />
+    );
   }
 
   // Cada gesto de escritura sale de su capacidad (M6); JO ve el histórico en solo lectura.
@@ -99,7 +119,21 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
                   ) : undefined
                 }
               >
-                <BitacoraLista estado={h.bitacora} />
+                <BitacoraLista
+                  estado={h.bitacora}
+                  accionVacio={
+                    puedeRegistrarNota ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        type="button"
+                        onClick={() => setNotaAbierta(true)}
+                      >
+                        Nueva nota
+                      </Button>
+                    ) : undefined
+                  }
+                />
               </Section>
             </CardBody>
           </Card>
@@ -137,6 +171,18 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
                   estado={h.incidencias}
                   puedeCorregir={puedeCorregir}
                   onResolver={setIncidenciaAResolver}
+                  accionVacio={
+                    puedeAbrirIncidencia ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        onClick={() => setIncidenciaAbierta(true)}
+                      >
+                        Marcar incidencia
+                      </Button>
+                    ) : undefined
+                  }
                 />
               </Section>
             </CardBody>
@@ -159,6 +205,18 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
               <EstadiasTabla
                 estado={h.estadias}
                 onCerrar={puedeOperarEstadia ? setEstadiaACerrar : undefined}
+                accionVacio={
+                  puedeOperarEstadia ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      type="button"
+                      onClick={() => setEstadiaAbierta(true)}
+                    >
+                      Abrir estadía
+                    </Button>
+                  ) : undefined
+                }
               />
             </Section>
           </CardBody>

@@ -138,6 +138,55 @@ describe('escritura de MON, SUP, COO y ADM', () => {
   );
 });
 
+/** Un viaje sin notas, sin estadías y sin incidencias. */
+function servirVacio() {
+  server.use(
+    http.get(path('/viajes/:id/bitacora'), () => HttpResponse.json(pagina([]))),
+    http.get(path('/viajes/:id/estadias'), () => HttpResponse.json(pagina([]))),
+    http.get(path('/viajes/:id/incidencias'), () => HttpResponse.json(pagina([]))),
+  );
+}
+
+describe('acción dentro del vacío (el criterio de la tarjeta de estados compartidos)', () => {
+  it.each([...MONITOREO, 'administrador'])(
+    '%s ve cada acción dos veces: en el encabezado y dentro del vacío',
+    async (rol) => {
+      rolActual = rol;
+      servirVacio();
+      renderHistorico();
+      await screen.findByText('Aún no hay notas en la bitácora.');
+      await screen.findByText('Aún no hay estadías registradas.');
+      await screen.findByText('No hay incidencias registradas en este viaje.');
+      for (const nombre of ['Nueva nota', 'Marcar incidencia', 'Abrir estadía']) {
+        expect(screen.getAllByRole('button', { name: nombre })).toHaveLength(2);
+      }
+    },
+  );
+
+  it('el jefe operativo, que solo lee, no ve ninguna acción en los vacíos', async () => {
+    rolActual = 'jefe_operativo';
+    servirVacio();
+    renderHistorico();
+    await screen.findByText('Aún no hay notas en la bitácora.');
+    await screen.findByText('Aún no hay estadías registradas.');
+    await screen.findByText('No hay incidencias registradas en este viaje.');
+    for (const nombre of ['Nueva nota', 'Marcar incidencia', 'Abrir estadía']) {
+      expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument();
+    }
+  });
+
+  it('la acción del vacío abre el mismo formulario que la del encabezado', async () => {
+    rolActual = 'monitorista';
+    servirVacio();
+    renderHistorico();
+    const user = userEvent.setup();
+    await screen.findByText('Aún no hay notas en la bitácora.');
+    const [, enElVacio] = screen.getAllByRole('button', { name: 'Nueva nota' });
+    await user.click(enElVacio as HTMLElement);
+    expect(await screen.findByRole('dialog', { name: 'Nueva nota de bitácora' })).toBeVisible();
+  });
+});
+
 describe('corrección de incidencias', () => {
   it.each(['supervisor', 'coordinador', 'administrador'])(
     '%s ve "Resolver incidencia"',

@@ -253,6 +253,7 @@ describe('errores del detalle (T2)', () => {
     expect(await screen.findByText('Viaje no encontrado')).toBeInTheDocument();
     expect(screen.queryByText(/permiso|rol|alcance/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /reintentar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a viajes' })).toBeInTheDocument();
   });
 
   it('un 403 dice "sin permiso" y no pide el rol ni el alcance', async () => {

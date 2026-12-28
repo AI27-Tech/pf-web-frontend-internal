@@ -1,7 +1,8 @@
-import { Badge, Button, EmptyState, SkeletonTable, Table } from '@ai27-tech/ui';
+import type { ReactNode } from 'react';
+import { Badge, Button, SkeletonTable, Table } from '@ai27-tech/ui';
 import type { Column } from '@ai27-tech/ui';
 
-import { BloqueError } from '@/components/feedback/BloqueError';
+import { EstadoCarga, EstadoError, EstadoVacio } from '@/components/estados';
 import { formatearFechaHora } from '@/lib/fechas';
 import type { Estadia } from '@/lib/contracts/historicoViaje';
 
@@ -18,23 +19,31 @@ import { useAhora } from '../useAhora';
 export function EstadiasTabla({
   estado,
   onCerrar,
+  accionVacio,
 }: {
   readonly estado: HistoricoVm['estadias'];
   /** Sin `onCerrar` (rol de solo lectura) la tabla no ofrece cerrar. */
   readonly onCerrar: ((estadia: Estadia) => void) | undefined;
+  /** Acción del rol dentro del vacío; solo la recibe quien ya puede hacerla desde el encabezado. */
+  readonly accionVacio?: ReactNode;
 }) {
   const ahora = useAhora(60_000);
 
   if (estado.cargando) {
     return (
-      <div role="status" aria-label="Cargando estadías">
+      <EstadoCarga etiqueta="Cargando estadías">
         <SkeletonTable rows={3} columns={6} density="compact" />
-      </div>
+      </EstadoCarga>
     );
   }
   if (estado.error) {
     return (
-      <BloqueError mensaje="No se pudieron cargar las estadías." onReintentar={estado.reintentar} />
+      <EstadoError
+        error={estado.error}
+        mensaje="No se pudieron cargar las estadías."
+        onReintentar={estado.reintentar}
+        coleccion
+      />
     );
   }
 
@@ -93,7 +102,9 @@ export function EstadiasTabla({
         stickyHeader
         density="compact"
         aria-label="Estadías del viaje"
-        emptyState={<EmptyState size="sm" title="Aún no hay estadías registradas." />}
+        emptyState={
+          <EstadoVacio compacto titulo="Aún no hay estadías registradas." accion={accionVacio} />
+        }
       />
     </div>
   );

@@ -1,5 +1,54 @@
 # CHANGELOG
 
+## 2026:12:28 10:30
+
+**Resumen:** El vacío de bitácora, incidencias y estadías del histórico repite la acción del encabezado para el rol que ya la tiene, igual que el vacío del Roster. Así el criterio «el vacío real ofrece la acción que corresponda al rol» queda igual en todas las pantallas. Sin cambio de roles, permisos, rutas ni contrato.
+**Cambios:**
+
+- **`BitacoraLista`, `IncidenciasLista`, `EstadiasTabla`:** reciben `accionVacio` (opcional) y la pasan a `EstadoVacio`.
+- **`HistoricoViaje`:** pasa «Nueva nota», «Marcar incidencia» y «Abrir estadía» solo si el rol tiene la capacidad que habilita el botón del encabezado (`viaje.bitacora.registrar`, `viaje.incidencia.abrir`, `viaje.estadia.operar`). El Jefe Operativo, que solo lee, no ve ninguna. Abren el mismo modal que el encabezado.
+- **Pruebas:** `HistoricoRoles.test.tsx` cubre las dos copias de cada acción para MON, SUP, COO y ADM, su ausencia para JO y que la del vacío abre el formulario. En `HistoricoViaje.test.tsx` y `e2e/viajes-monitorista.spec.ts`, seis selectores que buscaban un solo botón con el histórico vacío toman ahora el del encabezado (`getAllByRole(...)[0]`, `.first()`), porque hay dos.
+- **Pendiente, en tarjetas aparte:** los textos del 403 y del 404 no cambian. `ExpedienteViaje` queda fuera de esta migración.
+  **Archivos modificados:** `src/features/viajes/historico/HistoricoViaje.tsx`, `src/features/viajes/historico/bitacora/BitacoraLista.tsx`, `src/features/viajes/historico/incidencias/IncidenciasLista.tsx`, `src/features/viajes/historico/estadias/EstadiasTabla.tsx`, `tests/viajes/HistoricoRoles.test.tsx`, `tests/viajes/HistoricoViaje.test.tsx`, `e2e/viajes-monitorista.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:24 14:00
+
+**Resumen:** Parte 2 de 2 de los estados de pantalla compartidos: detalle, ficha técnica, histórico y roster dejan sus copias locales y usan `src/components/estados/`. Sin cambio de roles, rutas ni contrato.
+**Cambios:**
+
+- **`DetalleViaje`, `FichaTecnicaViaje`, `HistoricoViaje`:** error, sin permiso, no encontrado y vacío salen de los componentes compartidos. `detalle/estadosDetalle.tsx` y `ficha/estadosPantalla.tsx` conservan solo su esqueleto de carga (ahora dentro de `EstadoCarga`) y la delegación de sesión; `historico/estadosPantalla.tsx` conserva solo la delegación.
+- **Cambio visual del 404 de un viaje:** el detalle pasa de tarjeta sin variante a `outlined`; la ficha y el histórico pasan de `EmptyState size="sm"` al tamaño por defecto.
+- **404 de un viaje:** nuevo `features/viajes/ViajeNoEncontrado` (un solo texto para las tres pantallas; cada una pasa un botón «Volver a viajes» de la librería, `Button` secundario, que el detalle y el histórico no tenían como botón). El 404 ya no ofrece Reintentar.
+- **Falla del servidor o de red:** el error conserva Reintentar y su texto propio por pantalla; un 4xx distinto de 404 no lo ofrece.
+- **Sin permiso:** el 403 usa `SinPermiso` compartido (`role="alert"`, con título «Sin permiso»), con «Volver al detalle» en la ficha. Cambia la presentación: antes era un `Alert` sin título.
+- **Secciones del histórico (bitácora, incidencias, estadías) y `Roster`:** carga con `EstadoCarga` (`role="status"`), error con `EstadoError` (conserva Reintentar también ante un 404 de listado) y vacío con `EstadoVacio`.
+- **`Roster`:** el aviso de quien no tiene acceso (rol sin `roster.ver`) usa `SinPermiso` en lugar de un `Alert`. El vacío «El roster no tiene unidades.» ofrece «Nueva unidad» si el rol tiene `roster.unidad.editar` (Jefe Operativo y Administrador, DEC-142); el roster no tiene filtro, así que no aplica «Limpiar filtro».
+- **Componentes:** `EstadoVacio` acepta `compacto`; `TarjetaEstado` enmarca los estados de pantalla completa.
+- **Pruebas:** `EstadosPantallaViajes.test.tsx` cubre carga, error, 404 y 403 de la ficha; y el 404 de un listado del histórico (bitácora, estadías, incidencias), que conserva Reintentar; `Roster.test.tsx` cubre el aviso de sin acceso y la acción del vacío. `SinSenalDetalle.test.tsx` cambia un selector: `SinPermiso` agrega un título, así que ya no hay un solo `heading`.
+- **Alcance respecto de la Parte 1:** la entrada de la Parte 1 decía que esta parte migraba `ExpedienteViaje`. No se migra: su estado de pantalla (sin permiso) ya usa `SinPermiso`, y los mensajes de sus líneas ~97-106 son errores de la acción de descargar, no del estado de la pantalla.
+- **Sin cambio:** la delegación de sesión de cada pantalla (detalle a `/viajes`, ficha a la ficha, histórico solo un aviso); se unifica en una tarjeta aparte. Los errores de modales y formularios y `ClientesMonitoristas` también van aparte.
+  **Archivos modificados:**
+- `src/components/estados/EstadoVacio.tsx`
+- `src/components/estados/index.ts`
+- `src/components/estados/TarjetaEstado.tsx`
+- `src/features/roster/Roster.tsx`
+- `src/features/viajes/detalle/DetalleViaje.tsx`
+- `src/features/viajes/detalle/estadosDetalle.tsx`
+- `src/features/viajes/ficha/estadosPantalla.tsx`
+- `src/features/viajes/ficha/FichaTecnicaViaje.tsx`
+- `src/features/viajes/historico/bitacora/BitacoraLista.tsx`
+- `src/features/viajes/historico/CargaBloques.tsx`
+- `src/features/viajes/historico/estadias/EstadiasTabla.tsx`
+- `src/features/viajes/historico/estadosPantalla.tsx`
+- `src/features/viajes/historico/HistoricoViaje.tsx`
+- `src/features/viajes/historico/incidencias/IncidenciasLista.tsx`
+- `src/features/viajes/ViajeNoEncontrado.tsx`
+- `tests/roster/Roster.test.tsx`
+- `tests/viajes/EstadosPantallaViajes.test.tsx`
+- `tests/viajes/SinSenalDetalle.test.tsx`
+- `tests/viajes/DetalleViajeRoles.test.tsx`
+- `CHANGELOG.md`
+
 ## 2026:12:24 12:00
 
 **Resumen:** Estados de pantalla compartidos (carga, vacío, error, sin permiso y no encontrado) y su primer uso en la bandeja de viajes. Parte 1 de 2 de la tarjeta; la Parte 2 migra detalle, ficha, histórico, expediente y roster.

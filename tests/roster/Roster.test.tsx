@@ -114,6 +114,27 @@ describe('Roster — acceso', () => {
     expect(peticiones).toEqual([]);
   });
 
+  it('el aviso de quien no tiene acceso usa el sin permiso compartido (role="alert")', async () => {
+    rolActual = Rol.Monitorista;
+    renderRoster();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sin permiso');
+  });
+
+  it('con el roster vacío, el vacío ofrece «Nueva unidad» y abre el alta', async () => {
+    server.use(
+      http.get(path('/unidades'), () => HttpResponse.json({ items: [], cursor_siguiente: null })),
+    );
+    renderRoster();
+
+    expect(await screen.findByText('El roster no tiene unidades.')).toBeInTheDocument();
+    // Una en el encabezado y otra en el vacío.
+    const botones = await screen.findAllByRole('button', { name: 'Nueva unidad' });
+    expect(botones).toHaveLength(2);
+    await userEvent.click(botones[1]!);
+    expect(await screen.findByRole('combobox', { name: 'Vehículo' })).toBeInTheDocument();
+  });
+
   it('un 403 del servidor se dice como falta de permiso y no cierra la sesión', async () => {
     server.use(
       http.get(path('/unidades'), () =>
