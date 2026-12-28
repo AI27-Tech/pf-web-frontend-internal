@@ -134,6 +134,7 @@ describe('Roster — acceso', () => {
     await userEvent.click(botones[1]!);
     expect(await screen.findByRole('combobox', { name: 'Vehículo' })).toBeInTheDocument();
   });
+
   it('un 403 del servidor se dice como falta de permiso y no cierra la sesión', async () => {
     server.use(
       http.get(path('/unidades'), () =>

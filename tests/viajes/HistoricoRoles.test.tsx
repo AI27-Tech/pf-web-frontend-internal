@@ -146,6 +146,7 @@ function servirVacio() {
     http.get(path('/viajes/:id/incidencias'), () => HttpResponse.json(pagina([]))),
   );
 }
+
 describe('acción dentro del vacío (el criterio de la tarjeta de estados compartidos)', () => {
   it.each([...MONITOREO, 'administrador'])(
     '%s ve cada acción dos veces: en el encabezado y dentro del vacío',
@@ -161,6 +162,7 @@ describe('acción dentro del vacío (el criterio de la tarjeta de estados compar
       }
     },
   );
+
   it('el jefe operativo, que solo lee, no ve ninguna acción en los vacíos', async () => {
     rolActual = 'jefe_operativo';
     servirVacio();
@@ -172,6 +174,7 @@ describe('acción dentro del vacío (el criterio de la tarjeta de estados compar
       expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument();
     }
   });
+
   it('la acción del vacío abre el mismo formulario que la del encabezado', async () => {
     rolActual = 'monitorista';
     servirVacio();
@@ -183,6 +186,7 @@ describe('acción dentro del vacío (el criterio de la tarjeta de estados compar
     expect(await screen.findByRole('dialog', { name: 'Nueva nota de bitácora' })).toBeVisible();
   });
 });
+
 describe('corrección de incidencias', () => {
   it.each(['supervisor', 'coordinador', 'administrador'])(
     '%s ve "Resolver incidencia"',
