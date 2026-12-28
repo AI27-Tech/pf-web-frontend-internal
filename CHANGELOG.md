@@ -10,9 +10,11 @@
 - **Falla del servidor o de red:** el error conserva Reintentar y su texto propio por pantalla; un 4xx distinto de 404 no lo ofrece.
 - **Sin permiso:** el 403 usa `SinPermiso` compartido (`role="alert"`, con título «Sin permiso»), con «Volver al detalle» en la ficha. Cambia la presentación: antes era un `Alert` sin título.
 - **Secciones del histórico (bitácora, incidencias, estadías) y `Roster`:** carga con `EstadoCarga` (`role="status"`), error con `EstadoError` (conserva Reintentar también ante un 404 de listado) y vacío con `EstadoVacio`.
+- **`Roster`:** el aviso de quien no tiene acceso (rol sin `roster.ver`) usa `SinPermiso` en lugar de un `Alert`. El vacío «El roster no tiene unidades.» ofrece «Nueva unidad» si el rol tiene `roster.unidad.editar` (Jefe Operativo y Administrador, DEC-142); el roster no tiene filtro, así que no aplica «Limpiar filtro».
 - **Componentes:** `EstadoVacio` acepta `compacto`; `TarjetaEstado` enmarca los estados de pantalla completa.
-- **Pruebas:** `EstadosPantallaViajes.test.tsx` cubre carga, error, 404 y 403 de la ficha. `SinSenalDetalle.test.tsx` cambia un selector: `SinPermiso` agrega un título, así que ya no hay un solo `heading`.
-- **Sin cambio:** `ExpedienteViaje` (sus avisos son de la descarga, no de la pantalla) y la delegación de sesión de cada pantalla.
+- **Pruebas:** `EstadosPantallaViajes.test.tsx` cubre carga, error, 404 y 403 de la ficha; `Roster.test.tsx` cubre el aviso de sin acceso y la acción del vacío. `SinSenalDetalle.test.tsx` cambia un selector: `SinPermiso` agrega un título, así que ya no hay un solo `heading`.
+- **Alcance respecto de la Parte 1:** la entrada de la Parte 1 decía que esta parte migraba `ExpedienteViaje`. No se migra: su estado de pantalla (sin permiso) ya usa `SinPermiso`, y los mensajes de sus líneas ~97-106 son errores de la acción de descargar, no del estado de la pantalla.
+- **Sin cambio:** la delegación de sesión de cada pantalla (detalle a `/viajes`, ficha a la ficha, histórico solo un aviso); se unifica en una tarjeta aparte. Los errores de modales y formularios y `ClientesMonitoristas` también van aparte.
   **Archivos modificados:**
 - `src/components/estados/EstadoVacio.tsx`
 - `src/components/estados/index.ts`
@@ -29,6 +31,7 @@
 - `src/features/viajes/historico/HistoricoViaje.tsx`
 - `src/features/viajes/historico/incidencias/IncidenciasLista.tsx`
 - `src/features/viajes/ViajeNoEncontrado.tsx`
+- `tests/roster/Roster.test.tsx`
 - `tests/viajes/EstadosPantallaViajes.test.tsx`
 - `tests/viajes/SinSenalDetalle.test.tsx`
 - `CHANGELOG.md`

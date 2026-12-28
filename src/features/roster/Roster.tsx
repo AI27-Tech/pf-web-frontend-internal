@@ -52,9 +52,7 @@ export function Roster() {
     return (
       <Stack gap={4}>
         <PageHeader title="Roster de unidades" />
-        <Alert variant="danger">
-          No tienes acceso al roster. Esta sección es del Jefe Operativo y del Administrador.
-        </Alert>
+        <SinPermiso descripcion="No tienes acceso al roster. Esta sección es del Jefe Operativo y del Administrador." />
       </Stack>
     );
   }
@@ -170,7 +168,23 @@ function RosterAutorizado() {
                   rowKey={(u) => u.id}
                   loading={r.cargando}
                   aria-label="Roster de unidades"
-                  emptyState={<EstadoVacio compacto titulo="El roster no tiene unidades." />}
+                  emptyState={
+                    <EstadoVacio
+                      compacto
+                      titulo="El roster no tiene unidades."
+                      accion={
+                        editaUnidades ? (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => abrir({ modo: 'alta' })}
+                          >
+                            Nueva unidad
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  }
                   density="compact"
                 />
                 {(r.hayAnterior || r.haySiguiente) && (
