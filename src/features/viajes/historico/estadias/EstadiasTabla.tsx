@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Badge, Button, SkeletonTable, Table } from '@ai27-tech/ui';
 import type { Column } from '@ai27-tech/ui';
 
@@ -18,10 +19,13 @@ import { useAhora } from '../useAhora';
 export function EstadiasTabla({
   estado,
   onCerrar,
+  accionVacio,
 }: {
   readonly estado: HistoricoVm['estadias'];
   /** Sin `onCerrar` (rol de solo lectura) la tabla no ofrece cerrar. */
   readonly onCerrar: ((estadia: Estadia) => void) | undefined;
+  /** Acción del rol dentro del vacío; solo la recibe quien ya puede hacerla desde el encabezado. */
+  readonly accionVacio?: ReactNode;
 }) {
   const ahora = useAhora(60_000);
 
@@ -98,7 +102,9 @@ export function EstadiasTabla({
         stickyHeader
         density="compact"
         aria-label="Estadías del viaje"
-        emptyState={<EstadoVacio compacto titulo="Aún no hay estadías registradas." />}
+        emptyState={
+          <EstadoVacio compacto titulo="Aún no hay estadías registradas." accion={accionVacio} />
+        }
       />
     </div>
   );

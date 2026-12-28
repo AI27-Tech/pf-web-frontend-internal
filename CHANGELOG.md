@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026:12:28 10:30
+
+**Resumen:** El vacío de bitácora, incidencias y estadías del histórico repite la acción del encabezado para el rol que ya la tiene, igual que el vacío del Roster. Así el criterio «el vacío real ofrece la acción que corresponda al rol» queda igual en todas las pantallas. Sin cambio de roles, permisos, rutas ni contrato.
+**Cambios:**
+
+- **`BitacoraLista`, `IncidenciasLista`, `EstadiasTabla`:** reciben `accionVacio` (opcional) y la pasan a `EstadoVacio`.
+- **`HistoricoViaje`:** pasa «Nueva nota», «Marcar incidencia» y «Abrir estadía» solo si el rol tiene la capacidad que habilita el botón del encabezado (`viaje.bitacora.registrar`, `viaje.incidencia.abrir`, `viaje.estadia.operar`). El Jefe Operativo, que solo lee, no ve ninguna. Abren el mismo modal que el encabezado.
+- **Pruebas:** `HistoricoRoles.test.tsx` cubre las dos copias de cada acción para MON, SUP, COO y ADM, su ausencia para JO y que la del vacío abre el formulario. En `HistoricoViaje.test.tsx` y `e2e/viajes-monitorista.spec.ts`, seis selectores que buscaban un solo botón con el histórico vacío toman ahora el del encabezado (`getAllByRole(...)[0]`, `.first()`), porque hay dos.
+- **Pendiente, en tarjetas aparte:** los textos del 403 y del 404 no cambian. `ExpedienteViaje` queda fuera de esta migración.
+  **Archivos modificados:** `src/features/viajes/historico/HistoricoViaje.tsx`, `src/features/viajes/historico/bitacora/BitacoraLista.tsx`, `src/features/viajes/historico/incidencias/IncidenciasLista.tsx`, `src/features/viajes/historico/estadias/EstadiasTabla.tsx`, `tests/viajes/HistoricoRoles.test.tsx`, `tests/viajes/HistoricoViaje.test.tsx`, `e2e/viajes-monitorista.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:24 14:00
 
 **Resumen:** Parte 2 de 2 de los estados de pantalla compartidos: detalle, ficha técnica, histórico y roster dejan sus copias locales y usan `src/components/estados/`. Sin cambio de roles, rutas ni contrato.

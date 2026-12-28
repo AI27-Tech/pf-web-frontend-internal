@@ -119,7 +119,21 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
                   ) : undefined
                 }
               >
-                <BitacoraLista estado={h.bitacora} />
+                <BitacoraLista
+                  estado={h.bitacora}
+                  accionVacio={
+                    puedeRegistrarNota ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        type="button"
+                        onClick={() => setNotaAbierta(true)}
+                      >
+                        Nueva nota
+                      </Button>
+                    ) : undefined
+                  }
+                />
               </Section>
             </CardBody>
           </Card>
@@ -157,6 +171,18 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
                   estado={h.incidencias}
                   puedeCorregir={puedeCorregir}
                   onResolver={setIncidenciaAResolver}
+                  accionVacio={
+                    puedeAbrirIncidencia ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        onClick={() => setIncidenciaAbierta(true)}
+                      >
+                        Marcar incidencia
+                      </Button>
+                    ) : undefined
+                  }
                 />
               </Section>
             </CardBody>
@@ -179,6 +205,18 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
               <EstadiasTabla
                 estado={h.estadias}
                 onCerrar={puedeOperarEstadia ? setEstadiaACerrar : undefined}
+                accionVacio={
+                  puedeOperarEstadia ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      type="button"
+                      onClick={() => setEstadiaAbierta(true)}
+                    >
+                      Abrir estadía
+                    </Button>
+                  ) : undefined
+                }
               />
             </Section>
           </CardBody>

@@ -59,7 +59,8 @@ test('registra una nota y una incidencia en el histórico', async ({ page }) => 
   await expect(nota).toBeHidden();
   await expect(page.getByText('Relevo de custodia en caseta.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Marcar incidencia' }).click();
+  // Sin incidencias, la acción sale en el encabezado y dentro del vacío: se usa la del encabezado.
+  await page.getByRole('button', { name: 'Marcar incidencia' }).first().click();
   const incidencia = page.getByRole('dialog', { name: 'Marcar incidencia' });
   await incidencia.getByLabel('Tipo interno').fill('Falla mecánica');
   await incidencia.getByRole('button', { name: 'Marcar incidencia' }).click();

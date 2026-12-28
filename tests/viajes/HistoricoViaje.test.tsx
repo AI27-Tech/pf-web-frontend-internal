@@ -314,7 +314,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
 
     await screen.findByText('Aún no hay estadías registradas.');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir estadía' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Abrir estadía' })[0]!);
     // El Select de la librería es un botón-trigger + popup (no <select> nativo).
     await elegirOpcion('Motivo de la estadía', 'Descanso');
     await elegirOpcion('Eje de autorización', 'Autorizada');
@@ -339,9 +339,9 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     );
     renderHistorico();
     await screen.findByText('No hay incidencias registradas en este viaje.');
-    expect(screen.getByRole('button', { name: 'Marcar incidencia' })).toBeEnabled();
+    expect(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!).toBeEnabled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar incidencia' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modal = await dentroDelModal();
     await userEvent.type(modal.getByPlaceholderText(/Desvío de ruta/i), 'Desvío de ruta');
     await userEvent.click(modal.getByRole('button', { name: 'Marcar incidencia' }));
@@ -388,7 +388,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     renderHistorico();
     await screen.findByText('No hay incidencias registradas en este viaje.');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar incidencia' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modal = await dentroDelModal();
     await userEvent.type(modal.getByPlaceholderText(/Desvío de ruta/i), 'Desvío');
     await userEvent.click(modal.getByRole('button', { name: 'Marcar incidencia' }));
@@ -481,7 +481,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     );
     renderHistorico();
     await screen.findByText('No hay incidencias registradas en este viaje.');
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar incidencia' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modalSupervisor = await dentroDelModal();
     await userEvent.type(modalSupervisor.getByPlaceholderText(/Desvío de ruta/i), 'Desvío');
     await userEvent.click(modalSupervisor.getByRole('button', { name: 'Marcar incidencia' }));
@@ -505,7 +505,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     );
     renderHistorico();
     await screen.findByText('No hay incidencias registradas en este viaje.');
-    await userEvent.click(screen.getByRole('button', { name: 'Marcar incidencia' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modalMonitorista = await dentroDelModal();
     await userEvent.type(modalMonitorista.getByPlaceholderText(/Desvío de ruta/i), 'Desvío');
     await userEvent.click(modalMonitorista.getByRole('button', { name: 'Marcar incidencia' }));

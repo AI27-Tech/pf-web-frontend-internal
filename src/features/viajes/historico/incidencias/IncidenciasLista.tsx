@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Badge, Button, Divider, Inline, Stack } from '@ai27-tech/ui';
 
 import { EstadoError, EstadoVacio } from '@/components/estados';
@@ -12,10 +13,13 @@ export function IncidenciasLista({
   estado,
   puedeCorregir,
   onResolver,
+  accionVacio,
 }: {
   readonly estado: HistoricoVm['incidencias'];
   readonly puedeCorregir: boolean;
   readonly onResolver: (incidencia: Incidencia) => void;
+  /** Acción del rol dentro del vacío; solo la recibe quien ya puede hacerla desde el encabezado. */
+  readonly accionVacio?: ReactNode;
 }) {
   if (estado.cargando) {
     return <CargaBloques recurso="incidencias" />;
@@ -32,7 +36,13 @@ export function IncidenciasLista({
   }
   const items = estado.datos?.items ?? [];
   if (items.length === 0) {
-    return <EstadoVacio compacto titulo="No hay incidencias registradas en este viaje." />;
+    return (
+      <EstadoVacio
+        compacto
+        titulo="No hay incidencias registradas en este viaje."
+        accion={accionVacio}
+      />
+    );
   }
   return (
     <Stack gap={3}>
