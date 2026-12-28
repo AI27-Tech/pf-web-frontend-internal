@@ -4,11 +4,16 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
+import { BitacoraLista } from '@/features/viajes/historico/bitacora/BitacoraLista';
+import { EstadiasTabla } from '@/features/viajes/historico/estadias/EstadiasTabla';
+import { IncidenciasLista } from '@/features/viajes/historico/incidencias/IncidenciasLista';
 import { FichaTecnicaViaje } from '@/features/viajes/ficha/FichaTecnicaViaje';
+import { ApiError } from '@/lib/api/errors';
 import { restablecerCorte } from '@/lib/api/sessionCut';
 import { API_PREFIX } from '@/lib/constants';
 
@@ -79,5 +84,44 @@ describe('FichaTecnicaViaje · estados compartidos', () => {
     );
     expect(screen.getByRole('button', { name: 'Volver al detalle' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+});
+
+/** El 404 de un listado (a diferencia del de un viaje) es falla del listado: conserva Reintentar. */
+describe('Secciones del histórico · 404 de un listado', () => {
+  const reintentar = vi.fn();
+  const estado = {
+    datos: null,
+    cargando: false,
+    vacio: false,
+    esNoAutorizado: false,
+    error: new ApiError('noEncontrado', 'no encontrado', 404),
+    reintentar,
+  };
+
+  it.each([
+    ['bitácora', 'No se pudo cargar la bitácora.', <BitacoraLista key="b" estado={estado} />],
+    [
+      'estadías',
+      'No se pudieron cargar las estadías.',
+      <EstadiasTabla key="e" estado={estado} onCerrar={undefined} />,
+    ],
+    [
+      'incidencias',
+      'No se pudieron cargar las incidencias.',
+      <IncidenciasLista
+        key="i"
+        estado={estado}
+        puedeCorregir={false}
+        onResolver={() => undefined}
+      />,
+    ],
+  ])('%s: muestra su mensaje y ofrece Reintentar', async (_seccion, mensaje, componente) => {
+    render(componente);
+
+    expect(await screen.findByText(mensaje)).toBeInTheDocument();
+    expect(screen.queryByText('Viaje no encontrado')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(reintentar).toHaveBeenCalled();
   });
 });
