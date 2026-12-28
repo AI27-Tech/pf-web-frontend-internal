@@ -17,13 +17,14 @@
 **Cambios:**
 
 - **`DetalleViaje`, `FichaTecnicaViaje`, `HistoricoViaje`:** error, sin permiso, no encontrado y vacío salen de los componentes compartidos. `detalle/estadosDetalle.tsx` y `ficha/estadosPantalla.tsx` conservan solo su esqueleto de carga (ahora dentro de `EstadoCarga`) y la delegación de sesión; `historico/estadosPantalla.tsx` conserva solo la delegación.
+- **Cambio visual del 404 de un viaje:** el detalle pasa de tarjeta sin variante a `outlined`; la ficha y el histórico pasan de `EmptyState size="sm"` al tamaño por defecto.
 - **404 de un viaje:** nuevo `features/viajes/ViajeNoEncontrado` (un solo texto para las tres pantallas; cada una pasa un botón «Volver a viajes» de la librería, `Button` secundario, que el detalle y el histórico no tenían como botón). El 404 ya no ofrece Reintentar.
 - **Falla del servidor o de red:** el error conserva Reintentar y su texto propio por pantalla; un 4xx distinto de 404 no lo ofrece.
 - **Sin permiso:** el 403 usa `SinPermiso` compartido (`role="alert"`, con título «Sin permiso»), con «Volver al detalle» en la ficha. Cambia la presentación: antes era un `Alert` sin título.
 - **Secciones del histórico (bitácora, incidencias, estadías) y `Roster`:** carga con `EstadoCarga` (`role="status"`), error con `EstadoError` (conserva Reintentar también ante un 404 de listado) y vacío con `EstadoVacio`.
 - **`Roster`:** el aviso de quien no tiene acceso (rol sin `roster.ver`) usa `SinPermiso` en lugar de un `Alert`. El vacío «El roster no tiene unidades.» ofrece «Nueva unidad» si el rol tiene `roster.unidad.editar` (Jefe Operativo y Administrador, DEC-142); el roster no tiene filtro, así que no aplica «Limpiar filtro».
 - **Componentes:** `EstadoVacio` acepta `compacto`; `TarjetaEstado` enmarca los estados de pantalla completa.
-- **Pruebas:** `EstadosPantallaViajes.test.tsx` cubre carga, error, 404 y 403 de la ficha; `Roster.test.tsx` cubre el aviso de sin acceso y la acción del vacío. `SinSenalDetalle.test.tsx` cambia un selector: `SinPermiso` agrega un título, así que ya no hay un solo `heading`.
+- **Pruebas:** `EstadosPantallaViajes.test.tsx` cubre carga, error, 404 y 403 de la ficha; y el 404 de un listado del histórico (bitácora, estadías, incidencias), que conserva Reintentar; `Roster.test.tsx` cubre el aviso de sin acceso y la acción del vacío. `SinSenalDetalle.test.tsx` cambia un selector: `SinPermiso` agrega un título, así que ya no hay un solo `heading`.
 - **Alcance respecto de la Parte 1:** la entrada de la Parte 1 decía que esta parte migraba `ExpedienteViaje`. No se migra: su estado de pantalla (sin permiso) ya usa `SinPermiso`, y los mensajes de sus líneas ~97-106 son errores de la acción de descargar, no del estado de la pantalla.
 - **Sin cambio:** la delegación de sesión de cada pantalla (detalle a `/viajes`, ficha a la ficha, histórico solo un aviso); se unifica en una tarjeta aparte. Los errores de modales y formularios y `ClientesMonitoristas` también van aparte.
   **Archivos modificados:**
@@ -45,6 +46,7 @@
 - `tests/roster/Roster.test.tsx`
 - `tests/viajes/EstadosPantallaViajes.test.tsx`
 - `tests/viajes/SinSenalDetalle.test.tsx`
+- `tests/viajes/DetalleViajeRoles.test.tsx`
 - `CHANGELOG.md`
 
 ## 2026:12:24 12:00
