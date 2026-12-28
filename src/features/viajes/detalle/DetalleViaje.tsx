@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { CalendarClock, Clock } from 'lucide-react';
 
 import {
+  Button,
   Card,
   CardBody,
   CardHeader,
@@ -26,7 +27,7 @@ import {
   Stat,
   Stack,
 } from '@ai27-tech/ui';
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { EstadoError, EstadoVacio, SinPermiso, TarjetaEstado } from '@/components/estados';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
@@ -77,6 +78,7 @@ export interface DetalleViajeProps {
 export function DetalleViaje({ id }: DetalleViajeProps) {
   const { casoActivado } = useActivacionEmergencia();
   const { usuario } = useSession();
+  const navigate = useNavigate();
   // Una sola lista de casos para la alerta y el carril. Solo roles con carril la piden.
   const tieneCarril = puede(usuario?.rol, 'emergencia.verDeViaje');
   const emergencias = useEmergenciasViaje(id, { habilitado: tieneCarril });
@@ -115,9 +117,13 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
     return (
       <ViajeNoEncontrado
         accion={
-          <Link to="/viajes" className="ui-text-body-sm">
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => void navigate({ to: '/viajes' })}
+          >
             Volver a viajes
-          </Link>
+          </Button>
         }
       />
     );

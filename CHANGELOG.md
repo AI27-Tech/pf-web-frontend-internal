@@ -6,7 +6,7 @@
 **Cambios:**
 
 - **`DetalleViaje`, `FichaTecnicaViaje`, `HistoricoViaje`:** error, sin permiso, no encontrado y vacío salen de los componentes compartidos. `detalle/estadosDetalle.tsx` y `ficha/estadosPantalla.tsx` conservan solo su esqueleto de carga (ahora dentro de `EstadoCarga`) y la delegación de sesión; `historico/estadosPantalla.tsx` conserva solo la delegación.
-- **404 de un viaje:** nuevo `features/viajes/ViajeNoEncontrado` (un solo texto para las tres pantallas, con la salida propia de cada una). El 404 ya no ofrece Reintentar.
+- **404 de un viaje:** nuevo `features/viajes/ViajeNoEncontrado` (un solo texto para las tres pantallas; cada una pasa un botón «Volver a viajes» de la librería, `Button` secundario, que el detalle y el histórico no tenían como botón). El 404 ya no ofrece Reintentar.
 - **Falla del servidor o de red:** el error conserva Reintentar y su texto propio por pantalla; un 4xx distinto de 404 no lo ofrece.
 - **Sin permiso:** el 403 usa `SinPermiso` compartido (`role="alert"`, con título «Sin permiso»), con «Volver al detalle» en la ficha. Cambia la presentación: antes era un `Alert` sin título.
 - **Secciones del histórico (bitácora, incidencias, estadías) y `Roster`:** carga con `EstadoCarga` (`role="status"`), error con `EstadoError` (conserva Reintentar también ante un 404 de listado) y vacío con `EstadoVacio`.
