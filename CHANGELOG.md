@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026:12:29 15:38
+
+**Resumen:** Panel de emergencias más ordenado: «Cerrar emergencia» del encabezado pasa a `danger`, los avisos de éxito usan `useAvisos` y se cierran solos, el resumen muestra la etiqueta del tipo de servicio y el error de resolución queda asociado a su campo. Sin cambio de roles, rutas ni contrato.
+**Cambios:**
+
+- **`EmergenciaShell`:** el botón «Cerrar emergencia» del encabezado pasa de `secondary` a `danger`. Los modales de confirmación no cambian.
+- **`EmergenciaShell`:** el `Toast` suelto y el estado `aviso` se reemplazan por `useAvisos` y `ContenedorAvisos` (como `FichaSeccion` y `DetalleViaje`). Se conservan los títulos («Caso reclamado. Ya eres su responsable.», «Caso devuelto al pool.», «Emergencia resuelta.»), se quita el cuerpo «Los cambios ya están aplicados.» y el cierre automático es el de 4 s por defecto. Los errores siguen en `acciones.error`.
+- **`ResumenEmergencia`:** «Tipo de servicio» usa `etiquetaTipoServicio` (`foraneo` se ve como «Foráneo») en lugar del código crudo.
+- **`DialogoResolucion`:** el error de servidor va en el `error` del `FormField` «Nota de resolución», que queda referenciado por `aria-describedby` del textarea. Se quita el `Alert` separado. Sin validaciones ni mensajes nuevos.
+- **Pruebas (`BandejaEmergencias.test.tsx`):** el aviso de éxito se cierra a los 4 s (timers falsos) y ya no muestra el cuerpo anterior; `foraneo` se ve como «Foráneo»; el error de resolución queda en el `aria-describedby` del textarea y la nota escrita se conserva; la lista conserva el orden del servidor (más antiguo primero).
+- **Decisiones provisionales (pendientes del Lead):** maestro-detalle y notas en el panel quedan diferidos; la historia pierde «y graves» (solo antigüedad); «Cerrar» como `danger` en este panel lo cubre esta tarjeta y `SeccionEmergenciasViaje` queda fuera; los textos de los avisos los define Producto.
+- **Brechas del contrato:** no hay prioridad o gravedad del caso, y los responsables solo traen el id (DEC-134).
+  **Archivos modificados:** `src/features/emergencias/EmergenciaShell.tsx`, `src/features/emergencias/ResumenEmergencia.tsx`, `src/features/emergencias/DialogoResolucion.tsx`, `tests/emergencias/BandejaEmergencias.test.tsx`, `CHANGELOG.md`
+
 ## 2026:12:28 10:30
 
 **Resumen:** El vacío de bitácora, incidencias y estadías del histórico repite la acción del encabezado para el rol que ya la tiene, igual que el vacío del Roster. Así el criterio «el vacío real ofrece la acción que corresponda al rol» queda igual en todas las pantallas. Sin cambio de roles, permisos, rutas ni contrato.

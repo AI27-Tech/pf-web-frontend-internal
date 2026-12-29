@@ -119,6 +119,28 @@ describe('bandeja de Reacción: visibilidad y gestos por rol', () => {
     expect(screen.getAllByRole('row', { name: /Abierta|Cerrada/ })).toHaveLength(1);
   });
 
+  it('conserva el orden del servidor, el más antiguo primero', async () => {
+    server.use(
+      http.get(path('/panel/emergencias'), () =>
+        HttpResponse.json({
+          items: [
+            caso({ id: 'em-b', activada_en: '2026-11-04T06:00:00Z' }),
+            caso({ id: 'em-c', activada_en: '2026-11-04T07:00:00Z' }),
+            caso({ id: 'em-a', activada_en: '2026-11-04T08:00:00Z' }),
+          ],
+          cursor_siguiente: null,
+        }),
+      ),
+    );
+    render(<BandejaEmergencias />);
+    const enlaces = await screen.findAllByRole('link', { name: /Detalles de la emergencia/ });
+    expect(enlaces.map((enlace) => JSON.parse(enlace.dataset.params ?? '{}').id)).toEqual([
+      'em-b',
+      'em-c',
+      'em-a',
+    ]);
+  });
+
   it('conserva el contador en el título completo y no restaura el título anterior al salir', async () => {
     document.title = 'Título previo';
     server.use(
