@@ -232,10 +232,10 @@ describe('bandeja de Reacción: visibilidad y gestos por rol', () => {
       'Nota que debe conservarse',
     );
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Resolver' }));
-    expect(await within(dialogo).findByText(/No se pudo resolver/)).toBeInTheDocument();
-    expect(within(dialogo).getByLabelText(/Nota de resolución/)).toHaveValue(
-      'Nota que debe conservarse',
-    );
+    const mensaje = await within(dialogo).findByText(/No se pudo resolver/);
+    const campo = within(dialogo).getByLabelText(/Nota de resolución/);
+    expect(campo).toHaveValue('Nota que debe conservarse');
+    expect(campo.getAttribute('aria-describedby')?.split(' ')).toContain(mensaje.id);
   });
 
   it('no muestra ubicación, viaje_id, cliente_id, actor_real ni enlaces al viaje (P5)', async () => {
