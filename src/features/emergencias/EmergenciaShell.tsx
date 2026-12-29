@@ -121,7 +121,7 @@ export function EmergenciaShell({ id, seccion, children }: EmergenciaShellProps)
         </Button>
       )}
       {puedeCerrar(rol, detalle.caso) && (
-        <Button variant="secondary" onClick={() => setConfirmarCierre(true)} disabled={bloqueado}>
+        <Button variant="danger" onClick={() => setConfirmarCierre(true)} disabled={bloqueado}>
           Cerrar emergencia
         </Button>
       )}
