@@ -536,6 +536,22 @@ describe('cierre de criterios: destinos, avisos y reintento', () => {
     }
   });
 
+  it('muestra el tipo de servicio con su etiqueta, no con el código', async () => {
+    const c = caso();
+    servirCaso(c);
+    server.use(
+      http.get(path('/panel/emergencias/:eid'), () =>
+        HttpResponse.json({
+          caso: c,
+          viaje: { ...detalle(c).viaje, tipo_servicio: 'foraneo' },
+        }),
+      ),
+    );
+    render(<DetalleEmergencia />);
+    expect(await screen.findByText('Foráneo')).toBeInTheDocument();
+    expect(screen.queryByText('foraneo')).not.toBeInTheDocument();
+  });
+
   it('un error al cargar el detalle ofrece Reintentar (11.2)', async () => {
     const c = caso();
     let lecturas = 0;
