@@ -1,4 +1,5 @@
-import { Button, Card, CardBody, CardFooter, Modal } from '@ai27-tech/ui';
+import { Button, Card, CardBody, CardFooter } from '@ai27-tech/ui';
+import { ModalDescartable } from '@/components/formularios/ModalDescartable';
 import { FechaHoraForm } from './fechaHoraForm';
 import type { UsoFechaHoraViaje } from './useFechaHoraViaje';
 
@@ -31,7 +32,7 @@ export function FechaHoraViaje({ fechaHora, fechaHoraActual, puedeCorregir }: Fe
       )}
 
       {/* Modal de completar fecha/hora del servicio (E8-T9, Req 3.1) */}
-      <Modal
+      <ModalDescartable
         open={fechaHora.abierto}
         onClose={fechaHora.cerrar}
         title="Completar fecha y hora del servicio"
@@ -41,7 +42,7 @@ export function FechaHoraViaje({ fechaHora, fechaHoraActual, puedeCorregir }: Fe
           onConfirm={fechaHora.confirmar}
           onCancel={fechaHora.cerrar}
         />
-      </Modal>
+      </ModalDescartable>
     </>
   );
 }

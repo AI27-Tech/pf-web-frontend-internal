@@ -14,6 +14,7 @@ import { useState } from 'react';
 
 import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
 
+import { useDescartable } from '@/components/formularios/descartable';
 import { aHoraDeParedPanel, desdeHoraDeParedPanel } from '@/lib/fechas';
 import { mensajeLegible } from './mensajeError';
 
@@ -38,6 +39,9 @@ export interface FechaHoraFormProps {
 export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHoraFormProps) {
   // El control trabaja con hora de pared del panel (DEC-156 #6); el contrato entrega el instante en UTC.
   const [valor, setValor] = useState(() => aHoraDeParedPanel(fechaHoraActual));
+  // Cambiar el valor precargado cuenta como captura sin enviar.
+  const [valorInicial] = useState(valor);
+  const cancelar = useDescartable(valor !== valorInicial, onCancel);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -88,7 +92,7 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
       </FormField>
 
       <Inline gap={2} align="stretch" justify="end" wrap={false}>
-        <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">
+        <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
         <Button

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Button, Card, CardHeader, Inline, Modal } from '@ai27-tech/ui';
 
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
+import { useCapturaPendiente } from '@/lib/capturaPendiente';
 
 import { EstadoFichaVacia, FichaConfirmada } from './FichaConfirmada';
 import { FichaEditor } from './FichaEditor';
@@ -25,7 +26,8 @@ export interface FichaSeccionProps {
 
 export function FichaSeccion({ viajeId, f, puedeEditar }: FichaSeccionProps) {
   const [editando, setEditando] = useState(false);
-  const { datos, cambiarDatos } = useBorradorFicha(f.ficha);
+  const { datos, cambiarDatos, hayCambios, descartar } = useBorradorFicha(f.ficha);
+  useCapturaPendiente(hayCambios);
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
 
   return (
@@ -68,6 +70,7 @@ export function FichaSeccion({ viajeId, f, puedeEditar }: FichaSeccionProps) {
             guardar={f.guardar}
             guardando={f.guardando}
             onGuardado={() => {
+              descartar();
               setEditando(false);
               avisar('Ficha técnica guardada.', 'success');
             }}

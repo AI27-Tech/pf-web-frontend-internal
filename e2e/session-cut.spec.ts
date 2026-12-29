@@ -9,8 +9,9 @@ test('un 401 no recuperable corta la sesión y lleva al login con mensaje', asyn
   await page.getByPlaceholder('Código de 6 dígitos').fill('123456');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 
-  await expect(page).toHaveURL(/\/login\?.*motivo=sesion_finalizada/);
   await expect(
     page.getByText('Tu sesión finalizó. Inicia sesión de nuevo para continuar.'),
   ).toBeVisible();
+  // El motivo se retira de la URL tras mostrarse, para que recargar no repita el aviso.
+  await expect(page).toHaveURL(/\/login(\?redirect=[^&]*)?$/);
 });

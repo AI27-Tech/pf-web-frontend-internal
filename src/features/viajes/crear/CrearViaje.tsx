@@ -20,7 +20,7 @@
  * igual que en el portal del cliente.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   Alert,
@@ -42,7 +42,7 @@ import { useSession } from '@/context/SessionContext';
 import { ApiError } from '@/lib/api/errors';
 import { ContenedorAvisos, DURACION_AVISO_MS, type Aviso } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
-import { onCut } from '@/lib/api/sessionCut';
+import { useCapturaPendiente } from '@/lib/capturaPendiente';
 import { AccesoNoAutorizado } from './AccesoNoAutorizado';
 import { ClienteSelector } from './ClienteSelector';
 import {
@@ -88,7 +88,6 @@ export function CrearViaje() {
   const [errores, setErrores] = useState<ErroresCrearViaje>({});
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const [resultado, setResultado] = useState<ResultadoCrearViaje | null>(null);
-  const [avisoSesionFinalizada, setAvisoSesionFinalizada] = useState(false);
   const envioEnCurso = useRef(false);
   // Sin permiso para crear no se piden clientes ni unidades (Requirement 2.5, T2.7).
   const autorizado = puede(usuario?.rol, 'viaje.crear');
@@ -99,7 +98,20 @@ export function CrearViaje() {
   const [avisoSinPermiso, setAvisoSinPermiso] = useState(false);
   const avisos: readonly Aviso[] = avisoSinPermiso ? [AVISO_SIN_PERMISO] : [];
 
-  useEffect(() => onCut(() => setAvisoSesionFinalizada(true)), []);
+  // Con datos sin enviar se pide confirmar al salir y el login avisa si la sesión se corta.
+  useCapturaPendiente(
+    resultado === null &&
+      (clienteId !== '' ||
+        ruta.origen !== '' ||
+        ruta.destino !== '' ||
+        ruta.conParadas ||
+        servicio.tipoServicio !== '' ||
+        servicio.tipoEscolta !== '' ||
+        servicio.conSobreescolta ||
+        programacion.fecha !== '' ||
+        programacion.hora !== '' ||
+        unidadesIds.size > 0),
+  );
 
   if (!autorizado) {
     return <AccesoNoAutorizado onVolver={() => void navigate({ to: '/viajes' })} />;
@@ -150,9 +162,6 @@ export function CrearViaje() {
 
   return (
     <Stack gap={4} style={{ maxWidth: '80rem' }}>
-      {avisoSesionFinalizada && (
-        <Alert variant="danger">Tu sesión finalizó. La información capturada no se envió.</Alert>
-      )}
       <ContenedorAvisos avisos={avisos} onCerrar={() => setAvisoSinPermiso(false)} />
       <PageHeader
         breadcrumb={
