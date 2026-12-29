@@ -15,11 +15,11 @@ import {
   PageHeader,
   Skeleton,
   Stack,
-  Toast,
 } from '@ai27-tech/ui';
 import { EnlaceRuta } from '@/components/layout/EnlaceRuta';
 import { BloqueError } from '@/components/feedback/BloqueError';
 import { useSession } from '@/context/SessionContext';
+import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { ErrorEmergenciaNoDisponible, ErrorSinAccesoEmergencias } from '@/lib/api/emergencias';
 import { puedeCerrar, puedeDevolver, puedeReclamar, puedeResolver } from './afordancias';
 import { BannerActualizacion } from './BannerActualizacion';
@@ -47,7 +47,7 @@ export function EmergenciaShell({ id, seccion, children }: EmergenciaShellProps)
   const { usuario } = useSession();
   const navegar = useNavigate();
   const caso = useCasoEmergencia(id);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
   const [confirmarDevolucion, setConfirmarDevolucion] = useState(false);
   const [confirmarCierre, setConfirmarCierre] = useState(false);
   const [resolviendo, setResolviendo] = useState(false);
@@ -65,14 +65,14 @@ export function EmergenciaShell({ id, seccion, children }: EmergenciaShellProps)
   const cargandoInicial = caso.cargando && !detalle;
 
   const onReclamar = async () => {
-    if (await acciones.reclamar()) setAviso('Caso reclamado. Ya eres su responsable.');
+    if (await acciones.reclamar()) avisar('Caso reclamado. Ya eres su responsable.', 'success');
   };
   const onDevolver = async () => {
-    if (await acciones.devolver()) setAviso('Caso devuelto al pool.');
+    if (await acciones.devolver()) avisar('Caso devuelto al pool.', 'success');
   };
   const onResolver = async (nota: string) => {
     const ok = await acciones.resolver(nota);
-    if (ok) setAviso('Emergencia resuelta.');
+    if (ok) avisar('Emergencia resuelta.', 'success');
     return ok;
   };
   const onCerrar = async () => {
@@ -146,11 +146,6 @@ export function EmergenciaShell({ id, seccion, children }: EmergenciaShellProps)
       >
         {(detalle || cargandoInicial) && <NavegacionEmergencia id={id} actual={seccion} />}
       </PageHeader>
-      {aviso && (
-        <Toast variant="success" title={aviso} onClose={() => setAviso(null)}>
-          Los cambios ya están aplicados.
-        </Toast>
-      )}
       {/* Región accesible: anuncia cambios de estado o responsable del caso (Req 10.8). */}
       <div role="status" aria-live="polite">
         {caso.anuncio && <Alert variant="info">{caso.anuncio}</Alert>}
@@ -245,6 +240,7 @@ export function EmergenciaShell({ id, seccion, children }: EmergenciaShellProps)
           </Inline>
         </Stack>
       </Modal>
+      <ContenedorAvisos avisos={avisos} onCerrar={cerrarAviso} />
     </Stack>
   );
 }

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { render } from '../helpers/renderConQuery';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { BandejaEmergencias } from '@/features/emergencias/BandejaEmergencias';
 import { EmergenciaShell } from '@/features/emergencias/EmergenciaShell';
 import { ResumenEmergencia } from '@/features/emergencias/ResumenEmergencia';
+import { DURACION_AVISO_MS } from '@/lib/avisos';
 import { API_PREFIX } from '@/lib/constants';
 
 const sesion = vi.hoisted(() => ({
@@ -507,6 +508,32 @@ describe('cierre de criterios: destinos, avisos y reintento', () => {
     render(<DetalleEmergencia />);
     await userEvent.click(await screen.findByRole('button', { name: 'Reclamar' }));
     expect(await screen.findByText('Caso reclamado. Ya eres su responsable.')).toBeInTheDocument();
+    expect(screen.queryByText('Los cambios ya están aplicados.')).not.toBeInTheDocument();
+  });
+
+  it('el aviso de éxito se cierra solo a los 4 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      servirCaso(caso());
+      server.use(
+        http.post(path('/panel/emergencias/:eid/reclamos'), () =>
+          HttpResponse.json({ id: 'rc', version: 2 }, { status: 201 }),
+        ),
+      );
+      const usuarioEvento = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<DetalleEmergencia />);
+      await usuarioEvento.click(await screen.findByRole('button', { name: 'Reclamar' }));
+      expect(
+        await screen.findByText('Caso reclamado. Ya eres su responsable.'),
+      ).toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(DURACION_AVISO_MS);
+      });
+      expect(screen.queryByText('Caso reclamado. Ya eres su responsable.')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('un error al cargar el detalle ofrece Reintentar (11.2)', async () => {
