@@ -198,17 +198,17 @@ describe('E8-T7 · BandejaViajes — filtro y paginación (9.3)', () => {
     renderBandeja();
 
     // Listado inicial sin filtro.
-    await waitFor(() => expect(screen.getByText('todos')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('CDMX → —')).toBeInTheDocument());
 
     // Filtrar por un estado: la UI muestra la fila filtrada.
     await seleccionarEstado('En recorrido');
-    await waitFor(() => expect(screen.getByText('filtrado')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('MTY → —')).toBeInTheDocument());
 
     // Limpiar el filtro con la afordancia de limpiar del FilterBar (librería):
     // vuelve al listado sin estado.
     await userEvent.click(screen.getByRole('button', { name: /limpiar|clear/i }));
-    await waitFor(() => expect(screen.queryByText('filtrado')).not.toBeInTheDocument());
-    expect(await screen.findByText('todos')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('MTY → —')).not.toBeInTheDocument());
+    expect(await screen.findByText('CDMX → —')).toBeInTheDocument();
   });
 
   it('muestra exactamente lo que el bff devuelve, en su orden, sin filtrar en el navegador (Req 3.4/P10)', async () => {
@@ -226,12 +226,12 @@ describe('E8-T7 · BandejaViajes — filtro y paginación (9.3)', () => {
     );
     renderBandeja();
 
-    await waitFor(() => expect(screen.getByText('v1')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('CDMX → —')).toBeInTheDocument());
     const filas = screen.getAllByRole('row').slice(1); // sin la fila de encabezado
     expect(filas).toHaveLength(3);
-    expect(within(filas[0]!).getByText('v1')).toBeInTheDocument();
-    expect(within(filas[1]!).getByText('v2')).toBeInTheDocument();
-    expect(within(filas[2]!).getByText('v3')).toBeInTheDocument();
+    expect(within(filas[0]!).getByText('CDMX → —')).toBeInTheDocument();
+    expect(within(filas[1]!).getByText('MTY → —')).toBeInTheDocument();
+    expect(within(filas[2]!).getByText('GDL → —')).toBeInTheDocument();
   });
 
   it('el filtro no ofrece PATRULLA_EN_CAMINO, inalcanzable en V1', async () => {
@@ -262,14 +262,14 @@ describe('E8-T7 · BandejaViajes — filtro y paginación (9.3)', () => {
       }),
     );
     renderBandeja();
-    await screen.findByText('v1');
+    await screen.findByText('CDMX → —');
     expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
-    await screen.findByText('v2');
+    await screen.findByText('MTY → —');
     expect(cursores).toContain('c-2');
     expect(screen.getByText('Página 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Anterior' }));
-    expect(await screen.findByText('v1')).toBeInTheDocument();
+    expect(await screen.findByText('CDMX → —')).toBeInTheDocument();
   });
 });

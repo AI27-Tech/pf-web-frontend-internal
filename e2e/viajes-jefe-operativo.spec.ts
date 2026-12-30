@@ -31,10 +31,9 @@ test('crea un viaje por Operación, abre su detalle y aparece en la bandeja como
   await expect(page.getByText('Viaje creado.', { exact: true })).toBeVisible();
   await expect(page.getByText('Envío: ENV-77')).toBeVisible();
   await expect(page.getByText('¿Salir sin enviar?')).toHaveCount(0);
-  const id = new URL(page.url()).pathname.split('/').at(-1) ?? '';
 
   await entradaMenu(page, 'Viajes').click();
-  const fila = page.getByRole('row', { name: new RegExp(id) });
+  const fila = page.getByRole('row', { name: /Planta Toluca → Puerto de Veracruz/ });
   await expect(fila).toContainText('Cliente Norte');
   await expect(fila).toContainText(/aprobado/i);
 });
@@ -74,7 +73,9 @@ test('cierra el servicio de un viaje en arribo a destino y queda cerrado en la b
   await expect(page.getByRole('button', { name: 'Cerrar servicio' })).toHaveCount(0);
 
   await entradaMenu(page, 'Viajes').click();
-  await expect(page.getByRole('row', { name: /VJ-1004/ })).toContainText(/cerrado/i);
+  await expect(
+    page.getByRole('row', { name: /Centro de Querétaro → Punto de Entrega 2/ }),
+  ).toContainText(/cerrado/i);
 });
 
 test('cierra por incidencia un viaje que tiene una incidencia abierta', async ({ page }) => {

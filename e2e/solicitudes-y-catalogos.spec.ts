@@ -17,10 +17,12 @@ test('el Jefe Operativo aprueba una solicitud pagada', async ({ page }) => {
   await dialogo.getByRole('button', { name: 'Aprobar' }).click();
   await expect(dialogo).toBeHidden();
 
-  // La solicitud ya no espera decisión y el viaje existe en la bandeja con su mismo identificador.
+  // La solicitud ya no espera decisión y el viaje existe en la bandeja (la fila se reconoce por su ruta, que ya no muestra el id).
   await expect(page.getByRole('button', { name: 'Aprobar' })).toHaveCount(0);
   await entradaMenu(page, 'Viajes').click();
-  await expect(page.getByRole('row', { name: /SOL-1003/ })).toContainText(/aprobado/i);
+  await expect(page.getByRole('row', { name: /Lázaro Cárdenas → Querétaro/ })).toContainText(
+    /aprobado/i,
+  );
 });
 
 test('el Coordinador da de alta un vehículo en el catálogo', async ({ page }) => {

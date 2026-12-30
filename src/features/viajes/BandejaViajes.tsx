@@ -125,6 +125,9 @@ export function BandejaViajes() {
           } // Requirement 6.1
           aria-label="Bandeja de viajes"
           density="comfortable"
+          rowKey={(v) => v.id}
+          hoverable="accent"
+          onRowClick={(v) => void navigate({ to: '/viajes/$id', params: { id: v.id } })}
         />
       )}
 

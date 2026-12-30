@@ -195,6 +195,8 @@ function resumenesViajes(): ViajeResumen[] {
       origen: detalle.viaje.origen,
       ...(clienteId && { cliente: { id: clienteId, ...(nombre !== undefined && { nombre }) } }),
       unidades: escolta.map((id) => ({ id })),
+      destinos: detalle.viaje.destinos.map(({ nombre }) => ({ nombre })),
+      fecha_hora_servicio: detalle.viaje.fecha_hora_servicio ?? null,
     };
   });
 }
