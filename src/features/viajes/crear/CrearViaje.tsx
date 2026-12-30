@@ -160,6 +160,9 @@ export function CrearViaje() {
                 : null;
   const puedeEnviar = motivoBloqueo === null;
   // Con el viaje ya creado, reenviar crearía otro.
+  // shortcut: solo cubre los resultados con `viaje`. Un POST que falla por red o por tiempo de
+  // espera no trae `viaje` y deja reenviar; si el servicio sí lo creó, el reintento lo duplica.
+  // Mejorar cuando `crearViaje` acepte una clave de idempotencia en el contrato.
   const viajeCreado = resultado?.viaje !== undefined;
   const deshabilitado = c.enviando || viajeCreado;
 
