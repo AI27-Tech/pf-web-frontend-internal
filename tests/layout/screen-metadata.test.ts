@@ -18,7 +18,7 @@ describe('screenMetadata · título del documento', () => {
     ['/jefe-operativo/panel', 'Pendientes'],
     ['/solicitudes', 'Solicitudes'],
     ['/viajes/', 'Viajes'],
-    ['/viajes/crear', 'Crear viaje por Operación'],
+    ['/viajes/crear', 'Crear viaje'],
     ['/roster', 'Roster de unidades'],
     ['/conversaciones', 'Conversaciones'],
     ['/emergencias', 'Emergencias'],

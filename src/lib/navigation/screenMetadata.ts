@@ -9,7 +9,7 @@ const STATIC_TITLES: Readonly<Record<string, string>> = {
   '/jefe-operativo/panel': 'Pendientes',
   '/solicitudes': 'Solicitudes',
   '/viajes': 'Viajes',
-  '/viajes/crear': 'Crear viaje por Operación',
+  '/viajes/crear': 'Crear viaje',
   '/roster': 'Roster de unidades',
   '/conversaciones': 'Conversaciones',
   '/emergencias': 'Emergencias',

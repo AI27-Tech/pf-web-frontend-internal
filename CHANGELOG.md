@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026:12:30 15:39
+
+**Resumen:** «Crear viaje» navega al detalle del viaje creado con el aviso «Viaje creado.», elige la escolta del roster en un modal y ya no deja reenviar cuando el viaje existe pero algo no se pudo confirmar. Los textos son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
+**Cambios:**
+
+- **Redirección con aviso:** con `aprobado` o `asignado`, `CrearViaje` deja un aviso pendiente y navega a `/viajes/$id`. Navega en un `useEffect` declarado después de `useCapturaPendiente`, así la captura ya está liberada y `GuardaCaptura` no pide «¿Salir sin enviar?».
+- **`lib/avisos/avisoPendiente`:** `dejarAvisoPendiente` y `tomarAvisoPendiente`, en memoria y de un solo uso. `DetalleViaje` lo toma al montar y lo pasa a su `avisar`. No se exporta desde `lib/avisos/index.ts`.
+- **`ResultadoCreacion`:** quita los casos `aprobado` y `asignado`. `asignacion_fallida` y `respuesta_insuficiente` con viaje muestran «Ir al viaje» (antes «Continuar con el viaje», solo en `asignacion_fallida`).
+- **Reenvío bloqueado:** si el resultado trae `viaje`, «Confirmar creación» y los campos quedan deshabilitados. Cancelar sigue activo.
+- **Título:** «Crear viaje» en el `PageHeader` y en el título del documento (`screenMetadata`).
+- **`SeccionEscolta`:** la sección «Escolta (opcional)» reemplaza a «Unidades del roster (opcional)». Resume la selección con vehículo y custodios legibles (o «Sin unidades seleccionadas») y abre un `Modal size="lg"` con `RosterUnidades` sin cambios y «Listo» en el pie. La selección sigue en `CrearViaje`.
+  **Archivos modificados:** `src/lib/avisos/avisoPendiente.ts`, `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/crear/CrearViaje.tsx`, `src/features/viajes/crear/ResultadoCreacion.tsx`, `src/features/viajes/crear/SeccionEscolta.tsx`, `src/lib/navigation/screenMetadata.ts`, `tests/layout/screen-metadata.test.ts`, `CHANGELOG.md`
+
 ## 2026:12:30 12:47
 
 **Resumen:** Los formularios de los modales de viajes envían una sola vez, nombran la acción en el botón y dicen por qué un botón está deshabilitado. Los avisos de error duran 8 s y los de éxito 4 s, y el éxito de una transición nombra el estado nuevo. Los textos y duraciones son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
@@ -15,6 +28,7 @@
 - **Éxito de una transición:** «Estado del viaje actualizado: {estado}.» con `nombreEstado`, en `useTransicionViaje` y en `MenuAccionesViaje` del dashboard (que conserva `useAvisosDashboard`).
 - **Pruebas:** `EnvioUnicoFormularios.test.tsx` (doble envío de ETA, causa y fecha y hora llama a `onConfirm` una vez; error de la causa en `aria-describedby`), `MotivoBotonDeshabilitado.test.tsx` (el motivo aparece con el botón deshabilitado y se va cuando deja de aplicar), y en `avisos.test.tsx` el error sigue visible a los 4 s y se cierra a los 8 s. Se actualizan los nombres de botón y el texto de éxito en `tecladoDialogosCriticos`, `FechaHoraFormFutura`, `FechaHoraYEta` y en `e2e/viajes-monitorista` y `e2e/viajes-jefe-operativo`.
   **Archivos modificados:** `src/features/viajes/detalle/etaForm.tsx`, `src/features/viajes/detalle/causaForm.tsx`, `src/features/viajes/detalle/fechaHoraForm.tsx`, `src/features/viajes/detalle/cierreForm.tsx`, `src/features/viajes/detalle/asignacionForm.tsx`, `src/features/viajes/detalle/AsignacionViaje.tsx`, `src/features/viajes/detalle/useTransicionViaje.ts`, `src/features/viajes/historico/EstadiaForm.tsx`, `src/features/catalogos/VehiculoForm.tsx`, `src/features/monitoreo/dashboard/MenuAccionesViaje.tsx`, `src/lib/avisos/useAvisos.ts`, `src/lib/avisos/index.ts`, `src/lib/avisos/avisos.test.tsx`, `tests/viajes/EnvioUnicoFormularios.test.tsx`, `tests/viajes/MotivoBotonDeshabilitado.test.tsx`, `tests/viajes/FechaHoraFormFutura.test.tsx`, `tests/viajes/FechaHoraYEta.test.tsx`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `e2e/viajes-monitorista.spec.ts`, `e2e/viajes-jefe-operativo.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:30 12:51
 
 **Resumen:** La confirmación de «Devolver conversación al pool» pone sus botones en el `footer` del `Modal`, como `DialogoTransferir` y los demás diálogos. Sin cambio de textos, contrato, roles ni rutas.

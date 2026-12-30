@@ -7,7 +7,11 @@
  *
  * El formulario replica el de solicitud del portal del cliente (Ruta, Servicio, Fecha y
  * hora, vista previa lateral). Lo propio de Operación se suma aparte: el selector de
- * cliente y las unidades del roster.
+ * cliente y la escolta, elegida del roster en un modal.
+ *
+ * Al crear el viaje (con o sin escolta) se navega a su detalle con el aviso «Viaje creado.».
+ * Si el viaje se creó pero algo no se pudo confirmar, la pantalla se queda con el resultado y
+ * no deja reenviar.
  *
  * Ruta: origen → destinos intermedios (opcionales, numerados y reordenables) → destino
  * final. Al enviar, `destinos` lleva `[...intermedios, destinoFinal]`.
@@ -20,7 +24,7 @@
  * igual que en el portal del cliente.
  */
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   Alert,
@@ -41,6 +45,7 @@ import { EnlaceRuta } from '@/components/layout/EnlaceRuta';
 import { useSession } from '@/context/SessionContext';
 import { ApiError } from '@/lib/api/errors';
 import { ContenedorAvisos, DURACION_AVISO_MS, type Aviso } from '@/lib/avisos';
+import { dejarAvisoPendiente } from '@/lib/avisos/avisoPendiente';
 import { puede } from '@/lib/permisos';
 import { useCapturaPendiente } from '@/lib/capturaPendiente';
 import { AccesoNoAutorizado } from './AccesoNoAutorizado';
@@ -54,7 +59,7 @@ import {
   type ResultadoCrearViaje,
 } from './adaptadorCrearViaje';
 import { ResultadoCreacion } from './ResultadoCreacion';
-import { RosterUnidades } from './RosterUnidades';
+import { SeccionEscolta } from './SeccionEscolta';
 import { SolicitudVistaPrevia } from './SolicitudVistaPrevia';
 import { useCrearViaje } from './useCrearViaje';
 import { SeccionProgramacion } from './SeccionProgramacion';
@@ -113,6 +118,14 @@ export function CrearViaje() {
         unidadesIds.size > 0),
   );
 
+  // Navegar en un efecto posterior a `useCapturaPendiente`, y no junto a `setResultado`, deja
+  // que su limpieza libere la captura antes de salir: si no, `GuardaCaptura` pediría confirmar.
+  useEffect(() => {
+    if (resultado?.tipo !== 'aprobado' && resultado?.tipo !== 'asignado') return;
+    dejarAvisoPendiente('Viaje creado.', 'success');
+    void navigate({ to: '/viajes/$id', params: { id: resultado.viaje.id } });
+  }, [resultado, navigate]);
+
   if (!autorizado) {
     return <AccesoNoAutorizado onVolver={() => void navigate({ to: '/viajes' })} />;
   }
@@ -132,9 +145,12 @@ export function CrearViaje() {
   // Operación.
   const puedeEnviar =
     clienteId.trim() !== '' && ruta.completa && servicio.completo && programacion.valida;
+  // Con el viaje ya creado, reenviar crearía otro.
+  const viajeCreado = resultado?.viaje !== undefined;
+  const deshabilitado = c.enviando || viajeCreado;
 
   const confirmar = async () => {
-    if (envioEnCurso.current || !puedeEnviar) return;
+    if (envioEnCurso.current || !puedeEnviar || viajeCreado) return;
 
     const nuevosErrores = validarDatosCrearViaje(datos);
     setErrores(nuevosErrores);
@@ -169,7 +185,7 @@ export function CrearViaje() {
             items={[{ label: 'Viajes', href: '/viajes', as: EnlaceRuta }, { label: 'Crear viaje' }]}
           />
         }
-        title="Crear viaje por Operación"
+        title="Crear viaje"
         description="Registra los datos esenciales y, si aplica, selecciona una escolta completa."
       />
 
@@ -208,7 +224,7 @@ export function CrearViaje() {
                     setErrores((actuales) => quitarError(actuales, 'cliente'));
                   }}
                   onReintentar={c.reintentarClientes}
-                  disabled={c.enviando}
+                  disabled={deshabilitado}
                 />
               </FormSection>
 
@@ -218,38 +234,30 @@ export function CrearViaje() {
                 ruta={ruta}
                 errores={errores}
                 onLimpiarError={(campo) => setErrores((actuales) => quitarError(actuales, campo))}
-                deshabilitado={c.enviando}
+                deshabilitado={deshabilitado}
               />
 
               <Divider />
 
-              <SeccionServicioEscolta servicio={servicio} deshabilitado={c.enviando} />
+              <SeccionServicioEscolta servicio={servicio} deshabilitado={deshabilitado} />
 
               <Divider />
 
-              <SeccionProgramacion programacion={programacion} deshabilitado={c.enviando} />
+              <SeccionProgramacion programacion={programacion} deshabilitado={deshabilitado} />
 
               <Divider />
 
-              <FormSection
-                title="Unidades del roster (opcional)"
-                description="Asigna desde ahora unidades completas de la escolta."
-              >
-                <p className="ui-text-body-sm" style={{ color: 'var(--ui-color-text-muted)' }}>
-                  Selecciona unidades completas. La aptitud es informativa y no bloquea por sí sola.
-                </p>
-                <RosterUnidades
-                  unidades={c.unidades}
-                  clienteId={clienteId}
-                  nombresCliente={nombresDeClientes(c.clientes)}
-                  cargando={c.cargandoUnidades}
-                  error={c.errorUnidades}
-                  seleccionadas={unidadesIds}
-                  enviando={c.enviando}
-                  onSelectionChange={setUnidadesIds}
-                  onReintentar={c.reintentarUnidades}
-                />
-              </FormSection>
+              <SeccionEscolta
+                unidades={c.unidades}
+                clienteId={clienteId}
+                nombresCliente={nombresDeClientes(c.clientes)}
+                cargando={c.cargandoUnidades}
+                error={c.errorUnidades}
+                seleccionadas={unidadesIds}
+                deshabilitado={deshabilitado}
+                onSelectionChange={setUnidadesIds}
+                onReintentar={c.reintentarUnidades}
+              />
             </Form>
           </CardBody>
         </Card>
@@ -269,10 +277,11 @@ export function CrearViaje() {
             fechaHora={programacion.iso}
           />
           {errorEnvio && <Alert variant="danger">{errorEnvio}</Alert>}
-          {resultado && (
+          {(resultado?.tipo === 'asignacion_fallida' ||
+            resultado?.tipo === 'respuesta_insuficiente') && (
             <ResultadoCreacion
               resultado={resultado}
-              onContinuar={(id) => void navigate({ to: '/viajes/$id', params: { id } })}
+              onIrAlViaje={(id) => void navigate({ to: '/viajes/$id', params: { id } })}
             />
           )}
           <Inline gap={2} justify="end">
@@ -284,7 +293,7 @@ export function CrearViaje() {
               type="submit"
               form={ID_FORMULARIO}
               loading={c.enviando}
-              disabled={c.enviando || !sesion || !puedeEnviar}
+              disabled={deshabilitado || !sesion || !puedeEnviar}
             >
               Confirmar creación
             </Button>

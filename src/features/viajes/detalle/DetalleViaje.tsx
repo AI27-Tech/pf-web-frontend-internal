@@ -13,7 +13,7 @@
  * No crea componentes nuevos; afordancia faltante se reporta como brecha.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarClock, Clock } from 'lucide-react';
 
 import {
@@ -31,6 +31,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { EstadoError, EstadoVacio, SinPermiso, TarjetaEstado } from '@/components/estados';
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
+import { tomarAvisoPendiente } from '@/lib/avisos/avisoPendiente';
 import type { CondicionAbierta, ViajeInterno } from '@/lib/contracts/viajeDetalle';
 import { EstadoViaje, esTerminal } from '@/lib/contracts/viajeDetalle';
 
@@ -86,6 +87,11 @@ export function DetalleViaje({ id }: DetalleViajeProps) {
   const [modalAsignacionAbierto, setModalAsignacionAbierto] = useState(false);
   const d = useDetalleViaje(id, { habilitarRoster: modalAsignacionAbierto });
   const { avisos, avisar, cerrar: cerrarAviso } = useAvisos();
+  // El aviso que dejó la pantalla anterior se muestra aquí.
+  useEffect(() => {
+    const pendiente = tomarAvisoPendiente();
+    if (pendiente) avisar(pendiente.mensaje, pendiente.variante);
+  }, [avisar]);
   const avisarFalloDeAccion = useAvisarFalloAccion(avisar);
   const eta = useEtaViaje(d, avisar, avisarFalloDeAccion);
   const fechaHora = useFechaHoraViaje(d, avisar, avisarFalloDeAccion);

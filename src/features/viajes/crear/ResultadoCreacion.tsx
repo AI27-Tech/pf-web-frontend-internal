@@ -1,52 +1,25 @@
 /*
- * Resultado de crear un viaje por Operación: creado, creado con escolta, respuesta
- * insuficiente o creado sin poder confirmar la asignación.
+ * Resultado de crear un viaje por Operación cuando no se pudo confirmar todo: respuesta
+ * insuficiente o viaje creado sin poder confirmar la asignación. El éxito no se pinta aquí:
+ * la pantalla navega al detalle del viaje.
  */
 
 import { Button, Card, CardBody } from '@ai27-tech/ui';
 
 import { mensajeErrorCrearViaje, type ResultadoCrearViaje } from './adaptadorCrearViaje';
 import { nombreEstado } from '../detalle/seguimiento';
-import { EstadoViajeBadge } from '../EstadoViajeBadge';
+
+export type ResultadoSinConfirmar = Extract<
+  ResultadoCrearViaje,
+  { tipo: 'asignacion_fallida' | 'respuesta_insuficiente' }
+>;
 
 export interface ResultadoCreacionProps {
-  readonly resultado: ResultadoCrearViaje;
-  readonly onContinuar: (viajeId: string) => void;
+  readonly resultado: ResultadoSinConfirmar;
+  readonly onIrAlViaje: (viajeId: string) => void;
 }
 
-export function ResultadoCreacion({ resultado, onContinuar }: ResultadoCreacionProps) {
-  if (resultado.tipo === 'aprobado') {
-    return (
-      <Card variant="outlined">
-        <CardBody role="status">
-          <p>Viaje creado correctamente.</p>
-          <p>
-            Identificador: <strong>{resultado.viaje.id}</strong>
-          </p>
-          <EstadoViajeBadge estado={resultado.viaje.estado} />
-        </CardBody>
-      </Card>
-    );
-  }
-  if (resultado.tipo === 'asignado') {
-    return (
-      <Card variant="outlined">
-        <CardBody role="status">
-          <p>Viaje creado y escolta confirmada.</p>
-          <p>
-            Identificador: <strong>{resultado.viaje.id}</strong>
-          </p>
-          <EstadoViajeBadge estado={resultado.asignacion.estado} />
-          <p>Escolta confirmada:</p>
-          <ul>
-            {resultado.asignacion.unidades.map((unidad) => (
-              <li key={unidad.unidad_id}>{unidad.unidad_id}</li>
-            ))}
-          </ul>
-        </CardBody>
-      </Card>
-    );
-  }
+export function ResultadoCreacion({ resultado, onIrAlViaje }: ResultadoCreacionProps) {
   if (resultado.tipo === 'respuesta_insuficiente') {
     return (
       <Card variant="outlined">
@@ -54,10 +27,13 @@ export function ResultadoCreacion({ resultado, onContinuar }: ResultadoCreacionP
           <p>No se puede confirmar el resultado del servicio.</p>
           <p>{resultado.mensaje}</p>
           {resultado.viaje && (
-            <p>
-              Viaje creado: <strong>{resultado.viaje.id}</strong> (
-              {nombreEstado(resultado.viaje.estado)}).
-            </p>
+            <>
+              <p>
+                Viaje creado: <strong>{resultado.viaje.id}</strong> (
+                {nombreEstado(resultado.viaje.estado)}).
+              </p>
+              <BotonIrAlViaje viajeId={resultado.viaje.id} onIrAlViaje={onIrAlViaje} />
+            </>
           )}
         </CardBody>
       </Card>
@@ -72,10 +48,22 @@ export function ResultadoCreacion({ resultado, onContinuar }: ResultadoCreacionP
         </p>
         <p>{mensajeErrorCrearViaje(resultado.error, 'asignarRecursos')}</p>
         <p>La escolta puede intentarse desde el detalle del viaje.</p>
-        <Button variant="secondary" type="button" onClick={() => onContinuar(resultado.viaje.id)}>
-          Continuar con el viaje
-        </Button>
+        <BotonIrAlViaje viajeId={resultado.viaje.id} onIrAlViaje={onIrAlViaje} />
       </CardBody>
     </Card>
+  );
+}
+
+function BotonIrAlViaje({
+  viajeId,
+  onIrAlViaje,
+}: {
+  readonly viajeId: string;
+  readonly onIrAlViaje: (viajeId: string) => void;
+}) {
+  return (
+    <Button variant="secondary" type="button" onClick={() => onIrAlViaje(viajeId)}>
+      Ir al viaje
+    </Button>
   );
 }
