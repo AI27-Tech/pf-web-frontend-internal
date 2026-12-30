@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/context/SessionContext';
 import {
   cerrarEmergencia,
@@ -8,6 +9,7 @@ import {
 } from '@/lib/api/emergencias';
 import { ApiError } from '@/lib/api/errors';
 import type { EmergenciaReaccion } from '@/lib/contracts/emergencias';
+import { CLAVE_EMERGENCIAS } from './claves';
 import { esNotaValida, normalizarNota } from './nota';
 
 export type AccionCaso = 'reclamar' | 'devolver' | 'resolver' | 'cerrar';
@@ -20,6 +22,7 @@ export type AccionCaso = 'reclamar' | 'devolver' | 'resolver' | 'cerrar';
 export function useAccionesCaso(caso: EmergenciaReaccion | null, onAplicada: () => void) {
   const { sesion } = useSession();
   const token = sesion?.accessToken ?? '';
+  const queryClient = useQueryClient();
   const [enCurso, setEnCurso] = useState<AccionCaso | null>(null);
   const [error, setError] = useState<Error | null>(null);
   // Bloqueo síncrono: evita dos envíos aunque se dispare antes de que React re-renderice.
@@ -33,19 +36,24 @@ export function useAccionesCaso(caso: EmergenciaReaccion | null, onAplicada: () 
       setError(null);
       try {
         await operacion();
+        // El caso cambió: se refrescan también la bandeja y las listas de emergencias por viaje.
+        void queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
         onAplicada();
         return true;
       } catch (e) {
         setError(e instanceof Error ? e : new Error('No se pudo completar la acción'));
         // 403 y 409 significan que el caso cambió o no es nuestro: recargar la vista.
-        if (e instanceof ApiError && (e.status === 403 || e.status === 409)) onAplicada();
+        if (e instanceof ApiError && (e.status === 403 || e.status === 409)) {
+          void queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
+          onAplicada();
+        }
         return false;
       } finally {
         bloqueo.current = false;
         setEnCurso(null);
       }
     },
-    [onAplicada],
+    [onAplicada, queryClient],
   );
 
   const reclamar = useCallback(() => {

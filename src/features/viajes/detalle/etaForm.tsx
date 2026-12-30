@@ -9,10 +9,11 @@
  * no una derivación automática del GPS.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
+import { Button, DateTimeInput, Form, FormActions, FormField, Stack } from '@ai27-tech/ui';
 
+import { useDescartable } from '@/components/formularios/descartable';
 import { aHoraDeParedPanel } from '@/lib/fechas';
 import { mensajeLegible } from './mensajeError';
 
@@ -31,7 +32,7 @@ export interface EtaFormProps {
  * Estructura:
  * - Campo de entrada de datetime (ISO 8601)
  * - Marca "estimado, no en vivo"
- * - Botones Confirmar/Cancelar
+ * - Botones Guardar ETA/Cancelar
  *
  * Comportamiento:
  * - Valida que el campo esté completo antes de enviar
@@ -41,24 +42,31 @@ export interface EtaFormProps {
 export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
   // El control trabaja con hora de pared del panel (DEC-156 #6); el contrato entrega el instante en UTC.
   const [eta, setEta] = useState(() => aHoraDeParedPanel(etaActual));
+  // Cambiar el valor precargado cuenta como captura sin enviar.
+  const [etaInicial] = useState(eta);
+  const cancelar = useDescartable(eta !== etaInicial, onCancel);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const envioEnCurso = useRef(false);
 
   const handleConfirm = async () => {
+    if (envioEnCurso.current) return;
     // Validar que el campo esté completo
     if (!eta.trim()) {
       setError('Por favor, ingresa una fecha y hora válida.');
       return;
     }
 
+    setError(null);
+    envioEnCurso.current = true;
+    setCargando(true);
     try {
-      setError(null);
-      setCargando(true);
       await onConfirm(eta);
     } catch (err) {
       // El error se captura y se muestra en el campo
       setError(mensajeLegible(err, 'No se pudo guardar el ETA. Por favor, reintenta.'));
     } finally {
+      envioEnCurso.current = false;
       setCargando(false);
     }
   };
@@ -72,26 +80,17 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
         void handleConfirm();
       }}
     >
-      <div>
-        <FormField label="ETA estimado" required>
-          <DateTimeInput
-            value={eta}
-            onChange={(valor) => {
-              setEta(valor);
-              setError(null);
-            }}
-            disabled={cargando}
-          />
-        </FormField>
-        {error && (
-          <p
-            className="ui-text-body-xs"
-            style={{ color: 'var(--ui-color-error)', marginTop: 'var(--ui-space-1)' }}
-          >
-            {error}
-          </p>
-        )}
-      </div>
+      {/* FormField enlaza el error al campo (aria-describedby) y lo anuncia (role="alert"). */}
+      <FormField label="ETA estimado" required error={error ?? undefined}>
+        <DateTimeInput
+          value={eta}
+          onChange={(valor) => {
+            setEta(valor);
+            setError(null);
+          }}
+          disabled={cargando}
+        />
+      </FormField>
 
       {/* Marca: "estimado, no en vivo" */}
       <p
@@ -101,15 +100,14 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
         ℹ️ Valor estimado, no en vivo.
       </p>
 
-      {/* Botones: Confirmar / Cancelar */}
-      <Inline gap={2} align="stretch" justify="end" wrap={false}>
-        <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">
+      <FormActions align="end">
+        <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
-        <Button variant="primary" onClick={handleConfirm} disabled={cargando} type="submit">
-          {cargando ? 'Guardando...' : 'Confirmar'}
+        <Button variant="primary" disabled={cargando} type="submit">
+          {cargando ? 'Guardando ETA...' : 'Guardar ETA'}
         </Button>
-      </Inline>
+      </FormActions>
     </Stack>
   );
 }

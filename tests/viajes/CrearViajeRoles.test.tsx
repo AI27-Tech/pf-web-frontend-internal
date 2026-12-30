@@ -16,6 +16,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
 import { CrearViaje } from '@/features/viajes/crear/CrearViaje';
+import { tomarAvisoPendiente } from '@/lib/avisos/avisoPendiente';
 import { API_PREFIX } from '@/lib/constants';
 import { reiniciarAlmacenMock } from '@/mocks/almacen-viajes';
 import { mockAccessToken } from '@/mocks/data';
@@ -66,7 +67,7 @@ type Usuario = ReturnType<typeof userEvent.setup>;
 
 async function elegirOpcion(user: Usuario, etiqueta: string, opcion: string) {
   await user.click(screen.getByRole('button', { name: etiqueta }));
-  await user.click(screen.getByRole('button', { name: opcion }));
+  await user.click(screen.getByRole('option', { name: opcion }));
 }
 
 /** Completa todos los obligatorios con el primer cliente del catálogo demo. */
@@ -93,8 +94,13 @@ describe('crear viaje: feliz', () => {
     await completarFormulario(user);
     await user.click(screen.getByRole('button', { name: 'Confirmar creación' }));
 
-    expect(await screen.findByText('Viaje creado correctamente.')).toBeInTheDocument();
-    expect(screen.getByText('Aprobado')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(navigateSpy).toHaveBeenCalledWith({
+        to: '/viajes/$id',
+        params: { id: expect.stringMatching(/^VJ-\d+$/) },
+      }),
+    );
+    expect(tomarAvisoPendiente()).toEqual({ mensaje: 'Viaje creado.', variante: 'success' });
   });
 });
 
@@ -149,7 +155,7 @@ describe('crear viaje: 403', () => {
     expect(await screen.findByText('No tienes permiso para crear viajes.')).toBeInTheDocument();
     // La pantalla sigue intacta: el formulario y lo capturado no se pierden.
     expect(screen.getByRole('textbox', { name: 'Origen' })).toHaveValue('Origen 1');
-    expect(screen.queryByText('Viaje creado correctamente.')).not.toBeInTheDocument();
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   it('404 al crear: dice que el recurso ya no está disponible, sin hablar de permisos', async () => {

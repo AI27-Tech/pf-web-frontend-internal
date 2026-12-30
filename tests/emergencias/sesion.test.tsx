@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import { render } from '../helpers/renderConQuery';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { BandejaEmergencias } from '@/features/emergencias/BandejaEmergencias';

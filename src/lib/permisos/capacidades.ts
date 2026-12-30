@@ -54,7 +54,11 @@ const BASE = {
   // M5: ficha técnica y bitácora
   'viaje.ficha.ver': [JO, ...MONITOREO],
   'viaje.ficha.editar': MONITOREO,
+  // Catálogo de GPS para la ficha (bff.yaml `listarGps`, DEC-158 #1): ejecutivo y cotizacion reciben 403.
+  'gps.listar': [JO, ...MONITOREO, REA],
   'viaje.bitacora.registrar': MONITOREO,
+  // Posición de la escolta en el detalle (DEC-159, corte C): REA, COT y EJE reciben 403.
+  'viaje.posiciones.ver': [JO, ...MONITOREO],
 
   // M6: histórico
   'viaje.historico.ver': [JO, ...MONITOREO],
@@ -117,6 +121,8 @@ const BASE = {
   // M13: catálogos
   'catalogos.ver': [JO, COO],
   'catalogos.escribir': [COO],
+  // Enlace de vehículos de Motive (E2-T12, DEC-163): independiente de catalogos.escribir.
+  'catalogos.enlazarMotive': [JO, COO],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Capacidad = keyof typeof BASE;

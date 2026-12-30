@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react';
 import {
   Alert,
   Badge,
+  Button,
   Card,
   CardBody,
   Inline,
@@ -20,8 +21,10 @@ import {
   ToastContainer,
 } from '@ai27-tech/ui';
 
+import { useNavigate } from '@tanstack/react-router';
 import { RequiereCapacidad } from '@/components/permisos/RequiereCapacidad';
 
+import { SinPermiso } from '@/components/permisos/SinPermiso';
 import { EvidenciaViaje } from '@/features/viajes/evidencia/EvidenciaViaje';
 
 import { BotonDescargarExpediente } from './BotonDescargarExpediente';
@@ -37,9 +40,28 @@ export interface ExpedienteViajeProps {
  */
 export function ExpedienteViaje({ id }: ExpedienteViajeProps) {
   return (
-    <RequiereCapacidad capacidad="monitoreo.consultar">
+    <RequiereCapacidad capacidad="monitoreo.consultar" sinPermiso={<SinExpediente id={id} />}>
       <DescargaExpediente id={id} />
     </RequiereCapacidad>
+  );
+}
+
+/** Aviso para el rol sin monitoreo.consultar, con salida al detalle del viaje. */
+function SinExpediente({ id }: { readonly id: string }) {
+  const navigate = useNavigate();
+  return (
+    <SinPermiso
+      titulo="Expediente no disponible"
+      descripcion="Tu rol no tiene acceso al expediente de este viaje."
+      accion={
+        <Button
+          variant="outline"
+          onClick={() => void navigate({ to: '/viajes/$id', params: { id } })}
+        >
+          Volver al viaje
+        </Button>
+      }
+    />
   );
 }
 

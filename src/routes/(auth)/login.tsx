@@ -1,4 +1,5 @@
 /* Ruta pública de login. */
+import { useEffect, useState } from 'react';
 import { Toast, ToastContainer } from '@ai27-tech/ui';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 
@@ -10,6 +11,8 @@ import { DESTINO_POR_DEFECTO, destinoRedirectSeguro } from '@/lib/redireccion';
 type LoginSearch = {
   redirect?: string;
   motivo?: SessionCutReason;
+  /** La sesión se cortó con datos sin enviar. */
+  capturaPerdida?: true;
 };
 
 /** Texto del aviso según el motivo del corte. */
@@ -36,6 +39,7 @@ export const Route = createFileRoute('/(auth)/login')({
     return {
       ...(destino !== undefined ? { redirect: destino } : {}),
       ...(esMotivo(search['motivo']) ? { motivo: search['motivo'] } : {}),
+      ...(search['capturaPerdida'] === true ? { capturaPerdida: true as const } : {}),
     };
   },
   beforeLoad: ({ search }) => {
@@ -49,6 +53,28 @@ export const Route = createFileRoute('/(auth)/login')({
 function LoginPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
+
+  // El aviso se toma una vez al montar y se retira de la URL: recargar no lo repite.
+  const [aviso] = useState(() =>
+    search.motivo === undefined
+      ? null
+      : {
+          motivo: search.motivo,
+          texto:
+            search.motivo === 'sesion_finalizada' && search.capturaPerdida === true
+              ? 'Tu sesión finalizó. La información capturada no se envió. Inicia sesión de nuevo para continuar.'
+              : AVISO_POR_MOTIVO[search.motivo],
+        },
+  );
+  const { motivo, capturaPerdida, redirect } = search;
+  useEffect(() => {
+    if (motivo === undefined && capturaPerdida === undefined) return;
+    void navigate({
+      to: '/login',
+      search: redirect !== undefined ? { redirect } : {},
+      replace: true,
+    });
+  }, [motivo, capturaPerdida, redirect, navigate]);
 
   function handleSuccess() {
     void navigate({ to: search.redirect ?? DESTINO_POR_DEFECTO });
@@ -76,11 +102,11 @@ function LoginPage() {
       </aside>
 
       <section className="bg-surface flex items-center justify-center p-6 sm:p-10">
-        {search.motivo !== undefined && (
+        {aviso !== null && (
           <ToastContainer position="top-right">
             <Toast
-              variant={search.motivo === 'sesion_finalizada' ? 'info' : 'warning'}
-              title={AVISO_POR_MOTIVO[search.motivo]}
+              variant={aviso.motivo === 'sesion_finalizada' ? 'info' : 'warning'}
+              title={aviso.texto}
             />
           </ToastContainer>
         )}

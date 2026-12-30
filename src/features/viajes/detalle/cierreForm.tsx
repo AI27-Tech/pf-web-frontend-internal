@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 
-import { Button, Form, FormField, Inline, Select, Stack } from '@ai27-tech/ui';
+import { Button, Form, FormActions, FormField, Select, Stack } from '@ai27-tech/ui';
 import type { SelectOption } from '@ai27-tech/ui';
 
+import { useDescartable } from '@/components/formularios/descartable';
 import type { MotivoCierre } from '@/lib/contracts/cierreViaje';
 
 import { motivosPermitidos, type TipoCierre, ventanaDeEscritura } from './cierreViaje';
@@ -24,6 +25,9 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
   const [motivo, setMotivo] = useState<MotivoCierre | ''>(
     permitidos.length === 1 ? (permitidos[0] ?? '') : '',
   );
+  // Elegir un motivo distinto del precargado cuenta como captura sin enviar.
+  const [motivoInicial] = useState(motivo);
+  const cancelar = useDescartable(motivo !== motivoInicial, onCancel);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const envioEnCurso = useRef(false);
@@ -84,8 +88,14 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
           </p>
         )}
 
-        <Inline gap={2} align="stretch" justify="end" wrap={false}>
-          <Button variant="secondary" type="button" onClick={onCancel} disabled={cargando}>
+        {motivo === '' && !cargando && (
+          <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+            Selecciona un motivo de cierre.
+          </p>
+        )}
+
+        <FormActions align="end">
+          <Button variant="secondary" type="button" onClick={cancelar} disabled={cargando}>
             Cancelar
           </Button>
           <Button
@@ -96,7 +106,7 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
           >
             {cargando ? 'Cerrando...' : 'Confirmar cierre'}
           </Button>
-        </Inline>
+        </FormActions>
       </Stack>
     </Form>
   );

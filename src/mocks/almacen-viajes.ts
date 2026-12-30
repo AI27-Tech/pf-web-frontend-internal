@@ -138,6 +138,8 @@ function registroBase(
     etaEnMs?: number | null;
     cerradoHaceMs?: number | null;
     condiciones?: ViajeDetalle['condiciones_activas'];
+    /** Canal con el proveedor de GPS; sin valor, el campo no viaja (sin información). */
+    canal?: ViajeDetalle['canal'];
   } = {},
 ): RegistroViaje {
   const creado_en = ahora(-creadoHaceMs);
@@ -160,6 +162,7 @@ function registroBase(
         creado_en,
       },
       condiciones_activas: extra.condiciones ?? [],
+      ...(extra.canal && { canal: extra.canal }),
     },
     ficha: extra.ficha ?? null,
     expediente: { origen, destino: destinoFinal },
@@ -244,7 +247,11 @@ function viajesHistoricos(): Record<string, RegistroViaje> {
       'Centro Toluca',
       [{ nombre: 'Depósito Toluca', numero_envio: 'ENV-1006-A' }],
       90 * MINUTO,
-      { fechaHoraEnMs: 45 * MINUTO },
+      // Canal caído: demuestra el aviso «Sin conexión con el proveedor» (E2-T15).
+      {
+        fechaHoraEnMs: 45 * MINUTO,
+        canal: { estado: 'caido', desde: ahora(-20 * MINUTO) },
+      },
     ),
     'VJ-1007': registroBase(
       'VJ-1007',

@@ -160,6 +160,31 @@ function semillaVehiculos(): Vehiculo[] {
       placas: 'JKL-0012',
       estado: 'activa',
     },
+    // Económicos que coinciden con vehículos de Motive del mock de enlaces (E2-T12): uno único y uno repetido.
+    {
+      id: 'VEH-2013',
+      version: 1,
+      tipo: 'coche',
+      economico: 'B2474',
+      placas: 'MTV-2474',
+      estado: 'activa',
+    },
+    {
+      id: 'VEH-2014',
+      version: 1,
+      tipo: 'coche',
+      economico: 'B2475',
+      placas: 'MTV-2475',
+      estado: 'activa',
+    },
+    {
+      id: 'VEH-2015',
+      version: 1,
+      tipo: 'moto',
+      economico: 'B2475',
+      placas: 'MTV-5475',
+      estado: 'activa',
+    },
   ];
 }
 
@@ -219,6 +244,10 @@ let custodios = semillaCustodios();
 let unidades = semillaUnidades();
 let secuencia = 1;
 
+/** Vehículos del catálogo simulado, para que el mock de enlaces de Motive lea su estado y económico. */
+export function vehiculosDelRosterMock(): readonly Vehiculo[] {
+  return vehiculos;
+}
 /** Devuelve el estado a la semilla. Para pruebas que necesitan aislamiento. */
 export function reiniciarRosterMock(): void {
   vehiculos = semillaVehiculos();

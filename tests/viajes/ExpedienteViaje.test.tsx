@@ -205,7 +205,8 @@ describe('ExpedienteViaje — roles sin acceso', () => {
       sesionFalsa.rol = rol;
       renderExpediente();
 
-      expect(screen.getByText('Sin permiso')).toBeInTheDocument();
+      expect(screen.getByText('Expediente no disponible')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Volver al viaje' })).toBeInTheDocument();
       expect(
         screen.queryByRole('button', { name: 'Descargar expediente' }),
       ).not.toBeInTheDocument();

@@ -18,7 +18,10 @@ const path = (segment: string) => `${API_PREFIX}${segment}`;
 const datosBase: DatosCrearViaje = {
   clienteId: 'cliente-1',
   origen: 'Origen 1',
-  destinos: ['Destino 1', 'Destino 2'],
+  destinos: [
+    { nombre: 'Destino 1', numeroEnvio: '' },
+    { nombre: 'Destino 2', numeroEnvio: '' },
+  ],
   fechaHora: '2026-10-23T10:00',
   unidadesIds: [],
 };
@@ -48,6 +51,39 @@ describe('adaptador de crearViaje', () => {
       { nombre: 'Destino 1' },
       { nombre: 'Destino 2' },
     ]);
+  });
+
+  it('envía numero_envio recortado solo en los destinos que lo traen', () => {
+    const entrada = construirCrearViajeEntrada({
+      ...datosBase,
+      destinos: [
+        { nombre: 'Destino 1', numeroEnvio: '  ENV-1  ' },
+        { nombre: 'Destino 2', numeroEnvio: '   ' },
+        { nombre: 'Destino final', numeroEnvio: 'ENV-3' },
+      ],
+    });
+
+    expect(entrada.destinos).toEqual([
+      { nombre: 'Destino 1', numero_envio: 'ENV-1' },
+      { nombre: 'Destino 2' },
+      { nombre: 'Destino final', numero_envio: 'ENV-3' },
+    ]);
+    expect(entrada.destinos[1]).not.toHaveProperty('numero_envio');
+  });
+
+  it('valida solo el nombre del destino, no su número de envío', () => {
+    expect(
+      validarDatosCrearViaje({
+        ...datosBase,
+        destinos: [{ nombre: 'Destino 1', numeroEnvio: '' }],
+      }),
+    ).toEqual({});
+    expect(
+      validarDatosCrearViaje({
+        ...datosBase,
+        destinos: [{ nombre: '  ', numeroEnvio: 'ENV-1' }],
+      }),
+    ).toEqual({ destinos: 'Ingresa al menos un destino válido.' });
   });
 
   it('envía tipo_servicio solo cuando se eligió uno', () => {

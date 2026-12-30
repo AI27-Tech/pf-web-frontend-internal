@@ -124,7 +124,7 @@ function registroDeEmergencia(eid: string): RegistroViaje | undefined {
 
 export const handlersEmergencias = [
   http.get(path('/panel/emergencias'), ({ request }) => {
-    const denegado = autorizarMock(request, 'emergencia.bandeja', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'emergencia.bandeja');
     if (denegado) return denegado;
     return HttpResponse.json({
       items: obtenerAlmacen().casos.filter((c) => c.estado !== 'cerrada'),
@@ -133,7 +133,7 @@ export const handlersEmergencias = [
   }),
 
   http.get(path('/panel/emergencias/:eid'), ({ params, request }) => {
-    const denegado = autorizarMock(request, 'emergencia.bandeja', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'emergencia.bandeja');
     if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
@@ -144,7 +144,7 @@ export const handlersEmergencias = [
   }),
 
   http.get(path('/panel/emergencias/:eid/notas'), ({ params, request }) => {
-    const denegado = autorizarMock(request, 'emergencia.bandeja', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'emergencia.bandeja');
     if (denegado) return denegado;
     return HttpResponse.json({
       items: notasPorCaso[String(params.eid)] ?? [],
@@ -153,7 +153,7 @@ export const handlersEmergencias = [
   }),
 
   http.post(path('/panel/emergencias/:eid/reclamos'), async ({ params, request }) => {
-    const denegado = autorizarMock(request, 'emergencia.reclamar', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'emergencia.reclamar');
     if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
@@ -179,7 +179,7 @@ export const handlersEmergencias = [
   }),
 
   http.delete(path('/panel/emergencias/:eid/reclamos/:rid'), ({ params, request }) => {
-    const denegado = autorizarMock(request, 'emergencia.devolver', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'emergencia.devolver');
     if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
@@ -192,7 +192,7 @@ export const handlersEmergencias = [
   }),
 
   http.post(path('/panel/emergencias/:eid/resolucion'), async ({ params, request }) => {
-    const denegado = autorizarMock(request, 'emergencia.resolver', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'emergencia.resolver');
     if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     if (!caso) return errorContrato(404, 'no_encontrado', 'Emergencia no encontrada');
@@ -223,7 +223,7 @@ export const handlersEmergencias = [
   }),
 
   http.post(path('/panel/emergencias/:eid/cierre'), ({ params, request }) => {
-    const denegado = autorizarMock(request, 'emergencia.cerrar', { permitirSinToken: true });
+    const denegado = autorizarMock(request, 'emergencia.cerrar');
     if (denegado) return denegado;
     const caso = buscarCaso(String(params.eid));
     const registroDelCaso = registroDeEmergencia(String(params.eid));

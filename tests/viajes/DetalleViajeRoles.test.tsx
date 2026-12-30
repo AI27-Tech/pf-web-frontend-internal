@@ -25,6 +25,11 @@ const path = (segment: string) => `${API_PREFIX}${segment}`;
 const navigateSpy = vi.fn();
 let rolActual: string | undefined;
 
+// La posición de la escolta tiene su propia prueba (PosicionesViaje.test.tsx).
+vi.mock('@/features/viajes/posiciones/SeccionPosicionesViaje', () => ({
+  SeccionPosicionesViaje: () => null,
+}));
+
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
     sesion: { accessToken: 'token-de-prueba' },
@@ -248,6 +253,7 @@ describe('errores del detalle (T2)', () => {
     expect(await screen.findByText('Viaje no encontrado')).toBeInTheDocument();
     expect(screen.queryByText(/permiso|rol|alcance/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /reintentar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a viajes' })).toBeInTheDocument();
   });
 
   it('un 403 dice "sin permiso" y no pide el rol ni el alcance', async () => {

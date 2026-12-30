@@ -1,4 +1,5 @@
 // BRECHA-UI: la librería no tiene lista seleccionable con fila elegida y marca lateral de atención (BRECHAS-UI #2).
+import { User } from 'lucide-react';
 import { Alert } from '@ai27-tech/ui';
 import { EnlaceAccion } from '@/components/acciones/EnlaceAccion';
 import { BloqueError } from '@/components/feedback/BloqueError';
@@ -94,10 +95,15 @@ export function ListaTrabajo({
                 aria-current={seleccionada === item.id ? 'true' : undefined}
                 data-sin-respuesta={item.sin_respuesta ? 'true' : undefined}
               >
-                <strong className={estilos.filaNombre}>
-                  {nombres[item.cliente_id] ?? 'Cliente no disponible'}
-                </strong>
-                <EtiquetasConversacion conversacion={item} sujetoId={sujetoId} />
+                <span className={estilos.filaIcono} aria-hidden="true">
+                  <User size={22} />
+                </span>
+                <span className={estilos.filaIdentidad}>
+                  <strong className={estilos.filaNombre}>
+                    {nombres[item.cliente_id] ?? 'Cliente no disponible'}
+                  </strong>
+                  <EtiquetasConversacion conversacion={item} sujetoId={sujetoId} />
+                </span>
                 <small className={estilos.filaFecha}>{formatearCorto(item.abierta_en)}</small>
               </button>
             </li>

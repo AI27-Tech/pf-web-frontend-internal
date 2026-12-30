@@ -1,0 +1,15 @@
+/* Enlace de la celda Cliente: lleva al detalle y es la entrada del teclado. Solo tokens `--ui-*`. */
+.enlace {
+  color: var(--ui-color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.enlace:hover {
+  color: var(--ui-color-primary-hover);
+}
+.enlace:focus-visible {
+  outline: 2px solid var(--ui-color-primary);
+  outline-offset: 2px;
+  border-radius: var(--ui-radius-sm);
+}

@@ -2,27 +2,29 @@
  * Dashboard de monitoreo, expediente y evidencia del viaje, contra el bundle mock.
  *
  * Semilla usada (src/mocks/almacen-viajes.ts): tres viajes en recorrido (VJ-1001, VJ-1006,
- * VJ-1010) y dos aprobados (VJ-1002, VJ-1005) en las tarjetas del dashboard; VJ-1001 sin evidencia.
+ * VJ-1010), cada uno con posición en el mock de posiciones, y viajes aprobados en las tarjetas del
+ * dashboard; VJ-1001 sin evidencia.
  */
 import { expect, test } from '@playwright/test';
 import { entrarA } from './support/sesion';
 
-test('el Monitorista ve los indicadores del dashboard y llega a la bandeja de viajes', async ({
+test('el Monitorista ve los indicadores, la lista y el mapa del dashboard, y abre un viaje desde el mapa', async ({
   page,
 }) => {
   await entrarA(page, 'monitorista', '/monitoreo/dashboard');
-
-  await expect(page.getByText('VIAJES EN TRÁNSITO')).toBeVisible();
-  await expect(page.getByText('3 viajes', { exact: true })).toBeVisible();
-  await expect(page.getByText('VIAJES APROBADOS')).toBeVisible();
-  await expect(page.getByText('2 viajes', { exact: true })).toBeVisible();
+  const indicadores = page.getByRole('group', { name: 'Indicadores de viajes en curso' });
+  await expect(indicadores.getByText('Viajes en tránsito')).toBeVisible();
+  await expect(indicadores.getByText('Viajes aprobados')).toBeVisible();
   await expect(page.getByRole('row', { name: /VJ-1001/ })).toBeVisible();
-
-  await page.getByRole('link', { name: 'Ver todos los viajes' }).first().click();
-  await expect(page).toHaveURL(/\/viajes$/);
-  await expect(page.getByRole('row', { name: /VJ-1001/ })).toBeVisible();
+  // Cada viaje en curso con posición tiene su punto en el mapa, rotulado con su número.
+  await expect(page.getByRole('img', { name: 'Unidad VJ-1001' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Unidad VJ-1006' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Unidad VJ-1010' })).toBeVisible();
+  // Un clic en el punto abre los paneles de ese viaje.
+  await page.getByRole('img', { name: 'Unidad VJ-1006' }).click();
+  await expect(page.getByRole('region', { name: 'Detalle del viaje' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Ruta' })).toBeVisible();
 });
-
 test('el Monitorista sube evidencia al expediente de un viaje', async ({ page }) => {
   await entrarA(page, 'monitorista', '/viajes/VJ-1001/expediente');
   await expect(page.getByText('Sin evidencia')).toBeVisible();

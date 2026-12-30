@@ -10,10 +10,11 @@
  * `DateTimeInput`, igual que la captura de ETA (etaForm.tsx).
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
+import { Button, DateTimeInput, Form, FormActions, FormField, Stack } from '@ai27-tech/ui';
 
+import { useDescartable } from '@/components/formularios/descartable';
 import { aHoraDeParedPanel, desdeHoraDeParedPanel } from '@/lib/fechas';
 import { mensajeLegible } from './mensajeError';
 
@@ -38,12 +39,17 @@ export interface FechaHoraFormProps {
 export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHoraFormProps) {
   // El control trabaja con hora de pared del panel (DEC-156 #6); el contrato entrega el instante en UTC.
   const [valor, setValor] = useState(() => aHoraDeParedPanel(fechaHoraActual));
+  // Cambiar el valor precargado cuenta como captura sin enviar.
+  const [valorInicial] = useState(valor);
+  const cancelar = useDescartable(valor !== valorInicial, onCancel);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const envioEnCurso = useRef(false);
 
   const campoVacio = valor.trim().length === 0;
 
   const handleConfirm = async () => {
+    if (envioEnCurso.current) return;
     if (campoVacio) {
       setError('Por favor, ingresa una fecha y hora válida.');
       return;
@@ -55,13 +61,15 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
       return;
     }
 
+    setError(null);
+    envioEnCurso.current = true;
+    setCargando(true);
     try {
-      setError(null);
-      setCargando(true);
       await onConfirm(valor);
     } catch (err) {
       setError(mensajeLegible(err, 'No se pudo guardar la fecha y hora. Por favor, reintenta.'));
     } finally {
+      envioEnCurso.current = false;
       setCargando(false);
     }
   };
@@ -75,40 +83,32 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
         void handleConfirm();
       }}
     >
-      <div>
-        <FormField label="Fecha y hora del servicio" required>
-          <DateTimeInput
-            value={valor}
-            onChange={(nuevo) => {
-              setValor(nuevo);
-              setError(null);
-            }}
-            disabled={cargando}
-          />
-        </FormField>
-        {error && (
-          <p
-            className="ui-text-body-xs"
-            style={{ color: 'var(--ui-color-error)', marginTop: 'var(--ui-space-1)' }}
-          >
-            {error}
-          </p>
-        )}
-      </div>
+      {/* FormField enlaza el error al campo (aria-describedby) y lo anuncia (role="alert"). */}
+      <FormField label="Fecha y hora del servicio" required error={error ?? undefined}>
+        <DateTimeInput
+          value={valor}
+          onChange={(nuevo) => {
+            setValor(nuevo);
+            setError(null);
+          }}
+          disabled={cargando}
+        />
+      </FormField>
 
-      <Inline gap={2} align="stretch" justify="end" wrap={false}>
-        <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">
+      {campoVacio && !cargando && (
+        <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+          Ingresa la fecha y la hora para continuar.
+        </p>
+      )}
+
+      <FormActions align="end">
+        <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
-        <Button
-          variant="primary"
-          onClick={handleConfirm}
-          disabled={cargando || campoVacio}
-          type="submit"
-        >
-          {cargando ? 'Guardando...' : 'Confirmar'}
+        <Button variant="primary" disabled={cargando || campoVacio} type="submit">
+          {cargando ? 'Guardando...' : 'Guardar fecha y hora'}
         </Button>
-      </Inline>
+      </FormActions>
     </Stack>
   );
 }

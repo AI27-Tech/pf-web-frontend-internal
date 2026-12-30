@@ -195,6 +195,8 @@ function resumenesViajes(): ViajeResumen[] {
       origen: detalle.viaje.origen,
       ...(clienteId && { cliente: { id: clienteId, ...(nombre !== undefined && { nombre }) } }),
       unidades: escolta.map((id) => ({ id })),
+      destinos: detalle.viaje.destinos.map(({ nombre }) => ({ nombre })),
+      fecha_hora_servicio: detalle.viaje.fecha_hora_servicio ?? null,
     };
   });
 }
@@ -358,6 +360,26 @@ export function crearViajeMock(
  */
 export function obtenerDetalleViajeMock(id: string): ViajeDetalle | null {
   return registroViaje(id)?.detalle ?? null;
+}
+
+/**
+ * Detalle de la lectura `GET /viajes/{id}/detalle`, la única que trae `cliente`
+ * (`ViajeInterno.cliente`, DEC-184). Las respuestas de transición, `fijarEta` y
+ * `completarFechaHora` usan `obtenerDetalleViajeMock` y lo omiten, como el BFF. `nombre` falta
+ * si el cliente no está en `catalogos`; sin `cliente_id` el detalle no lleva `cliente`.
+ */
+export function obtenerDetalleInternoMock(id: string): ViajeDetalle | null {
+  const detalle = obtenerDetalleViajeMock(id);
+  const clienteId = detalle?.viaje.cliente_id;
+  if (!detalle || !clienteId) return detalle;
+  const nombre = CLIENTES_DEMO.find((c) => c.id === clienteId)?.nombre;
+  return {
+    ...detalle,
+    viaje: {
+      ...detalle.viaje,
+      cliente: { id: clienteId, ...(nombre !== undefined && { nombre }) },
+    },
+  };
 }
 
 /**

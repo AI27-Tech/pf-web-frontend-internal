@@ -15,8 +15,14 @@ let usuarioActual: Usuario | null = null;
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({ usuario: usuarioActual, renovacionFallida: false, logout: vi.fn() }),
 }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
-vi.mock('@/components/layout/SessionTopbar', () => ({ SessionTopbar: () => null }));
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  useRouterState: ({
+    select,
+  }: {
+    select: (estado: { location: { pathname: string } }) => unknown;
+  }) => select({ location: { pathname: '/' } }),
+}));
 vi.mock('@/components/layout/NavigationSidebar', () => ({
   NavigationSidebar: ({
     collapsed,

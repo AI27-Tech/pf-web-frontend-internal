@@ -24,6 +24,11 @@ const logoutSpy = vi.fn();
 const navigateSpy = vi.fn();
 let rolActual: string | undefined;
 
+// La posición de la escolta tiene su propia prueba (PosicionesViaje.test.tsx).
+vi.mock('@/features/viajes/posiciones/SeccionPosicionesViaje', () => ({
+  SeccionPosicionesViaje: () => null,
+}));
+
 vi.mock('@/context/SessionContext', () => ({
   useSession: () => ({
     sesion: { accessToken: 'token-de-prueba' },
@@ -100,7 +105,7 @@ describe('corregir fecha y hora del servicio', () => {
     // El contrato exige una fecha posterior al momento de guardar (tracer.48, DEC-152 #14).
     const futura = `${new Date().getFullYear() + 1}-10-21T10:00`;
     await escribirFechaHora(user, campo, futura);
-    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
+    await user.click(screen.getByRole('button', { name: 'Guardar fecha y hora' }));
 
     await waitFor(() => expect(recibido).toBe(desdeHoraDeParedPanel(futura)));
   });
@@ -139,7 +144,7 @@ describe('rechazos del servidor al guardar la fecha y hora', () => {
     await user.click(await screen.findByRole('button', { name: /Completar fecha y hora/i }));
     const campo = await screen.findByLabelText(/Fecha y hora del servicio/);
     await escribirFechaHora(user, campo, `${new Date().getFullYear() + 1}-10-21T10:00`);
-    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
+    await user.click(screen.getByRole('button', { name: 'Guardar fecha y hora' }));
     expect(await screen.findByText(texto)).toBeInTheDocument();
     expect(screen.queryByText(/PATCH|→ \d{3}/)).not.toBeInTheDocument();
   });
@@ -161,8 +166,27 @@ describe('ETA: el valor del input local viaja en RFC3339', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Editar ETA' }));
     await escribirFechaHora(user, await screen.findByLabelText(/ETA estimado/), '2026-10-21T18:30');
-    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
+    await user.click(screen.getByRole('button', { name: 'Guardar ETA' }));
 
     await waitFor(() => expect(recibido).toBe(desdeHoraDeParedPanel('2026-10-21T18:30')));
+  });
+});
+
+describe('formato de fecha y hora del detalle (DEC-156 #6-#7)', () => {
+  it('muestra la fecha del servicio y el ETA en America/Mexico_City, 24 h', async () => {
+    rolActual = 'jefe_operativo';
+    const base = viajeAprobado('2026-12-03T21:25:22Z');
+    server.use(
+      http.get(path('/viajes/:id/detalle'), () =>
+        HttpResponse.json({
+          ...base,
+          viaje: { ...base.viaje, eta_estimado: '2026-12-04T02:05:00Z' },
+        }),
+      ),
+    );
+    renderDetalle();
+
+    expect(await screen.findByText('3 dic 2026, 15:25')).toBeInTheDocument();
+    expect(screen.getByText('3 dic 2026, 20:05')).toBeInTheDocument();
   });
 });

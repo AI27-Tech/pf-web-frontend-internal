@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/context/SessionContext';
 import { activarEmergenciaInterno, ErrorViajeTerminal } from '@/lib/api/emergencias';
 import { ApiError } from '@/lib/api/errors';
 import type { EmergenciaViaje } from '@/lib/contracts/emergencias';
+import { CLAVE_EMERGENCIAS } from '../claves';
 
 /** Genera la clave de idempotencia de una pulsación intencional. */
 function nuevaActivacionId(): string {
@@ -27,6 +29,7 @@ interface OpcionesActivacion {
 export function useActivarEmergencia(viajeId: string, opciones: OpcionesActivacion) {
   const { sesion } = useSession();
   const token = sesion?.accessToken ?? '';
+  const queryClient = useQueryClient();
   const [enCurso, setEnCurso] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   // Id de la pulsación pendiente de confirmar. Null tras una confirmación o rechazo definitivo.
@@ -46,6 +49,8 @@ export function useActivarEmergencia(viajeId: string, opciones: OpcionesActivaci
         token,
       );
       pendiente.current = null;
+      // El caso nuevo aparece en la lista del viaje y en la bandeja de Reacción.
+      void queryClient.invalidateQueries({ queryKey: CLAVE_EMERGENCIAS });
       opciones.onActivada(caso);
     } catch (e) {
       if (e instanceof ApiError && e.status !== undefined && e.status >= 400 && e.status < 500) {
@@ -57,7 +62,7 @@ export function useActivarEmergencia(viajeId: string, opciones: OpcionesActivaci
       bloqueo.current = false;
       setEnCurso(false);
     }
-  }, [opciones, token, viajeId]);
+  }, [opciones, queryClient, token, viajeId]);
 
   return { activar, enCurso, error };
 }

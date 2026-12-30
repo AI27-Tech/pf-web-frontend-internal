@@ -1,101 +1,114 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/context/SessionContext';
 import { listarTrabajoBandeja, listarTrabajoBandejaSolicitudes } from '@/lib/api/conversaciones';
 import { ApiError } from '@/lib/api/errors';
+import { CONVERSACIONES_POLLING_MS } from '@/lib/constants';
 import type { Conversacion } from '@/lib/contracts/conversaciones';
 import { aplicarConversaciones } from './aplicarCambios';
-import { crearPolling } from './actualizacion';
+import { claveBandejaConversaciones } from './claves';
 
 /** De dónde sale el trabajo: conversaciones del viaje (ejecutivo) o de la solicitud (cotizacion). */
 export type OrigenConversaciones = 'viaje' | 'solicitud';
 
+/** Error de `cargarMas` y la lectura (`dataUpdatedAt`) en la que ocurrió; una lectura nueva lo descarta. */
+interface ErrorDePagina {
+  readonly error: Error;
+  readonly lectura: number;
+}
+/** Lo que guarda la caché: la lista acumulada y el punto desde el que se pide el siguiente delta. */
+interface EstadoBandeja {
+  readonly items: Conversacion[];
+  readonly revision: number | undefined;
+  readonly cursor: string | null;
+}
+
+/**
+ * Bandeja de trabajo con sondeo incremental. La primera lectura trae la bandeja completa; cada
+ * ciclo siguiente pide solo lo posterior a `revision` y lo mezcla con lo que ya hay en la caché.
+ * Si el servidor exige resincronizar (`stream_resync_required`) se vuelve a pedir completa.
+ * Un fallo del sondeo deja lo mostrado y marca la vista como desactualizada.
+ */
 export function useTrabajoBandeja(origen: OrigenConversaciones = 'viaje') {
   const listar = origen === 'solicitud' ? listarTrabajoBandejaSolicitudes : listarTrabajoBandeja;
   const { sesion } = useSession();
   const token = sesion?.accessToken ?? '';
-  const [items, setItems] = useState<Conversacion[]>([]);
-  const [revision, setRevision] = useState<number | undefined>();
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(true);
+  const queryClient = useQueryClient();
+  const clave = claveBandejaConversaciones(origen);
+
   const [cargandoMas, setCargandoMas] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const [actualizadoEn, setActualizadoEn] = useState<Date | null>(null);
-  const [desactualizada, setDesactualizada] = useState(false);
+  const [errorMas, setErrorMas] = useState<ErrorDePagina | null>(null);
 
-  const bootstrap = useCallback(async () => {
-    setCargando(true);
-    setError(null);
-    try {
-      const data = await listar(token);
-      setItems(data.items);
-      setRevision(data.revision);
-      setCursor(data.cursor_siguiente);
-      setActualizadoEn(new Date());
-      setDesactualizada(false);
-    } catch (e) {
-      setError(e instanceof Error ? e : new Error('No se pudo cargar la bandeja'));
-    } finally {
-      setCargando(false);
-    }
-  }, [listar, token]);
-
-  // La carga inicial sincroniza una fuente externa (BFF) con el estado local.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void bootstrap();
-  }, [bootstrap]);
-
-  useEffect(() => {
-    if (!token || revision === undefined) return;
-    const polling = crearPolling(async () => {
+  const query = useQuery({
+    queryKey: clave,
+    refetchInterval: CONVERSACIONES_POLLING_MS,
+    queryFn: async (): Promise<EstadoBandeja> => {
+      const previo = queryClient.getQueryData<EstadoBandeja>(clave);
+      const completa = async (): Promise<EstadoBandeja> => {
+        const data = await listar(token);
+        return { items: data.items, revision: data.revision, cursor: data.cursor_siguiente };
+      };
+      if (previo?.revision === undefined) return completa();
       try {
-        const data = await listar(token, revision);
-        setItems((old) => aplicarConversaciones(old, data.items));
-        setRevision(data.revision);
-        setCursor(data.cursor_siguiente);
-        setActualizadoEn(new Date());
-        setDesactualizada(false);
-        setError(null);
+        const data = await listar(token, previo.revision);
+        // Se mezcla contra la caché vigente, no contra `previo`: si `cargarMas` escribió una
+        // página mientras este ciclo estaba en vuelo, se conserva.
+        const actual = queryClient.getQueryData<EstadoBandeja>(clave) ?? previo;
+        return {
+          items: aplicarConversaciones(actual.items, data.items),
+          revision: data.revision,
+          cursor: data.cursor_siguiente,
+        };
       } catch (e) {
-        if (e instanceof ApiError && e.codigo === 'stream_resync_required') void bootstrap();
-        else {
-          setDesactualizada(true);
-          setError(e instanceof Error ? e : new Error('No se pudo actualizar la bandeja'));
-        }
+        if (e instanceof ApiError && e.codigo === 'stream_resync_required') return completa();
+        throw e;
       }
-    });
-    polling.iniciar();
-    return () => polling.detener();
-  }, [bootstrap, listar, token, revision]);
+    },
+  });
 
   const cargarMas = useCallback(async () => {
-    if (!cursor || cargandoMas) return;
+    const estado = queryClient.getQueryData<EstadoBandeja>(clave);
+    if (!estado?.cursor || cargandoMas) return;
     setCargandoMas(true);
+    setErrorMas(null);
     try {
-      const data = await listar(token, undefined, cursor);
-      setItems((old) => aplicarConversaciones(old, data.items));
-      setRevision(data.revision);
-      setCursor(data.cursor_siguiente);
-      setActualizadoEn(new Date());
-      setDesactualizada(false);
-      setError(null);
+      const data = await listar(token, undefined, estado.cursor);
+      // Se mezcla contra la caché vigente al resolver, no contra `estado`: si un sondeo escribió
+      // un delta mientras esta página estaba en vuelo, se conserva. La revisión no retrocede.
+      queryClient.setQueryData<EstadoBandeja>(clave, (previo) => ({
+        items: aplicarConversaciones(previo?.items ?? estado.items, data.items),
+        revision:
+          previo?.revision !== undefined && data.revision !== undefined
+            ? Math.max(previo.revision, data.revision)
+            : (previo?.revision ?? data.revision),
+        cursor: data.cursor_siguiente,
+      }));
     } catch (e) {
-      setError(e instanceof Error ? e : new Error('No se pudo cargar más conversaciones'));
+      setErrorMas({
+        error: e instanceof Error ? e : new Error('No se pudo cargar más conversaciones'),
+        lectura: queryClient.getQueryState(clave)?.dataUpdatedAt ?? 0,
+      });
     } finally {
       setCargandoMas(false);
     }
-  }, [cargandoMas, cursor, listar, token]);
+  }, [cargandoMas, clave, listar, queryClient, token]);
 
+  const reintentar = useCallback(async () => {
+    setErrorMas(null);
+    await query.refetch();
+  }, [query]);
+
+  const datos = query.data;
   return {
-    items,
-    revision,
-    cursor,
-    cargando,
+    items: datos?.items ?? [],
+    revision: datos?.revision,
+    cursor: datos?.cursor ?? null,
+    cargando: query.isPending,
     cargandoMas,
-    error,
-    actualizadoEn,
-    desactualizada,
-    reintentar: bootstrap,
+    error: (errorMas?.lectura === query.dataUpdatedAt ? errorMas.error : null) ?? query.error,
+    actualizadoEn: datos ? new Date(query.dataUpdatedAt) : null,
+    desactualizada: query.isError && datos !== undefined,
+    reintentar,
     cargarMas,
   };
 }

@@ -1,5 +1,4 @@
-﻿import { Grid } from '@ai27-tech/ui';
-import { ShieldCheck, Truck } from 'lucide-react';
+﻿import { ShieldCheck, Truck } from 'lucide-react';
 import type { ReporteViajes } from '@/lib/contracts/reportes';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import { conteosEnCurso } from './conteos';
@@ -21,14 +20,17 @@ export function FilaKpis({ viajes }: FilaKpisProps) {
   const enTransito = conteos ? conteoDeEstado(conteos, EstadoViaje.EnTransito) : 0;
   const aprobados = conteos ? conteoDeEstado(conteos, EstadoViaje.Aprobado) : 0;
   return (
-    <Grid minItemWidth="14rem" gap={3} role="group" aria-label="Indicadores de viajes en curso">
+    <div
+      role="group"
+      aria-label="Indicadores de viajes en curso"
+      style={{ display: 'flex', gap: 'var(--ui-space-3)' }}
+    >
       <TarjetaKpi
         icono={<Truck size={16} />}
         etiqueta="Viajes en tránsito"
         valor={enTransito}
         unidad="viajes"
         cargando={cargando}
-        pie="Viajes con estado en tránsito"
       />
       <TarjetaKpi
         icono={<ShieldCheck size={16} />}
@@ -36,8 +38,7 @@ export function FilaKpis({ viajes }: FilaKpisProps) {
         valor={aprobados}
         unidad="viajes"
         cargando={cargando}
-        pie="Viajes con estado aprobado"
       />
-    </Grid>
+    </div>
   );
 }

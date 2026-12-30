@@ -11,8 +11,8 @@ import { Alert, Button, Inline } from '@ai27-tech/ui';
 export interface BloqueErrorProps {
   /** Texto del error que se muestra al usuario. */
   mensaje: string;
-  /** Se ejecuta al pulsar "Reintentar". */
-  onReintentar: () => void;
+  /** Se ejecuta al pulsar "Reintentar". Sin él no hay botón: reintentar no ayudaría. */
+  onReintentar?: (() => void) | undefined;
 }
 
 export function BloqueError({ mensaje, onReintentar }: BloqueErrorProps) {
@@ -20,9 +20,11 @@ export function BloqueError({ mensaje, onReintentar }: BloqueErrorProps) {
     <Alert variant="danger">
       <Inline gap={3} align="center" wrap>
         <span>{mensaje}</span>
-        <Button variant="outline" size="sm" onClick={onReintentar}>
-          Reintentar
-        </Button>
+        {onReintentar && (
+          <Button variant="outline" size="sm" onClick={onReintentar}>
+            Reintentar
+          </Button>
+        )}
       </Inline>
     </Alert>
   );
