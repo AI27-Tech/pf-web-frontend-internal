@@ -86,7 +86,7 @@ export function MenuAccionesViaje({
   const enviarTransicion = async (a_estado: EstadoViaje, causa?: string) => {
     try {
       await d.transicionar(a_estado, causa);
-      avisar('Viaje transicionado correctamente', 'success');
+      avisar(`Estado del viaje actualizado: ${nombreEstado(a_estado)}.`, 'success');
     } catch (err) {
       if (!avisarFalloDeAccion(err)) {
         if (err instanceof ErrorTransicion) {

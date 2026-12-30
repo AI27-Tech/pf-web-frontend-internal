@@ -16,7 +16,7 @@ test('avanza el estado de un viaje en recorrido a arribo a destino', async ({ pa
 
   await page.getByRole('button', { name: 'Avanzar a: Arribo a destino' }).click();
 
-  await expect(page.getByText('Viaje transicionado correctamente')).toBeVisible();
+  await expect(page.getByText('Estado del viaje actualizado: Arribo a destino.')).toBeVisible();
   await expect(page.getByText('Arribo a destino', { exact: true }).first()).toBeVisible();
 });
 

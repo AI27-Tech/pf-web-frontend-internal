@@ -4,11 +4,18 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContenedorAvisos } from './ContenedorAvisos';
-import { DURACION_AVISO_MS, useAvisos } from './useAvisos';
+import type { VarianteAviso } from './useAvisos';
+import { DURACION_AVISO_ERROR_MS, DURACION_AVISO_MS, useAvisos } from './useAvisos';
 
-function Pantalla({ onListo }: { readonly onListo?: (avisar: () => void) => void }) {
+function Pantalla({
+  onListo,
+  variante = 'success',
+}: {
+  readonly onListo?: (avisar: () => void) => void;
+  readonly variante?: VarianteAviso;
+}) {
   const { avisos, avisar, cerrar } = useAvisos();
-  onListo?.(() => avisar('Guardado.', 'success'));
+  onListo?.(() => avisar(variante === 'success' ? 'Guardado.' : 'Falló.', variante));
   return <ContenedorAvisos avisos={avisos} onCerrar={cerrar} />;
 }
 
@@ -21,7 +28,7 @@ afterEach(() => {
 });
 
 describe('useAvisos', () => {
-  it('agrega avisos con variante por defecto «error» y duración de 4 s', () => {
+  it('agrega avisos con variante por defecto «error» y duración de 8 s', () => {
     const { result } = renderHook(() => useAvisos());
 
     act(() => result.current.avisar('Falló.'));
@@ -30,17 +37,33 @@ describe('useAvisos', () => {
     expect(result.current.avisos[0]).toMatchObject({
       mensaje: 'Falló.',
       variante: 'error',
+      duracionMs: DURACION_AVISO_ERROR_MS,
+    });
+    expect(DURACION_AVISO_ERROR_MS).toBe(8000);
+  });
+
+  it('un aviso de éxito dura 4 s por defecto', () => {
+    const { result } = renderHook(() => useAvisos());
+
+    act(() => result.current.avisar('Listo.', 'success'));
+
+    expect(result.current.avisos[0]).toMatchObject({
+      variante: 'success',
       duracionMs: DURACION_AVISO_MS,
     });
     expect(DURACION_AVISO_MS).toBe(4000);
   });
 
-  it('acepta variante y duración por aviso', () => {
+  it('la duración por aviso manda sobre la de la variante', () => {
     const { result } = renderHook(() => useAvisos());
 
-    act(() => result.current.avisar('Listo.', 'success', { duracionMs: 9000 }));
+    act(() => {
+      result.current.avisar('Listo.', 'success', { duracionMs: 9000 });
+      result.current.avisar('Falló.', 'error', { duracionMs: 2000 });
+    });
 
     expect(result.current.avisos[0]).toMatchObject({ variante: 'success', duracionMs: 9000 });
+    expect(result.current.avisos[1]).toMatchObject({ variante: 'error', duracionMs: 2000 });
   });
 
   it('da un id distinto a cada aviso y conserva el orden de llegada', () => {
@@ -98,6 +121,27 @@ describe('ContenedorAvisos con useAvisos', () => {
       vi.advanceTimersByTime(1);
     });
     expect(screen.queryByText('Guardado.')).toBeNull();
+  });
+
+  it('un aviso de error sigue visible a los 4 s y se quita a los 8 s', () => {
+    let disparar = () => {};
+    render(<Pantalla variante="error" onListo={(avisar) => (disparar = avisar)} />);
+
+    act(() => disparar());
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(screen.queryByText('Falló.')).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(3999);
+    });
+    expect(screen.queryByText('Falló.')).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.queryByText('Falló.')).toBeNull();
   });
 
   it('cierra el aviso con el botón y no deja temporizadores pendientes', () => {
