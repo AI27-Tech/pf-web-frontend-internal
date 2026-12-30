@@ -18,6 +18,7 @@ import type { UnidadEscoltaEmergencia } from '@/lib/contracts/emergencias';
 import { formatearFechaHora, formatearRelativo } from '@/lib/fechas';
 import { useCasoActual } from './CasoEmergenciaContexto';
 import { TelefonoCustodio } from './TelefonoCustodio';
+import { etiquetaTipoServicio } from '@/features/viajes/crear/tipoServicio';
 import { etiquetaTipoUnidad } from '@/features/viajes/etiquetas';
 
 function TituloTarjeta({ children }: { children: string }) {
@@ -94,7 +95,7 @@ export function ResumenEmergencia() {
                 columns={2}
                 items={[
                   { label: 'Cliente', value: viaje.cliente_nombre },
-                  { label: 'Tipo de servicio', value: viaje.tipo_servicio },
+                  { label: 'Tipo de servicio', value: etiquetaTipoServicio(viaje.tipo_servicio) },
                   {
                     label: 'Fecha y hora del servicio',
                     value: viaje.fecha_hora_servicio

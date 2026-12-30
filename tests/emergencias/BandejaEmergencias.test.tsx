@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { render } from '../helpers/renderConQuery';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { BandejaEmergencias } from '@/features/emergencias/BandejaEmergencias';
 import { EmergenciaShell } from '@/features/emergencias/EmergenciaShell';
 import { ResumenEmergencia } from '@/features/emergencias/ResumenEmergencia';
+import { DURACION_AVISO_MS } from '@/lib/avisos';
 import { API_PREFIX } from '@/lib/constants';
 
 const sesion = vi.hoisted(() => ({
@@ -116,6 +117,28 @@ describe('bandeja de Reacción: visibilidad y gestos por rol', () => {
     render(<BandejaEmergencias />);
     expect(await screen.findByRole('row', { name: /Abierta/ })).toBeInTheDocument();
     expect(screen.getAllByRole('row', { name: /Abierta|Cerrada/ })).toHaveLength(1);
+  });
+
+  it('conserva el orden del servidor, el más antiguo primero', async () => {
+    server.use(
+      http.get(path('/panel/emergencias'), () =>
+        HttpResponse.json({
+          items: [
+            caso({ id: 'em-b', activada_en: '2026-11-04T06:00:00Z' }),
+            caso({ id: 'em-c', activada_en: '2026-11-04T07:00:00Z' }),
+            caso({ id: 'em-a', activada_en: '2026-11-04T08:00:00Z' }),
+          ],
+          cursor_siguiente: null,
+        }),
+      ),
+    );
+    render(<BandejaEmergencias />);
+    const enlaces = await screen.findAllByRole('link', { name: /Detalles de la emergencia/ });
+    expect(enlaces.map((enlace) => JSON.parse(enlace.dataset.params ?? '{}').id)).toEqual([
+      'em-b',
+      'em-c',
+      'em-a',
+    ]);
   });
 
   it('conserva el contador en el título completo y no restaura el título anterior al salir', async () => {
@@ -231,10 +254,10 @@ describe('bandeja de Reacción: visibilidad y gestos por rol', () => {
       'Nota que debe conservarse',
     );
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Resolver' }));
-    expect(await within(dialogo).findByText(/No se pudo resolver/)).toBeInTheDocument();
-    expect(within(dialogo).getByLabelText(/Nota de resolución/)).toHaveValue(
-      'Nota que debe conservarse',
-    );
+    const mensaje = await within(dialogo).findByText(/No se pudo resolver/);
+    const campo = within(dialogo).getByLabelText(/Nota de resolución/);
+    expect(campo).toHaveValue('Nota que debe conservarse');
+    expect(campo.getAttribute('aria-describedby')?.split(' ')).toContain(mensaje.id);
   });
 
   it('no muestra ubicación, viaje_id, cliente_id, actor_real ni enlaces al viaje (P5)', async () => {
@@ -507,6 +530,48 @@ describe('cierre de criterios: destinos, avisos y reintento', () => {
     render(<DetalleEmergencia />);
     await userEvent.click(await screen.findByRole('button', { name: 'Reclamar' }));
     expect(await screen.findByText('Caso reclamado. Ya eres su responsable.')).toBeInTheDocument();
+    expect(screen.queryByText('Los cambios ya están aplicados.')).not.toBeInTheDocument();
+  });
+
+  it('el aviso de éxito se cierra solo a los 4 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      servirCaso(caso());
+      server.use(
+        http.post(path('/panel/emergencias/:eid/reclamos'), () =>
+          HttpResponse.json({ id: 'rc', version: 2 }, { status: 201 }),
+        ),
+      );
+      const usuarioEvento = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<DetalleEmergencia />);
+      await usuarioEvento.click(await screen.findByRole('button', { name: 'Reclamar' }));
+      expect(
+        await screen.findByText('Caso reclamado. Ya eres su responsable.'),
+      ).toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(DURACION_AVISO_MS);
+      });
+      expect(screen.queryByText('Caso reclamado. Ya eres su responsable.')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('muestra el tipo de servicio con su etiqueta, no con el código', async () => {
+    const c = caso();
+    servirCaso(c);
+    server.use(
+      http.get(path('/panel/emergencias/:eid'), () =>
+        HttpResponse.json({
+          caso: c,
+          viaje: { ...detalle(c).viaje, tipo_servicio: 'foraneo' },
+        }),
+      ),
+    );
+    render(<DetalleEmergencia />);
+    expect(await screen.findByText('Foráneo')).toBeInTheDocument();
+    expect(screen.queryByText('foraneo')).not.toBeInTheDocument();
   });
 
   it('un error al cargar el detalle ofrece Reintentar (11.2)', async () => {
