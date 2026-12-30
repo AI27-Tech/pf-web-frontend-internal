@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026:12:30 12:51
+
+**Resumen:** La confirmación de «Devolver conversación al pool» pone sus botones en el `footer` del `Modal`, como `DialogoTransferir` y los demás diálogos. Sin cambio de textos, contrato, roles ni rutas.
+**Cambios:**
+
+- **`PanelConversacion`:** «Cancelar» y «Devolver al pool» pasan del cuerpo del modal (un `Inline`) al `footer`. Se quita el import de `Inline`.
+- **Sin cambio (pendiente de Producto):** el término «pool» (etiqueta, botón, título del modal y su botón se cambian juntos cuando Max lo defina) y los textos de `BannerEstado`.
+- **Fuera de esta tarjeta:** filtros pool/mías/todas y hora relativa (el contrato no trae filtros ni la hora del último mensaje), nombre de quien atiende (DT-04) y el chat con `MessagePanel` (a la espera de comparar los componentes de `@ai27-tech/ui`). La altura a pantalla completa de `/conversaciones` ya estaba resuelta (`.paneles.sangrado`).
+- **Pruebas:** `BandejaConversaciones.test.tsx`, «pide confirmación antes de devolver si hay un borrador sin enviar», cubre el modal; sin pruebas nuevas.
+  **Archivos modificados:** `src/features/conversaciones/PanelConversacion.tsx`, `CHANGELOG.md`
+
 ## 2026:12:29 19:00
 
 **Resumen:** Ninguna pantalla con datos sin enviar se pierde en silencio. Al salir de ella (cambio de ruta o cierre de la pestaña) se pide confirmar, y si la sesión se corta, el login dice que la información capturada no se envió. Mismo patrón que el portal del cliente (`pf-web-frontend-client`, PR #45). Sin borrador local: guardar datos de viajes en el navegador sigue pendiente de Producto y Seguridad. Sin cambio de contrato, roles ni rutas.

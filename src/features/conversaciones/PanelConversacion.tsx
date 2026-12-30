@@ -1,6 +1,6 @@
 // BRECHA-UI: usa cabecera, avisos y nota de solo lectura propios de panel (BRECHAS-UI #3).
 import { useState } from 'react';
-import { Alert, Button, Inline, Modal } from '@ai27-tech/ui';
+import { Alert, Button, Modal } from '@ai27-tech/ui';
 import type { Conversacion, Mensaje } from '@/lib/contracts/conversaciones';
 import { capacidades } from './afordancias';
 import type { AccionEnCurso } from './useConversacion';
@@ -166,25 +166,27 @@ export function PanelConversacion({
         open={confirmarDevolucion}
         onClose={() => setConfirmarDevolucion(false)}
         title="Devolver conversación al pool"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setConfirmarDevolucion(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                setConfirmarDevolucion(false);
+                onDevolver();
+              }}
+              disabled={accionEnCurso !== null}
+            >
+              Devolver al pool
+            </Button>
+          </>
+        }
       >
         <p>
           Hay un borrador sin enviar. Si devuelves la conversación, conservarás el texto localmente
           pero dejarás de ser responsable.
         </p>
-        <Inline gap={2} wrap={false} align="stretch">
-          <Button variant="outline" onClick={() => setConfirmarDevolucion(false)}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={() => {
-              setConfirmarDevolucion(false);
-              onDevolver();
-            }}
-            disabled={accionEnCurso !== null}
-          >
-            Devolver al pool
-          </Button>
-        </Inline>
       </Modal>
     </div>
   );
