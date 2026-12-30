@@ -13,6 +13,7 @@ import { useState } from 'react';
 
 import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
 
+import { useDescartable } from '@/components/formularios/descartable';
 import { aHoraDeParedPanel } from '@/lib/fechas';
 import { mensajeLegible } from './mensajeError';
 
@@ -41,6 +42,9 @@ export interface EtaFormProps {
 export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
   // El control trabaja con hora de pared del panel (DEC-156 #6); el contrato entrega el instante en UTC.
   const [eta, setEta] = useState(() => aHoraDeParedPanel(etaActual));
+  // Cambiar el valor precargado cuenta como captura sin enviar.
+  const [etaInicial] = useState(eta);
+  const cancelar = useDescartable(eta !== etaInicial, onCancel);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -94,7 +98,7 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
 
       {/* Botones: Confirmar / Cancelar */}
       <Inline gap={2} align="stretch" justify="end" wrap={false}>
-        <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">
+        <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
         <Button variant="primary" onClick={handleConfirm} disabled={cargando} type="submit">

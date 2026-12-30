@@ -1,4 +1,5 @@
-import { Modal } from '@ai27-tech/ui';
+import {} from '@ai27-tech/ui';
+import { ModalDescartable } from '@/components/formularios/ModalDescartable';
 import type { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import { CierreForm } from './cierreForm';
 import { tipoDeCierre } from './cierreViaje';
@@ -13,10 +14,10 @@ export interface CierreViajeModalProps {
 export function CierreViajeModal({ cierre, estado }: CierreViajeModalProps) {
   const tipoCierre = tipoDeCierre(estado as EstadoViaje);
   return (
-    <Modal open={cierre.abierto} onClose={cierre.cerrar} title="Cerrar servicio">
+    <ModalDescartable open={cierre.abierto} onClose={cierre.cerrar} title="Cerrar servicio">
       {tipoCierre && (
         <CierreForm tipo={tipoCierre} onConfirm={cierre.confirmar} onCancel={cierre.cerrar} />
       )}
-    </Modal>
+    </ModalDescartable>
   );
 }

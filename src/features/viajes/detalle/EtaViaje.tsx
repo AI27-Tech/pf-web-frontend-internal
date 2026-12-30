@@ -1,4 +1,5 @@
-import { Button, Card, CardBody, CardFooter, CardHeader, Modal } from '@ai27-tech/ui';
+import { Button, Card, CardBody, CardFooter, CardHeader } from '@ai27-tech/ui';
+import { ModalDescartable } from '@/components/formularios/ModalDescartable';
 import { EtaForm } from './etaForm';
 import type { UsoEtaViaje } from './useEtaViaje';
 
@@ -36,13 +37,13 @@ export function EtaViaje({ eta, etaActual, puedeFijar }: EtaViajeProps) {
         </Card>
       )}
 
-      <Modal open={eta.abierto} onClose={eta.cerrar} title="Fijar ETA manual">
+      <ModalDescartable open={eta.abierto} onClose={eta.cerrar} title="Fijar ETA manual">
         <EtaForm
           etaActual={etaActual ?? undefined}
           onConfirm={eta.confirmar}
           onCancel={eta.cerrar}
         />
-      </Modal>
+      </ModalDescartable>
     </>
   );
 }

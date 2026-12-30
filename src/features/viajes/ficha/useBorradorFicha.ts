@@ -17,6 +17,10 @@ import { datosDesdeFicha, type DatosFichaTecnica } from './adaptadorFichaTecnica
 export interface BorradorFicha {
   readonly datos: DatosFichaTecnica;
   readonly cambiarDatos: Dispatch<SetStateAction<DatosFichaTecnica>>;
+  /** Hay cambios sin guardar: el usuario tocó el formulario desde la última ficha confirmada. */
+  readonly hayCambios: boolean;
+  /** Descarta el borrador (tras guardar): el formulario vuelve a mostrar la ficha confirmada. */
+  readonly descartar: () => void;
 }
 
 export function useBorradorFicha(ficha: FichaTecnica | null): BorradorFicha {
@@ -29,5 +33,5 @@ export function useBorradorFicha(ficha: FichaTecnica | null): BorradorFicha {
       return typeof cambio === 'function' ? cambio(base) : cambio;
     });
 
-  return { datos, cambiarDatos };
+  return { datos, cambiarDatos, hayCambios: borrador !== null, descartar: () => setBorrador(null) };
 }

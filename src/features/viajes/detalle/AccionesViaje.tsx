@@ -1,4 +1,5 @@
-import { Button, Card, CardBody, CardHeader, Divider, Modal, Stack } from '@ai27-tech/ui';
+import { Button, Card, CardBody, CardHeader, Divider, Stack } from '@ai27-tech/ui';
+import { ModalDescartable } from '@/components/formularios/ModalDescartable';
 import type { CondicionAbierta } from '@/lib/contracts/viajeDetalle';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import { accionesPermitidas } from './accionesTransicion';
@@ -91,7 +92,7 @@ export function AccionesViaje({
       )}
 
       {/* Modal de causa para transiciones que la requieren (Req 2.5) */}
-      <Modal
+      <ModalDescartable
         open={transicion.causaPendiente !== null}
         onClose={transicion.cancelarCausa}
         title="Confirmar transición"
@@ -103,7 +104,7 @@ export function AccionesViaje({
             onCancel={transicion.cancelarCausa}
           />
         )}
-      </Modal>
+      </ModalDescartable>
     </>
   );
 }

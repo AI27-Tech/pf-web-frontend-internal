@@ -26,6 +26,7 @@ import { cerrarSesion, iniciarSesion } from '@/lib/api/sesion';
 import { cortarSesion, onCut, restablecerCorte } from '@/lib/api/sessionCut';
 import { tokenStore } from '@/lib/api/tokenStore';
 import { backoffDelay } from '@/lib/backoff';
+import { hayCapturaPendiente } from '@/lib/capturaPendiente';
 import {
   SESSION_REFRESH_MARGIN_MS,
   SESSION_RETRY_BASE_MS,
@@ -111,10 +112,16 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
   useEffect(
     () =>
       onCut((motivo) => {
+        // Se lee antes de navegar: al desmontarse, las pantallas dejan de contar como captura.
+        const capturaPerdida = hayCapturaPendiente();
         applySession(null);
         void router.navigate({
           to: '/login',
-          search: { redirect: router.state.location.href, motivo },
+          search: {
+            redirect: router.state.location.href,
+            motivo,
+            ...(capturaPerdida ? { capturaPerdida: true as const } : {}),
+          },
         });
       }),
     [applySession],

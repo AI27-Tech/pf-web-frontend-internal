@@ -12,6 +12,7 @@
 import { useState } from 'react';
 
 import { Button, Form, FormField, Inline, Stack, Textarea } from '@ai27-tech/ui';
+import { useDescartable } from '@/components/formularios/descartable';
 
 export interface CausaFormProps {
   /** Estado destino de la transición, para contextualizar el formulario. */
@@ -36,6 +37,7 @@ export function CausaForm({ destino, onConfirm, onCancel }: CausaFormProps) {
   const [cargando, setCargando] = useState(false);
 
   const causaVacia = causa.trim().length === 0;
+  const cancelar = useDescartable(!causaVacia, onCancel);
 
   const handleConfirm = async () => {
     if (causaVacia) {
@@ -91,7 +93,7 @@ export function CausaForm({ destino, onConfirm, onCancel }: CausaFormProps) {
       </div>
 
       <Inline gap={2} align="stretch" justify="end" wrap={false}>
-        <Button variant="secondary" onClick={onCancel} disabled={cargando} type="button">
+        <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
         <Button
