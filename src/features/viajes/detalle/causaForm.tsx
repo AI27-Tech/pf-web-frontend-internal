@@ -9,9 +9,9 @@
  * Solo componentes de @ai27-tech/ui; no crea componentes nuevos.
  */
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
-import { Button, Form, FormActions, FormField, Stack, Textarea } from '@ai27-tech/ui';
+import { Button, Form, FormField, Inline, Stack, Textarea } from '@ai27-tech/ui';
 import { useDescartable } from '@/components/formularios/descartable';
 
 export interface CausaFormProps {
@@ -35,22 +35,19 @@ export function CausaForm({ destino, onConfirm, onCancel }: CausaFormProps) {
   const [causa, setCausa] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
-  const envioEnCurso = useRef(false);
 
   const causaVacia = causa.trim().length === 0;
   const cancelar = useDescartable(!causaVacia, onCancel);
 
   const handleConfirm = async () => {
-    if (envioEnCurso.current) return;
     if (causaVacia) {
       setError('La causa es obligatoria para esta transición.');
       return;
     }
 
-    setError(null);
-    envioEnCurso.current = true;
-    setCargando(true);
     try {
+      setError(null);
+      setCargando(true);
       await onConfirm(causa.trim());
     } catch (err) {
       setError(
@@ -59,7 +56,6 @@ export function CausaForm({ destino, onConfirm, onCancel }: CausaFormProps) {
           : 'No se pudo registrar la transición. Por favor, reintenta.',
       );
     } finally {
-      envioEnCurso.current = false;
       setCargando(false);
     }
   };
@@ -73,37 +69,42 @@ export function CausaForm({ destino, onConfirm, onCancel }: CausaFormProps) {
         void handleConfirm();
       }}
     >
-      <FormField
-        label={`Causa para transicionar a: ${destino}`}
-        required
-        error={error ?? undefined}
-      >
-        <Textarea
-          value={causa}
-          onChange={(e) => {
-            setCausa(e.target.value);
-            setError(null);
-          }}
-          placeholder="Describe el motivo de esta transición"
-          rows={3}
-          disabled={cargando}
-        />
-      </FormField>
+      <div>
+        <FormField label={`Causa para transicionar a: ${destino}`} required>
+          <Textarea
+            value={causa}
+            onChange={(e) => {
+              setCausa(e.target.value);
+              setError(null);
+            }}
+            placeholder="Describe el motivo de esta transición"
+            rows={3}
+            disabled={cargando}
+          />
+        </FormField>
+        {error && (
+          <p
+            className="ui-text-body-xs"
+            style={{ color: 'var(--ui-color-error)', marginTop: 'var(--ui-space-1)' }}
+          >
+            {error}
+          </p>
+        )}
+      </div>
 
-      {causaVacia && !cargando && (
-        <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
-          Escribe la causa para continuar.
-        </p>
-      )}
-
-      <FormActions align="end">
+      <Inline gap={2} align="stretch" justify="end" wrap={false}>
         <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
-        <Button variant="primary" disabled={cargando || causaVacia} type="submit">
-          {cargando ? 'Registrando...' : 'Registrar transición'}
+        <Button
+          variant="primary"
+          onClick={handleConfirm}
+          disabled={cargando || causaVacia}
+          type="submit"
+        >
+          {cargando ? 'Registrando...' : 'Confirmar'}
         </Button>
-      </FormActions>
+      </Inline>
     </Stack>
   );
 }

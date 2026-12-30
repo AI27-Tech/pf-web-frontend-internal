@@ -105,7 +105,7 @@ describe('corregir fecha y hora del servicio', () => {
     // El contrato exige una fecha posterior al momento de guardar (tracer.48, DEC-152 #14).
     const futura = `${new Date().getFullYear() + 1}-10-21T10:00`;
     await escribirFechaHora(user, campo, futura);
-    await user.click(screen.getByRole('button', { name: 'Guardar fecha y hora' }));
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
 
     await waitFor(() => expect(recibido).toBe(desdeHoraDeParedPanel(futura)));
   });
@@ -144,7 +144,7 @@ describe('rechazos del servidor al guardar la fecha y hora', () => {
     await user.click(await screen.findByRole('button', { name: /Completar fecha y hora/i }));
     const campo = await screen.findByLabelText(/Fecha y hora del servicio/);
     await escribirFechaHora(user, campo, `${new Date().getFullYear() + 1}-10-21T10:00`);
-    await user.click(screen.getByRole('button', { name: 'Guardar fecha y hora' }));
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
     expect(await screen.findByText(texto)).toBeInTheDocument();
     expect(screen.queryByText(/PATCH|→ \d{3}/)).not.toBeInTheDocument();
   });
@@ -166,7 +166,7 @@ describe('ETA: el valor del input local viaja en RFC3339', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Editar ETA' }));
     await escribirFechaHora(user, await screen.findByLabelText(/ETA estimado/), '2026-10-21T18:30');
-    await user.click(screen.getByRole('button', { name: 'Guardar ETA' }));
+    await user.click(screen.getByRole('button', { name: /^Confirmar$/i }));
 
     await waitFor(() => expect(recibido).toBe(desdeHoraDeParedPanel('2026-10-21T18:30')));
   });

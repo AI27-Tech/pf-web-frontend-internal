@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -78,10 +78,6 @@ function renderDetalle() {
   );
 }
 
-// El botón que abre el modal y el que confirma se llaman igual; el de confirmar es el del diálogo.
-const confirmarCierre = () =>
-  within(screen.getByRole('dialog')).getByRole('button', { name: 'Cerrar servicio' });
-
 async function elegirMotivo(label: string) {
   await userEvent.click(screen.getByRole('button', { name: 'Motivo de cierre' }));
   await userEvent.click(await screen.findByRole('option', { name: label }));
@@ -104,7 +100,7 @@ describe('E8-T14 · cierre del servicio', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre normal');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
 
     await waitFor(() => expect(screen.getByText('Este viaje está cerrado.')).toBeInTheDocument());
     expect(
@@ -128,7 +124,7 @@ describe('E8-T14 · cierre del servicio', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre por incidencia');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
 
     await waitFor(() => expect(screen.getByText(/durante 6 meses/)).toBeInTheDocument());
   });
@@ -147,7 +143,7 @@ describe('E8-T14 · cierre del servicio', () => {
     const motivo = screen.getByRole('button', { name: 'Motivo de cierre' });
     expect(motivo).toBeDisabled();
     expect(motivo).toHaveTextContent('Cierre por incidencia');
-    expect(confirmarCierre()).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Confirmar cierre' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Motivo de cierre' })).not.toHaveTextContent(
       'Cierre normal',
     );
@@ -170,7 +166,7 @@ describe('E8-T14 · cierre del servicio', () => {
     renderDetalle();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
-    expect(confirmarCierre()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Confirmar cierre' })).toBeDisabled();
   });
 
   it('bloquea el cierre anticipado cuando no hay incidencia abierta', async () => {
@@ -226,7 +222,7 @@ describe('E8-T14 · cierre del servicio', () => {
     );
     renderDetalle();
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
     await waitFor(() =>
       expect(screen.getAllByText(/El cierre anticipado requiere/).length).toBeGreaterThan(0),
     );
@@ -244,7 +240,7 @@ describe('E8-T14 · cierre del servicio', () => {
     renderDetalle();
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre normal');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
     await waitFor(() =>
       expect(screen.getAllByText(/El cierre no es posible/).length).toBeGreaterThan(0),
     );
@@ -264,7 +260,7 @@ describe('E8-T14 · cierre del servicio', () => {
     renderDetalle();
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre normal');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
     await waitFor(() =>
       expect(screen.getAllByText('El motivo de cierre no es válido').length).toBeGreaterThan(0),
     );
@@ -281,7 +277,7 @@ describe('E8-T14 · cierre del servicio', () => {
     renderDetalle();
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre normal');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
     await waitFor(() =>
       expect(screen.getAllByText(/No se pudo cerrar el servicio/).length).toBeGreaterThan(0),
     );
@@ -300,7 +296,7 @@ describe('E8-T14 · cierre del servicio', () => {
     renderDetalle();
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre normal');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
     await waitFor(() =>
       expect(
         screen.getAllByText('El cierre requiere Jefe Operativo o Administrador').length,
@@ -320,7 +316,7 @@ describe('E8-T14 · cierre del servicio', () => {
     renderDetalle();
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre normal');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
     await waitFor(() =>
       expect(
         screen.getAllByText('El cierre requiere Jefe Operativo o Administrador').length,
@@ -342,7 +338,7 @@ describe('E8-T14 · cierre del servicio', () => {
     renderDetalle();
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar servicio' }));
     await elegirMotivo('Cierre normal');
-    await userEvent.click(confirmarCierre());
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
     await waitFor(() => expect(cortes).toEqual(['sesion_finalizada']));
     quitar();
     expect(screen.queryByText('Este viaje está cerrado.')).not.toBeInTheDocument();

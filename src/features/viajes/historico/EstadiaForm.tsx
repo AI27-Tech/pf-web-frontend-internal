@@ -1,7 +1,7 @@
 /* Apertura de una estadía (E8-T13, tarea 7). Motivo y eje desde enums del contrato. */
 import { useRef, useState } from 'react';
 
-import { Button, Form, FormActions, FormField, Select, Stack } from '@ai27-tech/ui';
+import { Button, Form, FormField, Inline, Select, Stack } from '@ai27-tech/ui';
 import type { SelectOption } from '@ai27-tech/ui';
 
 import {
@@ -88,11 +88,11 @@ export function EstadiaForm({ enviando, onAbrir }: EstadiaFormProps) {
             }}
           />
         </FormField>
-        <FormActions align="end">
+        <Inline gap={0} justify="end" wrap={false}>
           <Button variant="primary" type="submit" loading={enviando} disabled={enviando}>
             Abrir estadía
           </Button>
-        </FormActions>
+        </Inline>
       </Stack>
     </Form>
   );
