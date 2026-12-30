@@ -9,9 +9,9 @@
  * no una derivación automática del GPS.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
+import { Button, DateTimeInput, Form, FormActions, FormField, Stack } from '@ai27-tech/ui';
 
 import { useDescartable } from '@/components/formularios/descartable';
 import { aHoraDeParedPanel } from '@/lib/fechas';
@@ -32,7 +32,7 @@ export interface EtaFormProps {
  * Estructura:
  * - Campo de entrada de datetime (ISO 8601)
  * - Marca "estimado, no en vivo"
- * - Botones Confirmar/Cancelar
+ * - Botones Guardar ETA/Cancelar
  *
  * Comportamiento:
  * - Valida que el campo esté completo antes de enviar
@@ -47,22 +47,26 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
   const cancelar = useDescartable(eta !== etaInicial, onCancel);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const envioEnCurso = useRef(false);
 
   const handleConfirm = async () => {
+    if (envioEnCurso.current) return;
     // Validar que el campo esté completo
     if (!eta.trim()) {
       setError('Por favor, ingresa una fecha y hora válida.');
       return;
     }
 
+    setError(null);
+    envioEnCurso.current = true;
+    setCargando(true);
     try {
-      setError(null);
-      setCargando(true);
       await onConfirm(eta);
     } catch (err) {
       // El error se captura y se muestra en el campo
       setError(mensajeLegible(err, 'No se pudo guardar el ETA. Por favor, reintenta.'));
     } finally {
+      envioEnCurso.current = false;
       setCargando(false);
     }
   };
@@ -96,15 +100,14 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
         ℹ️ Valor estimado, no en vivo.
       </p>
 
-      {/* Botones: Confirmar / Cancelar */}
-      <Inline gap={2} align="stretch" justify="end" wrap={false}>
+      <FormActions align="end">
         <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
-        <Button variant="primary" onClick={handleConfirm} disabled={cargando} type="submit">
-          {cargando ? 'Guardando...' : 'Confirmar'}
+        <Button variant="primary" disabled={cargando} type="submit">
+          {cargando ? 'Guardando ETA...' : 'Guardar ETA'}
         </Button>
-      </Inline>
+      </FormActions>
     </Stack>
   );
 }

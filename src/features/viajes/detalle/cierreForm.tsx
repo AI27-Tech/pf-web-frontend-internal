@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { Button, Form, FormField, Inline, Select, Stack } from '@ai27-tech/ui';
+import { Button, Form, FormActions, FormField, Select, Stack } from '@ai27-tech/ui';
 import type { SelectOption } from '@ai27-tech/ui';
 
 import { useDescartable } from '@/components/formularios/descartable';
@@ -88,7 +88,13 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
           </p>
         )}
 
-        <Inline gap={2} align="stretch" justify="end" wrap={false}>
+        {motivo === '' && !cargando && (
+          <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+            Selecciona un motivo de cierre.
+          </p>
+        )}
+
+        <FormActions align="end">
           <Button variant="secondary" type="button" onClick={cancelar} disabled={cargando}>
             Cancelar
           </Button>
@@ -100,7 +106,7 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
           >
             {cargando ? 'Cerrando...' : 'Confirmar cierre'}
           </Button>
-        </Inline>
+        </FormActions>
       </Stack>
     </Form>
   );

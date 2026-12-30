@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ErrorTransicion } from '@/lib/api/viajeDetalle';
 import { EstadoViaje } from '@/lib/contracts/viajeDetalle';
 import { requiereCausa } from './causaTransicion';
+import { nombreEstado } from './seguimiento';
 import type { Avisar, AvisarFalloDeAccion, DetalleVm } from './tiposSeccion';
 
 export interface OpcionesTransicion {
@@ -26,7 +27,7 @@ export function useTransicionViaje(
   const enviarTransicion = async (a_estado: EstadoViaje, causa?: string) => {
     try {
       await d.transicionar(a_estado, causa);
-      avisar('Viaje transicionado correctamente', 'success');
+      avisar(`Estado del viaje actualizado: ${nombreEstado(a_estado)}.`, 'success');
     } catch (err) {
       if (avisarFalloDeAccion(err)) {
         // 403 y 404 ya avisados (E8): el detalle queda intacto.

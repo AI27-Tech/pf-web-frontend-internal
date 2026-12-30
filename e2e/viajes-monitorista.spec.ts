@@ -16,7 +16,7 @@ test('avanza el estado de un viaje en recorrido a arribo a destino', async ({ pa
 
   await page.getByRole('button', { name: 'Avanzar a: Arribo a destino' }).click();
 
-  await expect(page.getByText('Viaje transicionado correctamente')).toBeVisible();
+  await expect(page.getByText('Estado del viaje actualizado: Arribo a destino.')).toBeVisible();
   await expect(page.getByText('Arribo a destino', { exact: true }).first()).toBeVisible();
 });
 
@@ -28,7 +28,7 @@ test('fija el ETA manual de un viaje', async ({ page }) => {
   const dialogo = page.getByRole('dialog', { name: 'Fijar ETA manual' });
   await teclearFecha(dialogo.getByRole('combobox'), fechaEnDias(1));
   await elegirHora(page, dialogo.getByRole('button', { name: 'Abrir horas' }), '21', '15');
-  await dialogo.getByRole('button', { name: 'Confirmar' }).click();
+  await dialogo.getByRole('button', { name: 'Guardar ETA' }).click();
 
   await expect(page.getByText('ETA actualizado correctamente')).toBeVisible();
   await expect(page.getByText('Sin ETA')).toHaveCount(0);

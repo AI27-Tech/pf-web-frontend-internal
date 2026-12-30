@@ -10,9 +10,9 @@
  * `DateTimeInput`, igual que la captura de ETA (etaForm.tsx).
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { Button, DateTimeInput, Form, FormField, Inline, Stack } from '@ai27-tech/ui';
+import { Button, DateTimeInput, Form, FormActions, FormField, Stack } from '@ai27-tech/ui';
 
 import { useDescartable } from '@/components/formularios/descartable';
 import { aHoraDeParedPanel, desdeHoraDeParedPanel } from '@/lib/fechas';
@@ -44,10 +44,12 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
   const cancelar = useDescartable(valor !== valorInicial, onCancel);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const envioEnCurso = useRef(false);
 
   const campoVacio = valor.trim().length === 0;
 
   const handleConfirm = async () => {
+    if (envioEnCurso.current) return;
     if (campoVacio) {
       setError('Por favor, ingresa una fecha y hora válida.');
       return;
@@ -59,13 +61,15 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
       return;
     }
 
+    setError(null);
+    envioEnCurso.current = true;
+    setCargando(true);
     try {
-      setError(null);
-      setCargando(true);
       await onConfirm(valor);
     } catch (err) {
       setError(mensajeLegible(err, 'No se pudo guardar la fecha y hora. Por favor, reintenta.'));
     } finally {
+      envioEnCurso.current = false;
       setCargando(false);
     }
   };
@@ -91,19 +95,20 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
         />
       </FormField>
 
-      <Inline gap={2} align="stretch" justify="end" wrap={false}>
+      {campoVacio && !cargando && (
+        <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+          Ingresa la fecha y la hora para continuar.
+        </p>
+      )}
+
+      <FormActions align="end">
         <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
-        <Button
-          variant="primary"
-          onClick={handleConfirm}
-          disabled={cargando || campoVacio}
-          type="submit"
-        >
-          {cargando ? 'Guardando...' : 'Confirmar'}
+        <Button variant="primary" disabled={cargando || campoVacio} type="submit">
+          {cargando ? 'Guardando...' : 'Guardar fecha y hora'}
         </Button>
-      </Inline>
+      </FormActions>
     </Stack>
   );
 }

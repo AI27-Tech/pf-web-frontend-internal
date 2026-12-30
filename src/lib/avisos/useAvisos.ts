@@ -9,8 +9,16 @@ import { useCallback, useRef, useState } from 'react';
 
 export type VarianteAviso = 'success' | 'error';
 
-/** Milisegundos hasta el cierre automático, igual que los avisos previos. */
+/** Milisegundos hasta el cierre automático de un aviso de éxito. */
 export const DURACION_AVISO_MS = 4000;
+
+/** Milisegundos hasta el cierre automático de un aviso de error: da tiempo a leer qué falló. */
+export const DURACION_AVISO_ERROR_MS = 8000;
+
+const DURACION_POR_VARIANTE: Record<VarianteAviso, number> = {
+  success: DURACION_AVISO_MS,
+  error: DURACION_AVISO_ERROR_MS,
+};
 
 export interface Aviso {
   readonly id: string;
@@ -20,7 +28,10 @@ export interface Aviso {
 }
 
 export interface OpcionesAviso {
-  /** Milisegundos hasta el cierre automático. Por defecto, `DURACION_AVISO_MS`. */
+  /**
+   * Milisegundos hasta el cierre automático. Por defecto, `DURACION_AVISO_MS` para éxito y
+   * `DURACION_AVISO_ERROR_MS` para error.
+   */
   readonly duracionMs?: number;
 }
 
@@ -39,7 +50,7 @@ export function useAvisos(): UsoAvisos {
   const avisar = useCallback(
     (mensaje: string, variante: VarianteAviso = 'error', opciones?: OpcionesAviso) => {
       const id = `aviso-${contador.current++}`;
-      const duracionMs = opciones?.duracionMs ?? DURACION_AVISO_MS;
+      const duracionMs = opciones?.duracionMs ?? DURACION_POR_VARIANTE[variante];
       setAvisos((previos) => [...previos, { id, mensaje, variante, duracionMs }]);
     },
     [],

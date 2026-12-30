@@ -52,7 +52,7 @@ test('asigna escolta a un viaje aprobado y lo marca apto para salida', async ({ 
   await expect(page.getByText('Asignado', { exact: true }).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Avanzar a: Apto para salida' }).click();
-  await expect(page.getByText('Viaje transicionado correctamente')).toBeVisible();
+  await expect(page.getByText('Estado del viaje actualizado: Apto para salida.')).toBeVisible();
   await expect(page.getByText('Apto para salida', { exact: true }).first()).toBeVisible();
 });
 

@@ -189,6 +189,12 @@ export function VehiculoForm({
 
       {error && <Alert variant="danger">{error}</Alert>}
 
+      {sinCambios && !enviando && (
+        <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+          No hay cambios por guardar.
+        </p>
+      )}
+
       <FormActions align="end">
         <Button variant="secondary" type="button" onClick={onCancelar} disabled={enviando}>
           Cancelar

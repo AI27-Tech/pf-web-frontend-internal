@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 2026:12:30 12:47
+
+**Resumen:** Los formularios de los modales de viajes envían una sola vez, nombran la acción en el botón y dicen por qué un botón está deshabilitado. Los avisos de error duran 8 s y los de éxito 4 s, y el éxito de una transición nombra el estado nuevo. Los textos y duraciones son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
+**Cambios:**
+
+- **`FormActions`:** los botones de ETA, causa, fecha y hora, cierre, asignación y estadía pasan de una fila `Inline` a `FormActions align="end"`, dentro del `Form`. Cancelar sigue llamando a `cancelar` de `useDescartable` donde ya lo hacía.
+- **Un solo envío:** ETA, causa y fecha y hora quitan el `onClick={handleConfirm}` del botón `submit`, que enviaba dos veces por clic (el clic y el `onSubmit`), y bloquean un segundo envío en curso con `useRef`, como `cierreForm`.
+- **`causaForm`:** el error va en el `error` del `FormField` y queda enlazado al campo por `aria-describedby`; se quita el `<p>` manual.
+- **Botones con la acción nombrada:** «Guardar ETA» («Guardando ETA...»), «Guardar fecha y hora» y «Registrar transición». «Confirmar cierre» (con «Cerrando...» al cargar), «Confirmar asignación» y «Abrir estadía» no cambian.
+- **Motivo del botón deshabilitado** (patrón de `UnidadForm`, solo si no se está enviando): causa «Escribe la causa para continuar.», fecha y hora «Ingresa la fecha y la hora para continuar.», cierre «Selecciona un motivo de cierre.», asignación «Selecciona al menos una unidad.» (no aparece si no hay unidades disponibles) y `VehiculoForm` «No hay cambios por guardar.».
+- **`AsignacionViaje`:** el modal usa `size="lg"`.
+- **`useAvisos`:** la duración por defecto depende de la variante: `DURACION_AVISO_MS` (4000) para éxito y la nueva `DURACION_AVISO_ERROR_MS` (8000) para error. `opciones.duracionMs` sigue mandando.
+- **Éxito de una transición:** «Estado del viaje actualizado: {estado}.» con `nombreEstado`, en `useTransicionViaje` y en `MenuAccionesViaje` del dashboard (que conserva `useAvisosDashboard`).
+- **Pruebas:** `EnvioUnicoFormularios.test.tsx` (doble envío de ETA, causa y fecha y hora llama a `onConfirm` una vez; error de la causa en `aria-describedby`), `MotivoBotonDeshabilitado.test.tsx` (el motivo aparece con el botón deshabilitado y se va cuando deja de aplicar), y en `avisos.test.tsx` el error sigue visible a los 4 s y se cierra a los 8 s. Se actualizan los nombres de botón y el texto de éxito en `tecladoDialogosCriticos`, `FechaHoraFormFutura`, `FechaHoraYEta` y en `e2e/viajes-monitorista` y `e2e/viajes-jefe-operativo`.
+  **Archivos modificados:** `src/features/viajes/detalle/etaForm.tsx`, `src/features/viajes/detalle/causaForm.tsx`, `src/features/viajes/detalle/fechaHoraForm.tsx`, `src/features/viajes/detalle/cierreForm.tsx`, `src/features/viajes/detalle/asignacionForm.tsx`, `src/features/viajes/detalle/AsignacionViaje.tsx`, `src/features/viajes/detalle/useTransicionViaje.ts`, `src/features/viajes/historico/EstadiaForm.tsx`, `src/features/catalogos/VehiculoForm.tsx`, `src/features/monitoreo/dashboard/MenuAccionesViaje.tsx`, `src/lib/avisos/useAvisos.ts`, `src/lib/avisos/index.ts`, `src/lib/avisos/avisos.test.tsx`, `tests/viajes/EnvioUnicoFormularios.test.tsx`, `tests/viajes/MotivoBotonDeshabilitado.test.tsx`, `tests/viajes/FechaHoraFormFutura.test.tsx`, `tests/viajes/FechaHoraYEta.test.tsx`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `e2e/viajes-monitorista.spec.ts`, `e2e/viajes-jefe-operativo.spec.ts`, `CHANGELOG.md`
 ## 2026:12:30 12:51
 
 **Resumen:** La confirmación de «Devolver conversación al pool» pone sus botones en el `footer` del `Modal`, como `DialogoTransferir` y los demás diálogos. Sin cambio de textos, contrato, roles ni rutas.
