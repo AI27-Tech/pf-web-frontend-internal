@@ -90,12 +90,18 @@ export function CausaForm({ destino, onConfirm, onCancel }: CausaFormProps) {
         />
       </FormField>
 
+      {causaVacia && !cargando && (
+        <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+          Escribe la causa para continuar.
+        </p>
+      )}
+
       <FormActions align="end">
         <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
         <Button variant="primary" disabled={cargando || causaVacia} type="submit">
-          {cargando ? 'Registrando...' : 'Confirmar'}
+          {cargando ? 'Registrando...' : 'Registrar transición'}
         </Button>
       </FormActions>
     </Stack>

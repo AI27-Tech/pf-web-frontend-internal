@@ -217,7 +217,7 @@ describe('Cerrar servicio', () => {
       ui(vi.fn().mockRejectedValue(new Error('El cierre anticipado requiere una incidencia'))),
     );
     const { dialogo } = await abrir(user);
-    await user.click(within(dialogo).getByRole('button', { name: 'Confirmar cierre' }));
+    await user.click(within(dialogo).getByRole('button', { name: 'Cerrar servicio' }));
     const alerta = await within(dialogo).findByRole('alert');
     expect(alerta).toHaveTextContent('El cierre anticipado requiere una incidencia');
     expect(within(dialogo).getByLabelText(/Motivo de cierre/)).toHaveAccessibleDescription(
@@ -240,7 +240,7 @@ describe('Fijar ETA manual', () => {
     const user = userEvent.setup();
     render(ui());
     const { dialogo } = await abrir(user);
-    await user.click(within(dialogo).getByRole('button', { name: 'Confirmar' }));
+    await user.click(within(dialogo).getByRole('button', { name: 'Guardar ETA' }));
     const alerta = await within(dialogo).findByRole('alert');
     expect(alerta).toHaveTextContent('Por favor, ingresa una fecha y hora válida.');
     expect(within(dialogo).getByLabelText(/ETA estimado/)).toHaveAccessibleDescription(
@@ -268,7 +268,7 @@ describe('Fecha y hora del servicio', () => {
     const user = userEvent.setup();
     render(ui(vi.fn().mockRejectedValue(new Error('La fecha ya no es válida.'))));
     const { dialogo } = await abrir(user);
-    await user.click(within(dialogo).getByRole('button', { name: 'Confirmar' }));
+    await user.click(within(dialogo).getByRole('button', { name: 'Guardar fecha y hora' }));
     expect(await within(dialogo).findByRole('alert')).toHaveTextContent(
       'La fecha ya no es válida.',
     );

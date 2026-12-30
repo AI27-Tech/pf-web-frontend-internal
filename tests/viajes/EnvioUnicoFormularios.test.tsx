@@ -24,7 +24,7 @@ describe('Envío único de los formularios del viaje', () => {
     const onConfirm = sinResolver();
     render(<EtaForm etaActual="2099-01-01T18:00:00Z" onConfirm={onConfirm} onCancel={() => {}} />);
 
-    await enviarDosVeces(screen.getByRole('button', { name: 'Confirmar' }));
+    await enviarDosVeces(screen.getByRole('button', { name: 'Guardar ETA' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
@@ -34,7 +34,7 @@ describe('Envío único de los formularios del viaje', () => {
     render(<CausaForm destino="cancelado" onConfirm={onConfirm} onCancel={() => {}} />);
 
     await userEvent.type(screen.getByRole('textbox'), 'Cliente canceló');
-    await enviarDosVeces(screen.getByRole('button', { name: 'Confirmar' }));
+    await enviarDosVeces(screen.getByRole('button', { name: 'Registrar transición' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
@@ -49,7 +49,7 @@ describe('Envío único de los formularios del viaje', () => {
       />,
     );
 
-    await enviarDosVeces(screen.getByRole('button', { name: 'Confirmar' }));
+    await enviarDosVeces(screen.getByRole('button', { name: 'Guardar fecha y hora' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
@@ -62,7 +62,7 @@ describe('CausaForm · error del envío', () => {
 
     const campo = screen.getByRole('textbox');
     await userEvent.type(campo, 'Cliente canceló');
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar transición' }));
 
     const error = await screen.findByText('El viaje cambió de estado.');
     const errorId = error.closest('[id]')?.id;

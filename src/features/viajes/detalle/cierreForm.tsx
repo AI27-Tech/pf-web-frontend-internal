@@ -88,6 +88,12 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
           </p>
         )}
 
+        {motivo === '' && !cargando && (
+          <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+            Selecciona un motivo de cierre.
+          </p>
+        )}
+
         <FormActions align="end">
           <Button variant="secondary" type="button" onClick={cancelar} disabled={cargando}>
             Cancelar
@@ -98,7 +104,7 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
             loading={cargando}
             disabled={cargando || motivo === ''}
           >
-            {cargando ? 'Cerrando...' : 'Confirmar cierre'}
+            {cargando ? 'Cerrando...' : 'Cerrar servicio'}
           </Button>
         </FormActions>
       </Stack>
