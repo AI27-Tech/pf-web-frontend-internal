@@ -2,8 +2,8 @@
  * Modelo de vista del viaje. Adaptación de ViajeResumen del wire a la forma
  * que consume la presentación.
  *
- * Nota V1: ViajeResumen (listado de la bandeja) es { id, estado, origen },
- * sin condiciones activas. En cambio, ViajeDetalle (detalle individual, E8-T8)
+ * Nota: ViajeResumen (listado de la bandeja) trae id, estado, origen, cliente, unidades,
+ * destinos y fecha de servicio (tracer.60), pero no condiciones activas. En cambio, ViajeDetalle (detalle individual, E8-T8)
  * incluye condiciones_activas en el contrato generado (tracer.15).
  *
  * El estado se preserva como token literal (string) tal cual lo devuelve bff,
@@ -43,6 +43,10 @@ export interface ViajeVista {
    * el vehículo no lo tiene capturado: la presentación muestra el `id`.
    */
   readonly unidades: readonly { readonly id: string; readonly economico?: string }[];
+  /** Nombres de los destinos en el orden de las paradas (DEC-013). Vacío si el bff no los llena. */
+  readonly destinos: readonly string[];
+  /** Fecha y hora del servicio como instante UTC; nulo si el viaje no tiene (p. ej. lo creó Operación sin ella). */
+  readonly fechaServicio: string | null;
 }
 
 /** Página de resúmenes de viajes (adaptación del wire). */
@@ -73,6 +77,8 @@ export function adaptarItem(wire: ViajeResumen): ViajeVista {
       id: u.id,
       ...(u.economico !== undefined && { economico: u.economico }),
     })),
+    destinos: (wire.destinos ?? []).map((d) => d.nombre),
+    fechaServicio: wire.fecha_hora_servicio ?? null,
     // Punto de integración de condiciones activas (brecha V1):
     // condiciones_activas: wire.condiciones ?? [],
   };
