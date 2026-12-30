@@ -48,7 +48,7 @@ describe('E8-T17 · Escenario 6: la bandeja no ofrece descarga de listados', () 
     );
     render(<BandejaViajes />, { wrapper: Wrapper });
 
-    await waitFor(() => expect(screen.getByText('MTY')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('MTY → —')).toBeInTheDocument());
     const botones = screen.queryAllByRole('button').filter((boton) => {
       const etiqueta = `${boton.textContent ?? ''} ${boton.getAttribute('aria-label') ?? ''}`;
       return ETIQUETA_DESCARGA.test(etiqueta);

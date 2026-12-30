@@ -1,5 +1,38 @@
 # CHANGELOG
 
+## 2026:12:30 14:45
+
+**Resumen:** La bandeja de viajes muestra Cliente, Ruta, Fecha de servicio, Estado y Escolta, y la fila completa abre el detalle. Las columnas son una propuesta que Producto y Diseño (Max) aún validan; el orden sigue siendo el del servidor (más reciente primero). Sin cambio de roles ni rutas.
+**Cambios:**
+
+- **Contratos:** `@ai27-tech/contracts` sube a `0.1.0-tracer.61` (`ViajeResumen` trae `destinos` y `fecha_hora_servicio`). `pnpm-workspace.yaml` agrega `tracer.61` a `minimumReleaseAgeExclude`. El generador no renombró nada que use el panel.
+- **`viajeVista`:** `ViajeVista` agrega `destinos` (nombres, en orden de paradas) y `fechaServicio`.
+- **Columnas:** se quita la columna «Viaje» con el UUID (el id sigue en `/viajes/$id`) y quedan Cliente, Ruta, Fecha de servicio, Estado y Escolta. El tracto no entra. «Condiciones» sigue oculta.
+- **Ruta:** `Origen → Destino final +n` con la lista completa en `title`; sin destinos, el destino es «—».
+- **Fecha de servicio:** `formatearFechaHora` en `America/Mexico_City` (DEC-156); sin fecha, «Sin fecha».
+- **Fila clicable:** `onRowClick` para el ratón y un `<Link>` en la celda Cliente para el teclado, con `stopPropagation`. Su nombre accesible es «Cliente, Ruta completa». Se quita la columna Acciones y el `style` en línea; el estilo usa tokens `--ui-*` en `filaViaje.module.css`. Se corrige el comentario de `filaViaje.tsx`.
+- **Mocks:** el resumen simulado de viajes trae `destinos` y `fecha_hora_servicio`.
+- **Sin cambio:** la paginación «Anterior / Página N / Siguiente», el vacío por filtro con «Limpiar filtro», el error bajo el filtro y las etiquetas del filtro ya cumplían. `Pagination variant="cursor"` no existe en `@ai27-tech/ui@0.3.0-beta.3`.
+- **Pruebas:** `BandejaViajesColumnas.test.tsx` (encabezados, ruta con `+n` y sin destinos, fecha y «Sin fecha», nombre accesible del enlace, clic de fila y de enlace). Las pruebas de la bandeja buscan las filas por su ruta y no por el UUID. `e2e/viajes-jefe-operativo.spec.ts` y `e2e/solicitudes-y-catalogos.spec.ts` buscan las filas por su ruta.
+  **Archivos modificados:**
+- `package.json`
+- `pnpm-lock.yaml`
+- `pnpm-workspace.yaml`
+- `src/features/viajes/viajeVista.ts`
+- `src/features/viajes/filaViaje.tsx`
+- `src/features/viajes/filaViaje.module.css`
+- `src/features/viajes/BandejaViajes.tsx`
+- `src/mocks/data.ts`
+- `tests/viajes/BandejaViajesColumnas.test.tsx`
+- `tests/viajes/BandejaViajes.test.tsx`
+- `tests/viajes/BandejaViajesEstados.test.tsx`
+- `tests/viajes/BandejaViajesRoles.test.tsx`
+- `tests/viajes/bandejaSinDescarga.test.tsx`
+- `tests/viajes/filaViaje.property.test.tsx`
+- `e2e/viajes-jefe-operativo.spec.ts`
+- `e2e/solicitudes-y-catalogos.spec.ts`
+- `CHANGELOG.md`
+
 ## 2026:12:30 12:47
 
 **Resumen:** Los formularios de los modales de viajes envían una sola vez, nombran la acción en el botón y dicen por qué un botón está deshabilitado. Los avisos de error duran 8 s y los de éxito 4 s, y el éxito de una transición nombra el estado nuevo. Los textos y duraciones son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
@@ -15,6 +48,7 @@
 - **Éxito de una transición:** «Estado del viaje actualizado: {estado}.» con `nombreEstado`, en `useTransicionViaje` y en `MenuAccionesViaje` del dashboard (que conserva `useAvisosDashboard`).
 - **Pruebas:** `EnvioUnicoFormularios.test.tsx` (doble envío de ETA, causa y fecha y hora llama a `onConfirm` una vez; error de la causa en `aria-describedby`), `MotivoBotonDeshabilitado.test.tsx` (el motivo aparece con el botón deshabilitado y se va cuando deja de aplicar), y en `avisos.test.tsx` el error sigue visible a los 4 s y se cierra a los 8 s. Se actualizan los nombres de botón y el texto de éxito en `tecladoDialogosCriticos`, `FechaHoraFormFutura`, `FechaHoraYEta` y en `e2e/viajes-monitorista` y `e2e/viajes-jefe-operativo`.
   **Archivos modificados:** `src/features/viajes/detalle/etaForm.tsx`, `src/features/viajes/detalle/causaForm.tsx`, `src/features/viajes/detalle/fechaHoraForm.tsx`, `src/features/viajes/detalle/cierreForm.tsx`, `src/features/viajes/detalle/asignacionForm.tsx`, `src/features/viajes/detalle/AsignacionViaje.tsx`, `src/features/viajes/detalle/useTransicionViaje.ts`, `src/features/viajes/historico/EstadiaForm.tsx`, `src/features/catalogos/VehiculoForm.tsx`, `src/features/monitoreo/dashboard/MenuAccionesViaje.tsx`, `src/lib/avisos/useAvisos.ts`, `src/lib/avisos/index.ts`, `src/lib/avisos/avisos.test.tsx`, `tests/viajes/EnvioUnicoFormularios.test.tsx`, `tests/viajes/MotivoBotonDeshabilitado.test.tsx`, `tests/viajes/FechaHoraFormFutura.test.tsx`, `tests/viajes/FechaHoraYEta.test.tsx`, `tests/accesibilidad/tecladoDialogosCriticos.test.tsx`, `e2e/viajes-monitorista.spec.ts`, `e2e/viajes-jefe-operativo.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:30 12:51
 
 **Resumen:** La confirmación de «Devolver conversación al pool» pone sus botones en el `footer` del `Modal`, como `DialogoTransferir` y los demás diálogos. Sin cambio de textos, contrato, roles ni rutas.

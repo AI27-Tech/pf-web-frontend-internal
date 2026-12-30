@@ -56,6 +56,8 @@ describe('Feature: e8-t7-bandeja-viajes, Property 3: Estado y condiciones separa
           estado,
           origen: 'CDMX',
           unidades: [],
+          destinos: [],
+          fechaServicio: null,
           condiciones_activas: condiciones,
         };
 
@@ -111,6 +113,8 @@ describe('e8-t7-bandeja-viajes · variantes de condición (ejemplo, tarea 5.3)',
       estado: 'EN_TRANSITO',
       origen: 'CDMX',
       unidades: [],
+      destinos: [],
+      fechaServicio: null,
       condiciones_activas: [CondicionViaje.Incidencia, CondicionViaje.SinSenal],
     };
     render(<div>{celda('condiciones', fila)}</div>);
@@ -125,7 +129,14 @@ describe('e8-t7-bandeja-viajes · variantes de condición (ejemplo, tarea 5.3)',
   });
 
   it('la celda de estado muestra el nombre de negocio, no el token', () => {
-    const fila: ViajeVista = { id: 'v1', estado: 'EN_TRANSITO', origen: 'CDMX', unidades: [] };
+    const fila: ViajeVista = {
+      id: 'v1',
+      estado: 'EN_TRANSITO',
+      origen: 'CDMX',
+      unidades: [],
+      destinos: [],
+      fechaServicio: null,
+    };
     render(<div>{celda('estado', fila)}</div>);
     expect(screen.getByTestId('estado')).toHaveTextContent('En recorrido');
     expect(screen.getByTestId('estado')).not.toHaveTextContent('EN_TRANSITO');
