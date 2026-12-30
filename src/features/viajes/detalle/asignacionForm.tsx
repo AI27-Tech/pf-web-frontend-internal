@@ -15,7 +15,7 @@
 
 import { useState } from 'react';
 
-import { Alert, Button, Card, CardBody, Form, Inline, Stack, Table } from '@ai27-tech/ui';
+import { Alert, Button, Card, CardBody, Form, FormActions, Stack, Table } from '@ai27-tech/ui';
 import type { Column } from '@ai27-tech/ui';
 
 import { BloqueError } from '@/components/feedback/BloqueError';
@@ -157,14 +157,14 @@ export function AsignacionForm({
 
       {errorEnvio && <Alert variant="danger">{errorEnvio}</Alert>}
 
-      <Inline gap={2} align="stretch" justify="end" wrap={false}>
+      <FormActions align="end">
         <Button variant="secondary" onClick={onCancel} disabled={enviando} type="button">
           Cancelar
         </Button>
         <Button variant="primary" disabled={bloqueado} type="submit">
           {enviando ? 'Asignando...' : 'Confirmar asignación'}
         </Button>
-      </Inline>
+      </FormActions>
     </Stack>
   );
 }
