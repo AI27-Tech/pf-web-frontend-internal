@@ -64,7 +64,7 @@ test('cierra el servicio de un viaje en arribo a destino y queda cerrado en la b
   const dialogo = page.getByRole('dialog', { name: 'Cerrar servicio' });
   await dialogo.getByRole('button', { name: 'Motivo de cierre' }).click();
   await page.getByRole('option', { name: 'Cierre normal' }).click();
-  await dialogo.getByRole('button', { name: 'Cerrar servicio' }).click();
+  await dialogo.getByRole('button', { name: 'Confirmar cierre' }).click();
 
   await expect(dialogo).toBeHidden();
   await expect(page.getByText('Cerrado', { exact: true }).first()).toBeVisible();
@@ -84,7 +84,7 @@ test('cierra por incidencia un viaje que tiene una incidencia abierta', async ({
   await expect(dialogo.getByRole('button', { name: 'Motivo de cierre' })).toContainText(
     'Cierre por incidencia',
   );
-  await dialogo.getByRole('button', { name: 'Cerrar servicio' }).click();
+  await dialogo.getByRole('button', { name: 'Confirmar cierre' }).click();
 
   await expect(dialogo).toBeHidden();
   await expect(page.getByText('Cerrado', { exact: true }).first()).toBeVisible();

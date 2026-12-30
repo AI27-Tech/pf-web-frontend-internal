@@ -104,7 +104,7 @@ export function CierreForm({ tipo, onConfirm, onCancel }: CierreFormProps) {
             loading={cargando}
             disabled={cargando || motivo === ''}
           >
-            {cargando ? 'Cerrando...' : 'Cerrar servicio'}
+            {cargando ? 'Cerrando...' : 'Confirmar cierre'}
           </Button>
         </FormActions>
       </Stack>

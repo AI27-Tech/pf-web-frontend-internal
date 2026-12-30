@@ -217,7 +217,7 @@ describe('Cerrar servicio', () => {
       ui(vi.fn().mockRejectedValue(new Error('El cierre anticipado requiere una incidencia'))),
     );
     const { dialogo } = await abrir(user);
-    await user.click(within(dialogo).getByRole('button', { name: 'Cerrar servicio' }));
+    await user.click(within(dialogo).getByRole('button', { name: 'Confirmar cierre' }));
     const alerta = await within(dialogo).findByRole('alert');
     expect(alerta).toHaveTextContent('El cierre anticipado requiere una incidencia');
     expect(within(dialogo).getByLabelText(/Motivo de cierre/)).toHaveAccessibleDescription(
