@@ -27,11 +27,10 @@ test('crea un viaje por Operación y aparece en la bandeja como aprobado', async
   const resultado = page.getByRole('status').filter({ hasText: 'Viaje creado correctamente.' });
   await expect(resultado).toBeVisible();
   await expect(resultado).toContainText(/aprobado/i);
-  const id = (await resultado.locator('strong').innerText()).trim();
-  expect(id).toMatch(/^VJ-\d+$/);
+  expect((await resultado.locator('strong').innerText()).trim()).toMatch(/^VJ-\d+$/);
 
   await entradaMenu(page, 'Viajes').click();
-  const fila = page.getByRole('row', { name: new RegExp(id) });
+  const fila = page.getByRole('row', { name: /Planta Toluca → Puerto de Veracruz/ });
   await expect(fila).toContainText('Cliente Norte');
   await expect(fila).toContainText(/aprobado/i);
 });
@@ -71,7 +70,9 @@ test('cierra el servicio de un viaje en arribo a destino y queda cerrado en la b
   await expect(page.getByRole('button', { name: 'Cerrar servicio' })).toHaveCount(0);
 
   await entradaMenu(page, 'Viajes').click();
-  await expect(page.getByRole('row', { name: /VJ-1004/ })).toContainText(/cerrado/i);
+  await expect(
+    page.getByRole('row', { name: /Centro de Querétaro → Punto de Entrega 2/ }),
+  ).toContainText(/cerrado/i);
 });
 
 test('cierra por incidencia un viaje que tiene una incidencia abierta', async ({ page }) => {

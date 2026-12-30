@@ -69,11 +69,11 @@ describe('BandejaViajes · estados compartidos', () => {
       }),
     );
     renderBandeja();
-    await screen.findByText('todos');
+    await screen.findByText('CDMX → —');
     await seleccionarEstado('En recorrido');
     expect(await screen.findByText('Sin resultados')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtro' }));
-    await waitFor(() => expect(screen.getByText('todos')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('CDMX → —')).toBeInTheDocument());
   });
 
   it('vacío sin filtro sigue siendo «Sin viajes»', async () => {

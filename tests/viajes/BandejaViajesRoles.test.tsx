@@ -135,7 +135,7 @@ describe('botón "Crear viaje" por capacidad', () => {
     servir({ items: [{ id: 'VJ-1', estado: 'APROBADO', origen: 'CDMX' }], cursor_siguiente: null });
     renderBandeja();
 
-    await screen.findByText('VJ-1');
+    await screen.findByText('CDMX → —');
     const boton = screen.queryByRole('button', { name: 'Crear viaje' });
     if (puede(rol, 'viaje.crear')) expect(boton).toBeInTheDocument();
     else expect(boton).not.toBeInTheDocument();
@@ -193,7 +193,7 @@ describe('lista vacía y alcance propio (E11, E12)', () => {
     });
     renderBandeja();
 
-    await screen.findByText('VJ-1');
+    await screen.findByText('CDMX → —');
     expect(llamadas.total).toBe(0);
   });
 });
