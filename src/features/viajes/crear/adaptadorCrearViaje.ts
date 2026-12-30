@@ -14,10 +14,15 @@ import { asignarEscolta } from '@/lib/api/viajeDetalle';
 import { crearViaje } from '@/lib/api/viajes';
 import { desdeHoraDeParedPanel } from '@/lib/fechas';
 
+export interface DestinoCrearViaje {
+  readonly nombre: string;
+  readonly numeroEnvio: string;
+}
+
 export interface DatosCrearViaje {
   readonly clienteId: string;
   readonly origen: string;
-  readonly destinos: readonly string[];
+  readonly destinos: readonly DestinoCrearViaje[];
   /** Valor de DateTimeInput (`YYYY-MM-DDTHH:mm`), en la zona local del operador. */
   readonly fechaHora: string;
   readonly unidadesIds: readonly string[];
@@ -68,7 +73,7 @@ export function validarDatosCrearViaje(datos: DatosCrearViaje): ErroresCrearViaj
 
   if (!datos.clienteId.trim()) errores.cliente = 'Selecciona un cliente.';
   if (!datos.origen.trim()) errores.origen = 'Ingresa un origen.';
-  if (datos.destinos.length === 0 || datos.destinos.some((destino) => !destino.trim())) {
+  if (datos.destinos.length === 0 || datos.destinos.some((destino) => !destino.nombre.trim())) {
     errores.destinos = 'Ingresa al menos un destino válido.';
   }
   if (!datos.fechaHora.trim() || Number.isNaN(new Date(datos.fechaHora).getTime())) {
@@ -100,7 +105,10 @@ export function construirCrearViajeEntrada(datos: DatosCrearViaje): CrearViajeEn
   return {
     cliente_id: datos.clienteId.trim(),
     origen: datos.origen.trim(),
-    destinos: datos.destinos.map((nombre) => ({ nombre: nombre.trim() })),
+    destinos: datos.destinos.map(({ nombre, numeroEnvio }) => ({
+      nombre: nombre.trim(),
+      ...(numeroEnvio.trim() !== '' ? { numero_envio: numeroEnvio.trim() } : {}),
+    })),
     fecha_hora_servicio: fechaHoraAISO(datos.fechaHora),
     ...(datos.tipoServicio ? { tipo_servicio: datos.tipoServicio } : {}),
   };

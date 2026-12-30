@@ -109,6 +109,7 @@ export function CrearViaje() {
       (clienteId !== '' ||
         ruta.origen !== '' ||
         ruta.destino !== '' ||
+        ruta.numeroEnvioDestino !== '' ||
         ruta.conParadas ||
         servicio.tipoServicio !== '' ||
         servicio.tipoEscolta !== '' ||
@@ -142,9 +143,22 @@ export function CrearViaje() {
 
   // Mismo criterio que el portal del cliente: el envío queda deshabilitado hasta que la
   // ruta, el tipo de escolta y la fecha y hora estén completos. El cliente es propio de
-  // Operación.
-  const puedeEnviar =
-    clienteId.trim() !== '' && ruta.completa && servicio.completo && programacion.valida;
+  // Operación. Junto al botón se dice el primer motivo que aplique.
+  const motivoBloqueo: string | null =
+    clienteId.trim() === ''
+      ? 'Elige un cliente.'
+      : ruta.origen.trim() === ''
+        ? 'Indica el origen.'
+        : !ruta.completa
+          ? 'Completa el destino final y los destinos intermedios.'
+          : servicio.tipoEscolta === ''
+            ? 'Elige el tipo de escolta.'
+            : !servicio.completo
+              ? 'Elige el tipo de sobreescolta.'
+              : !programacion.valida
+                ? 'Indica una fecha y hora válidas.'
+                : null;
+  const puedeEnviar = motivoBloqueo === null;
   // Con el viaje ya creado, reenviar crearía otro.
   const viajeCreado = resultado?.viaje !== undefined;
   const deshabilitado = c.enviando || viajeCreado;
@@ -284,20 +298,30 @@ export function CrearViaje() {
               onIrAlViaje={(id) => void navigate({ to: '/viajes/$id', params: { id } })}
             />
           )}
-          <Inline gap={2} justify="end">
-            <Button variant="secondary" type="button" onClick={volver} disabled={c.enviando}>
-              Cancelar
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              form={ID_FORMULARIO}
-              loading={c.enviando}
-              disabled={deshabilitado || !sesion || !puedeEnviar}
-            >
-              Confirmar creación
-            </Button>
-          </Inline>
+          <Stack gap={2}>
+            {motivoBloqueo !== null && !c.enviando && (
+              <p
+                className="ui-text-body-xs"
+                style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}
+              >
+                {motivoBloqueo}
+              </p>
+            )}
+            <Inline gap={2} justify="end">
+              <Button variant="secondary" type="button" onClick={volver} disabled={c.enviando}>
+                Cancelar
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                form={ID_FORMULARIO}
+                loading={c.enviando}
+                disabled={deshabilitado || !sesion || !puedeEnviar}
+              >
+                Confirmar creación
+              </Button>
+            </Inline>
+          </Stack>
         </Stack>
       </div>
     </Stack>

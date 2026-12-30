@@ -10,13 +10,16 @@ import { expect, test } from '@playwright/test';
 import { elegirHora, fechaEnDias, marcar, teclearFecha } from './support/formularios';
 import { entradaMenu, entrarA } from './support/sesion';
 
-test('crea un viaje por Operación y aparece en la bandeja como aprobado', async ({ page }) => {
+test('crea un viaje por Operación, abre su detalle y aparece en la bandeja como aprobado', async ({
+  page,
+}) => {
   await entrarA(page, 'operador', '/viajes/crear');
 
   await page.getByRole('combobox', { name: 'Cliente' }).click();
   await page.getByRole('option', { name: 'Cliente Norte' }).click();
   await page.getByLabel('Origen').fill('Planta Toluca');
   await page.getByLabel('Destino final').fill('Puerto de Veracruz');
+  await page.getByRole('textbox', { name: /^Número de envío\s*(\(opcional\))?$/ }).fill('ENV-77');
   await page.getByRole('button', { name: 'Tipo de escolta' }).click();
   await page.getByRole('option', { name: 'Patrulla', exact: true }).click();
   await teclearFecha(page.getByLabel('Fecha del servicio'), fechaEnDias(5));
@@ -24,11 +27,11 @@ test('crea un viaje por Operación y aparece en la bandeja como aprobado', async
 
   await page.getByRole('button', { name: 'Confirmar creación' }).click();
 
-  const resultado = page.getByRole('status').filter({ hasText: 'Viaje creado correctamente.' });
-  await expect(resultado).toBeVisible();
-  await expect(resultado).toContainText(/aprobado/i);
-  const id = (await resultado.locator('strong').innerText()).trim();
-  expect(id).toMatch(/^VJ-\d+$/);
+  await expect(page).toHaveURL(/\/viajes\/VJ-\d+$/);
+  await expect(page.getByText('Viaje creado.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Envío: ENV-77')).toBeVisible();
+  await expect(page.getByText('¿Salir sin enviar?')).toHaveCount(0);
+  const id = new URL(page.url()).pathname.split('/').at(-1) ?? '';
 
   await entradaMenu(page, 'Viajes').click();
   const fila = page.getByRole('row', { name: new RegExp(id) });

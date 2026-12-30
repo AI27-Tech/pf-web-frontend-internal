@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026:12:30 15:57
+
+**Resumen:** «Crear viaje» captura un número de envío opcional por destino y dice junto a los botones por qué «Confirmar creación» está deshabilitado. Se ajustan y agregan las pruebas de la redirección, la escolta en modal y el reenvío bloqueado. Los textos son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
+**Cambios:**
+
+- **Número de envío por destino:** `useRutaViaje` guarda `numeroEnvio` en cada destino intermedio y en el destino final, y `destinos` pasa a `{ nombre, numeroEnvio }[]`. `SeccionRuta` agrega el campo opcional junto al nombre de cada destino. El interruptor «Seguimiento con múltiples destinos» queda debajo de la fila del destino final, en lugar de encima de su etiqueta.
+- **`adaptadorCrearViaje`:** `construirCrearViajeEntrada` envía `numero_envio` solo si el texto recortado no está vacío. `validarDatosCrearViaje` sigue validando solo el nombre. El mock ya conservaba `destinos` tal cual, así que el detalle muestra «Envío: …».
+- **Captura pendiente:** el número de envío del destino final cuenta como dato capturado.
+- **Motivo del botón deshabilitado** (patrón de `UnidadForm`, solo si no se está enviando): «Elige un cliente.», «Indica el origen.», «Completa el destino final y los destinos intermedios.», «Elige el tipo de escolta.», «Elige el tipo de sobreescolta.» y «Indica una fecha y hora válidas.».
+- **Pruebas:** `CrearViajeRoles` espera la navegación a `/viajes/$id` y el aviso pendiente. `crearViaje.test.ts` cubre `numero_envio` con y sin texto. `CrearViaje.test.tsx` abre el modal del roster, cubre el resumen con nombres, el motivo, el reenvío bloqueado tras `asignacion_fallida` y la redirección con el router real y `GuardaCaptura` sin «¿Salir sin enviar?». Nueva `tests/lib/avisoPendiente.test.ts`. El primer test de `e2e/viajes-jefe-operativo` espera la URL del detalle, el aviso, el número de envío y el viaje en la bandeja.
+  **Archivos modificados:** `src/features/viajes/crear/useRutaViaje.ts`, `src/features/viajes/crear/SeccionRuta.tsx`, `src/features/viajes/crear/adaptadorCrearViaje.ts`, `src/features/viajes/crear/CrearViaje.tsx`, `tests/viajes/CrearViaje.test.tsx`, `tests/viajes/CrearViajeRoles.test.tsx`, `tests/viajes/crearViaje.test.ts`, `tests/lib/avisoPendiente.test.ts`, `e2e/viajes-jefe-operativo.spec.ts`, `CHANGELOG.md`
+
 ## 2026:12:30 15:39
 
 **Resumen:** «Crear viaje» navega al detalle del viaje creado con el aviso «Viaje creado.», elige la escolta del roster en un modal y ya no deja reenviar cuando el viaje existe pero algo no se pudo confirmar. Los textos son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
