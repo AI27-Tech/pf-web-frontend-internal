@@ -13,7 +13,7 @@
 - **Fila clicable:** `onRowClick` para el ratón y un `<Link>` en la celda Cliente para el teclado, con `stopPropagation`. Su nombre accesible es «Cliente, Ruta completa». Se quita la columna Acciones y el `style` en línea; el estilo usa tokens `--ui-*` en `filaViaje.module.css`. Se corrige el comentario de `filaViaje.tsx`.
 - **Mocks:** el resumen simulado de viajes trae `destinos` y `fecha_hora_servicio`.
 - **Sin cambio:** la paginación «Anterior / Página N / Siguiente», el vacío por filtro con «Limpiar filtro», el error bajo el filtro y las etiquetas del filtro ya cumplían. `Pagination variant="cursor"` no existe en `@ai27-tech/ui@0.3.0-beta.3`.
-- **Pruebas:** `BandejaViajesColumnas.test.tsx` (encabezados, ruta con `+n` y sin destinos, fecha y «Sin fecha», nombre accesible del enlace, clic de fila y de enlace). Las pruebas de la bandeja buscan las filas por su ruta y no por el UUID. `e2e/viajes-jefe-operativo.spec.ts` busca las filas por su ruta.
+- **Pruebas:** `BandejaViajesColumnas.test.tsx` (encabezados, ruta con `+n` y sin destinos, fecha y «Sin fecha», nombre accesible del enlace, clic de fila y de enlace). Las pruebas de la bandeja buscan las filas por su ruta y no por el UUID. `e2e/viajes-jefe-operativo.spec.ts` y `e2e/solicitudes-y-catalogos.spec.ts` buscan las filas por su ruta.
   **Archivos modificados:**
 - `package.json`
 - `pnpm-lock.yaml`
@@ -30,6 +30,7 @@
 - `tests/viajes/bandejaSinDescarga.test.tsx`
 - `tests/viajes/filaViaje.property.test.tsx`
 - `e2e/viajes-jefe-operativo.spec.ts`
+- `e2e/solicitudes-y-catalogos.spec.ts`
 - `CHANGELOG.md`
 
 ## 2026:12:30 12:47
