@@ -4,6 +4,7 @@ import {
   Card,
   CardBody,
   FormField,
+  FormRow,
   FormSection,
   Input,
   SortableFieldList,
@@ -60,19 +61,33 @@ export function SeccionRuta({ ruta, errores, onLimpiarError, deshabilitado }: Se
                 }))}
                 onReorder={(ordenados) => ruta.reordenarParadas(ordenados.map((item) => item.id))}
                 slotLabel={(indice) => `Destino ${indice + 1}`}
-                renderField={(item) => (
-                  <Input
-                    value={ruta.paradas.find((p) => p.id === item.id)?.nombre ?? ''}
-                    onChange={(event) => {
-                      ruta.actualizarParada(item.id, event.target.value);
-                      onLimpiarError('destinos');
-                    }}
-                    disabled={deshabilitado}
-                    aria-label={item.label}
-                    placeholder="Ciudad o sitio del destino"
-                    startAdornment={ICONO_UBICACION}
-                  />
-                )}
+                renderField={(item) => {
+                  const parada = ruta.paradas.find((p) => p.id === item.id);
+                  return (
+                    <FormRow align="start">
+                      <Input
+                        value={parada?.nombre ?? ''}
+                        onChange={(event) => {
+                          ruta.actualizarParada(item.id, { nombre: event.target.value });
+                          onLimpiarError('destinos');
+                        }}
+                        disabled={deshabilitado}
+                        aria-label={item.label}
+                        placeholder="Ciudad o sitio del destino"
+                        startAdornment={ICONO_UBICACION}
+                      />
+                      <Input
+                        value={parada?.numeroEnvio ?? ''}
+                        onChange={(event) =>
+                          ruta.actualizarParada(item.id, { numeroEnvio: event.target.value })
+                        }
+                        disabled={deshabilitado}
+                        aria-label={`Número de envío del ${item.label.toLowerCase()} (opcional)`}
+                        placeholder="Número de envío (opcional)"
+                      />
+                    </FormRow>
+                  );
+                }}
                 onRemove={(item) => ruta.quitarParada(item.id)}
                 onAdd={ruta.agregarParada}
                 addLabel="Agregar otro destino"
@@ -82,7 +97,7 @@ export function SeccionRuta({ ruta, errores, onLimpiarError, deshabilitado }: Se
           </CardBody>
         </Card>
       )}
-      <div className="relative flex flex-col">
+      <FormRow align="start">
         <FormField label="Destino final" required error={errores.destinos}>
           <Input
             value={ruta.destino}
@@ -95,15 +110,21 @@ export function SeccionRuta({ ruta, errores, onLimpiarError, deshabilitado }: Se
             startAdornment={ICONO_UBICACION}
           />
         </FormField>
-        <div className="pt-2 sm:absolute sm:-top-1 sm:right-0 sm:pt-0">
-          <Switch
-            label="Seguimiento con múltiples destinos"
-            checked={ruta.conParadas}
+        <FormField label="Número de envío" showOptional>
+          <Input
+            value={ruta.numeroEnvioDestino}
+            onChange={(event) => ruta.setNumeroEnvioDestino(event.target.value)}
             disabled={deshabilitado}
-            onChange={(event) => ruta.alternarParadas(event.target.checked)}
+            placeholder="Número de envío del destino final"
           />
-        </div>
-      </div>
+        </FormField>
+      </FormRow>
+      <Switch
+        label="Seguimiento con múltiples destinos"
+        checked={ruta.conParadas}
+        disabled={deshabilitado}
+        onChange={(event) => ruta.alternarParadas(event.target.checked)}
+      />
     </FormSection>
   );
 }

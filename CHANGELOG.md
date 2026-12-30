@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## 2026:12:30 15:57
+
+**Resumen:** «Crear viaje» captura un número de envío opcional por destino y dice junto a los botones por qué «Confirmar creación» está deshabilitado. Se ajustan y agregan las pruebas de la redirección, la escolta en modal y el reenvío bloqueado. Los textos son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
+**Cambios:**
+
+- **Número de envío por destino:** `useRutaViaje` guarda `numeroEnvio` en cada destino intermedio y en el destino final, y `destinos` pasa a `{ nombre, numeroEnvio }[]`. `SeccionRuta` agrega el campo opcional junto al nombre de cada destino. El interruptor «Seguimiento con múltiples destinos» queda debajo de la fila del destino final, en lugar de encima de su etiqueta.
+- **`adaptadorCrearViaje`:** `construirCrearViajeEntrada` envía `numero_envio` solo si el texto recortado no está vacío. `validarDatosCrearViaje` sigue validando solo el nombre. El mock ya conservaba `destinos` tal cual, así que el detalle muestra «Envío: …».
+- **Captura pendiente:** el número de envío del destino final cuenta como dato capturado.
+- **Motivo del botón deshabilitado** (patrón de `UnidadForm`, solo si no se está enviando): «Elige un cliente.», «Indica el origen.», «Completa el destino final y los destinos intermedios.», «Elige el tipo de escolta.», «Elige el tipo de sobreescolta.» y «Indica una fecha y hora válidas.».
+- **Pruebas:** `CrearViajeRoles` espera la navegación a `/viajes/$id` y el aviso pendiente. `crearViaje.test.ts` cubre `numero_envio` con y sin texto. `CrearViaje.test.tsx` abre el modal del roster, cubre el resumen con nombres, el motivo, el reenvío bloqueado tras `asignacion_fallida` y la redirección con el router real y `GuardaCaptura` sin «¿Salir sin enviar?». `CrearViaje.test.tsx` y `CrearViajeRoles.test.tsx` comprueban con `tomarAvisoPendiente` que el aviso «Viaje creado.» queda pendiente tras crear; el módulo `avisoPendiente` no tiene una prueba propia. El primer test de `e2e/viajes-jefe-operativo` espera la URL del detalle, el aviso, el número de envío y el viaje en la bandeja.
+  **Archivos modificados:** `src/features/viajes/crear/useRutaViaje.ts`, `src/features/viajes/crear/SeccionRuta.tsx`, `src/features/viajes/crear/adaptadorCrearViaje.ts`, `src/features/viajes/crear/CrearViaje.tsx`, `tests/viajes/CrearViaje.test.tsx`, `tests/viajes/CrearViajeRoles.test.tsx`, `tests/viajes/crearViaje.test.ts`, `e2e/viajes-jefe-operativo.spec.ts`, `CHANGELOG.md`
+
+## 2026:12:30 15:39
+
+**Resumen:** «Crear viaje» navega al detalle del viaje creado con el aviso «Viaje creado.», elige la escolta del roster en un modal y ya no deja reenviar cuando el viaje existe pero algo no se pudo confirmar. Los textos son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.
+**Cambios:**
+
+- **Redirección con aviso:** con `aprobado` o `asignado`, `CrearViaje` deja un aviso pendiente y navega a `/viajes/$id`. Navega en un `useEffect` declarado después de `useCapturaPendiente`, así la captura ya está liberada y `GuardaCaptura` no pide «¿Salir sin enviar?».
+- **`lib/avisos/avisoPendiente`:** `dejarAvisoPendiente` y `tomarAvisoPendiente`, en memoria y de un solo uso. `DetalleViaje` lo toma al montar y lo pasa a su `avisar`. No se exporta desde `lib/avisos/index.ts`.
+- **`ResultadoCreacion`:** quita los casos `aprobado` y `asignado`. `asignacion_fallida` y `respuesta_insuficiente` con viaje muestran «Ir al viaje» (antes «Continuar con el viaje», solo en `asignacion_fallida`).
+- **Reenvío bloqueado:** si el resultado trae `viaje`, «Confirmar creación» y los campos quedan deshabilitados. Cancelar sigue activo. **Límite conocido:** el bloqueo solo cubre los resultados con `viaje`. Si el POST falla por red o por tiempo de espera no hay `viaje`, el botón sigue activo y, si el servicio sí creó el viaje, un reintento crea otro. Ya ocurría antes de este cambio: `crearViaje` no tiene clave de idempotencia en el contrato. Queda pendiente.
+- **Título:** «Crear viaje» en el `PageHeader` y en el título del documento (`screenMetadata`).
+- **`SeccionEscolta`:** la sección «Escolta (opcional)» reemplaza a «Unidades del roster (opcional)». Resume la selección con vehículo y custodios legibles (o «Sin unidades seleccionadas») y abre un `Modal size="lg"` con `RosterUnidades` sin cambios y «Listo» en el pie. La selección sigue en `CrearViaje`.
+  **Archivos modificados:** `src/lib/avisos/avisoPendiente.ts`, `src/features/viajes/detalle/DetalleViaje.tsx`, `src/features/viajes/crear/CrearViaje.tsx`, `src/features/viajes/crear/ResultadoCreacion.tsx`, `src/features/viajes/crear/SeccionEscolta.tsx`, `src/lib/navigation/screenMetadata.ts`, `tests/layout/screen-metadata.test.ts`, `CHANGELOG.md`
+
 ## 2026:12:30 14:45
 
 **Resumen:** La bandeja de viajes muestra Cliente, Ruta, Fecha de servicio, Estado y Escolta, y la fila completa abre el detalle. Las columnas son una propuesta que Producto y Diseño (Max) aún validan; el orden sigue siendo el del servidor (más reciente primero). Sin cambio de roles ni rutas.
