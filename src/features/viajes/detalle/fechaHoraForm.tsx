@@ -95,12 +95,18 @@ export function FechaHoraForm({ fechaHoraActual, onConfirm, onCancel }: FechaHor
         />
       </FormField>
 
+      {campoVacio && !cargando && (
+        <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+          Ingresa la fecha y la hora para continuar.
+        </p>
+      )}
+
       <FormActions align="end">
         <Button variant="secondary" onClick={cancelar} disabled={cargando} type="button">
           Cancelar
         </Button>
         <Button variant="primary" disabled={cargando || campoVacio} type="submit">
-          {cargando ? 'Guardando...' : 'Confirmar'}
+          {cargando ? 'Guardando...' : 'Guardar fecha y hora'}
         </Button>
       </FormActions>
     </Stack>

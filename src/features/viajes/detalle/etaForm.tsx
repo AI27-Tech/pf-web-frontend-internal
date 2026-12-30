@@ -32,7 +32,7 @@ export interface EtaFormProps {
  * Estructura:
  * - Campo de entrada de datetime (ISO 8601)
  * - Marca "estimado, no en vivo"
- * - Botones Confirmar/Cancelar
+ * - Botones Guardar ETA/Cancelar
  *
  * Comportamiento:
  * - Valida que el campo esté completo antes de enviar
@@ -105,7 +105,7 @@ export function EtaForm({ etaActual, onConfirm, onCancel }: EtaFormProps) {
           Cancelar
         </Button>
         <Button variant="primary" disabled={cargando} type="submit">
-          {cargando ? 'Guardando...' : 'Confirmar'}
+          {cargando ? 'Guardando ETA...' : 'Guardar ETA'}
         </Button>
       </FormActions>
     </Stack>

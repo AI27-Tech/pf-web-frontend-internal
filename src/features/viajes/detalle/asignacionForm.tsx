@@ -157,6 +157,12 @@ export function AsignacionForm({
 
       {errorEnvio && <Alert variant="danger">{errorEnvio}</Alert>}
 
+      {!sinUnidades && vigentes.size === 0 && !enviando && (
+        <p className="ui-text-body-xs" style={{ margin: 0, color: 'var(--ui-color-text-muted)' }}>
+          Selecciona al menos una unidad.
+        </p>
+      )}
+
       <FormActions align="end">
         <Button variant="secondary" onClick={onCancel} disabled={enviando} type="button">
           Cancelar

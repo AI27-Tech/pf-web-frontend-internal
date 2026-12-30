@@ -28,7 +28,7 @@ test('fija el ETA manual de un viaje', async ({ page }) => {
   const dialogo = page.getByRole('dialog', { name: 'Fijar ETA manual' });
   await teclearFecha(dialogo.getByRole('combobox'), fechaEnDias(1));
   await elegirHora(page, dialogo.getByRole('button', { name: 'Abrir horas' }), '21', '15');
-  await dialogo.getByRole('button', { name: 'Confirmar' }).click();
+  await dialogo.getByRole('button', { name: 'Guardar ETA' }).click();
 
   await expect(page.getByText('ETA actualizado correctamente')).toBeVisible();
   await expect(page.getByText('Sin ETA')).toHaveCount(0);

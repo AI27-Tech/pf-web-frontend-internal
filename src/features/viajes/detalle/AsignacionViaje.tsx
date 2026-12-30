@@ -22,7 +22,7 @@ export function AsignacionViaje({
   nombresCliente,
 }: AsignacionViajeProps) {
   return (
-    <Modal open={abierta} onClose={onCerrar} title="Asignar escolta">
+    <Modal open={abierta} onClose={onCerrar} title="Asignar escolta" size="lg">
       <AsignacionForm
         unidades={d.unidades}
         cargando={d.cargandoUnidades}

@@ -21,7 +21,7 @@ describe('FechaHoraForm · fecha posterior al momento de guardar', () => {
       await screen.findByLabelText(/Fecha y hora del servicio/),
       `${ANIO - 1}-10-21T10:00`,
     );
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar fecha y hora' }));
 
     expect(
       await screen.findByText('La fecha y hora del servicio deben ser posteriores a este momento.'),
@@ -39,7 +39,7 @@ describe('FechaHoraForm · fecha posterior al momento de guardar', () => {
       await screen.findByLabelText(/Fecha y hora del servicio/),
       `${ANIO + 1}-10-21T10:00`,
     );
-    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar fecha y hora' }));
 
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(`${ANIO + 1}-10-21T10:00`));
   });
