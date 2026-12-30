@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Form, FormActions, FormField, Modal, Textarea } from '@ai27-tech/ui';
+import { Button, Form, FormActions, FormField, Modal, Textarea } from '@ai27-tech/ui';
 import { esNotaValida, LONGITUD_MAXIMA_NOTA, normalizarNota } from './nota';
 
 interface DialogoResolucionProps {
@@ -37,6 +37,7 @@ export function DialogoResolucion({
           htmlFor="nota-resolucion"
           required
           helpText={`${texto.length} / ${LONGITUD_MAXIMA_NOTA}`}
+          error={error ?? undefined}
         >
           <Textarea
             id="nota-resolucion"
@@ -47,7 +48,6 @@ export function DialogoResolucion({
             invalid={texto.length > 0 && !valida}
           />
         </FormField>
-        {error && <Alert variant="danger">{error}</Alert>}
         <FormActions align="end">
           <Button variant="outline" onClick={onCancelar} disabled={enviando}>
             Cancelar

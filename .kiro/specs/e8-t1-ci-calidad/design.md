@@ -9,6 +9,7 @@ A diferencia de `client`, `internal` tiene el andamiaje a medias: vitest está c
 ### Prueba unitaria mínima
 
 `internal` ya tiene vitest en jsdom con `@testing-library/jest-dom` en el setup. Se agregan dos pruebas pequeñas y estables:
+
 - `tests/utils.test.ts`: `cn()` de `lib/utils.ts` — función pura, sin DOM. Cubre el caso de descartar falsy y unir clases.
 - `tests/Button.test.tsx`: render de `components/ui/Button` con `@testing-library/react`, assert de contenido.
 
@@ -17,6 +18,7 @@ Ambas usan dependencias ya instaladas (`@testing-library/react`, `@testing-libra
 ### Config e2e (copiar el patrón de `client`)
 
 Se crea `playwright.config.ts` equivalente al de `client`:
+
 - `testDir: './e2e'`, `testMatch: '**/*.spec.ts'`.
 - `webServer` que corre `npx vite build --mode mock && npx vite preview --port <PORT> --strictPort`. El modo mock es el único que incluye MSW (hay `.env.mock` y `src/mocks/`).
 - `retries: 2` y `forbidOnly` en CI; reporter `github` en CI.
@@ -33,6 +35,7 @@ Se copia `.husky/pre-commit` de `client` (lint-staged + `tsc --build --force`). 
 ## Workflow de CI
 
 Archivo `.github/workflows/ci.yml`, disparo estilo plataforma (igual que `client` e `identidad`):
+
 ```yaml
 on:
   push:
