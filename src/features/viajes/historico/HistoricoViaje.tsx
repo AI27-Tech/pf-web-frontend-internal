@@ -6,18 +6,17 @@
  * reescritura de la apertura. La duración de la estadía se deriva de
  * inicio/cierre y nunca se clasifica como "prolongada" (DEC-038).
  *
- * Las capturas (nota, estadía, incidencia) viven en modales. La bitácora y las
- * incidencias van en columnas; las estadías, en una tabla a ancho completo.
+ * Las capturas (nota, estadía, incidencia) viven en modales y se abren desde una
+ * sola barra de acciones. Notas, estadías e incidencias se muestran juntas en una
+ * línea de tiempo, la más reciente primero.
  */
-import { Button, Card, CardBody, Grid, Inline, Modal, Section, Stack } from '@ai27-tech/ui';
+import { Button, Inline, Modal, Stack } from '@ai27-tech/ui';
 
 import { useSession } from '@/context/SessionContext';
 import { ContenedorAvisos, useAvisos } from '@/lib/avisos';
 import { puede } from '@/lib/permisos';
 
-import { BitacoraLista } from './bitacora/BitacoraLista';
 import { useNotaBitacora } from './bitacora/useNotaBitacora';
-import { EstadiasTabla } from './estadias/EstadiasTabla';
 import { useEstadias } from './estadias/useEstadias';
 import { useNavigate } from '@tanstack/react-router';
 import { SinPermiso, TarjetaEstado } from '@/components/estados';
@@ -26,11 +25,11 @@ import { ViajeNoEncontrado } from '../ViajeNoEncontrado';
 import { EstadiaForm } from './EstadiaForm';
 import { ETIQUETA_MOTIVO } from './etiquetas';
 import { IncidenciaForm } from './IncidenciaForm';
-import { IncidenciasLista } from './incidencias/IncidenciasLista';
 import { ResolucionForm } from './incidencias/ResolucionForm';
 import { useIncidencias } from './incidencias/useIncidencias';
 import { NotaForm } from './NotaForm';
-import { ID_NOTA_INCIDENCIA_EN_ATENCION, sufijoCantidad } from './presentacion';
+import { LineaDeTiempoHistorico } from './LineaDeTiempoHistorico';
+import { ID_NOTA_INCIDENCIA_EN_ATENCION } from './presentacion';
 import { useAvisarFallo } from './useAvisarFallo';
 import { useHistoricoViaje } from './useHistoricoViaje';
 
@@ -102,125 +101,73 @@ export function HistoricoViaje({ id }: HistoricoViajeProps) {
   const hayIncidenciaEnAtencion =
     h.incidencias.datos?.items.some((incidencia) => incidencia.estado === 'en_atencion') ?? false;
 
+  const acciones = (size: 'sm' | 'md') => (
+    <>
+      {puedeRegistrarNota && (
+        <Button variant="primary" size={size} type="button" onClick={() => setNotaAbierta(true)}>
+          Nueva nota
+        </Button>
+      )}
+      {puedeAbrirIncidencia && (
+        <Button
+          variant="secondary"
+          size={size}
+          type="button"
+          disabled={hayIncidenciaEnAtencion}
+          aria-describedby={hayIncidenciaEnAtencion ? ID_NOTA_INCIDENCIA_EN_ATENCION : undefined}
+          onClick={() => setIncidenciaAbierta(true)}
+        >
+          Marcar incidencia
+        </Button>
+      )}
+      {puedeOperarEstadia && (
+        <Button
+          variant="secondary"
+          size={size}
+          type="button"
+          onClick={() => setEstadiaAbierta(true)}
+        >
+          Abrir estadía
+        </Button>
+      )}
+    </>
+  );
+  const tieneAcciones = puedeRegistrarNota || puedeAbrirIncidencia || puedeOperarEstadia;
+
   return (
     <>
       <Stack gap={4}>
-        <Grid minItemWidth="22rem" gap={4}>
-          <Card style={{ height: '100%' }}>
-            <CardBody>
-              <Section
-                title={`Bitácora${sufijoCantidad(h.bitacora.datos?.items.length)}`}
-                divider
-                actions={
-                  puedeRegistrarNota ? (
-                    <Button variant="primary" type="button" onClick={() => setNotaAbierta(true)}>
-                      Nueva nota
-                    </Button>
-                  ) : undefined
-                }
+        {tieneAcciones && (
+          <Stack gap={1} align="end">
+            <Inline gap={2} justify="end">
+              {acciones('md')}
+            </Inline>
+            {puedeAbrirIncidencia && hayIncidenciaEnAtencion && (
+              <span
+                id={ID_NOTA_INCIDENCIA_EN_ATENCION}
+                className="ui-text-body-xs"
+                style={{ color: 'var(--ui-color-text-muted)' }}
               >
-                <BitacoraLista
-                  estado={h.bitacora}
-                  accionVacio={
-                    puedeRegistrarNota ? (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        type="button"
-                        onClick={() => setNotaAbierta(true)}
-                      >
-                        Nueva nota
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              </Section>
-            </CardBody>
-          </Card>
+                Ya hay una incidencia en atención. Para marcar otra, primero hay que resolverla.
+              </span>
+            )}
+          </Stack>
+        )}
 
-          <Card style={{ height: '100%' }}>
-            <CardBody>
-              <Section
-                title={`Incidencias${sufijoCantidad(h.incidencias.datos?.items.length)}`}
-                description={
-                  puedeAbrirIncidencia && hayIncidenciaEnAtencion ? (
-                    <span id={ID_NOTA_INCIDENCIA_EN_ATENCION}>
-                      Ya hay una incidencia en atención. Para marcar otra, primero hay que
-                      resolverla.
-                    </span>
-                  ) : undefined
-                }
-                divider
-                actions={
-                  puedeAbrirIncidencia ? (
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      disabled={hayIncidenciaEnAtencion}
-                      aria-describedby={
-                        hayIncidenciaEnAtencion ? ID_NOTA_INCIDENCIA_EN_ATENCION : undefined
-                      }
-                      onClick={() => setIncidenciaAbierta(true)}
-                    >
-                      Marcar incidencia
-                    </Button>
-                  ) : undefined
-                }
-              >
-                <IncidenciasLista
-                  estado={h.incidencias}
-                  puedeCorregir={puedeCorregir}
-                  onResolver={setIncidenciaAResolver}
-                  accionVacio={
-                    puedeAbrirIncidencia ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        type="button"
-                        onClick={() => setIncidenciaAbierta(true)}
-                      >
-                        Marcar incidencia
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              </Section>
-            </CardBody>
-          </Card>
-        </Grid>
-
-        <Card>
-          <CardBody>
-            <Section
-              title={`Estadías${sufijoCantidad(h.estadias.datos?.items.length)}`}
-              divider
-              actions={
-                puedeOperarEstadia ? (
-                  <Button variant="secondary" type="button" onClick={() => setEstadiaAbierta(true)}>
-                    Abrir estadía
-                  </Button>
-                ) : undefined
-              }
-            >
-              <EstadiasTabla
-                estado={h.estadias}
-                onCerrar={puedeOperarEstadia ? setEstadiaACerrar : undefined}
-                accionVacio={
-                  puedeOperarEstadia ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      type="button"
-                      onClick={() => setEstadiaAbierta(true)}
-                    >
-                      Abrir estadía
-                    </Button>
-                  ) : undefined
-                }
-              />
-            </Section>
-          </CardBody>
-        </Card>
+        <LineaDeTiempoHistorico
+          bitacora={h.bitacora}
+          estadias={h.estadias}
+          incidencias={h.incidencias}
+          onCerrarEstadia={puedeOperarEstadia ? setEstadiaACerrar : undefined}
+          onResolverIncidencia={puedeCorregir ? setIncidenciaAResolver : undefined}
+          accionesVacio={
+            tieneAcciones ? (
+              <Inline gap={2} justify="center">
+                {acciones('sm')}
+              </Inline>
+            ) : undefined
+          }
+        />
       </Stack>
 
       <Modal

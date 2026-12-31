@@ -1,7 +1,7 @@
 /*
  * Flujos del Monitorista sobre un viaje en curso, contra el bundle mock: avance de estado, ETA,
- * ficha técnica y bitácora/incidencias del histórico. Cada prueba parte de la misma semilla
- * (contexto nuevo de Playwright, `localStorage` vacío).
+ * ficha técnica y notas e incidencias en la línea de tiempo del histórico. Cada prueba parte de
+ * la misma semilla (contexto nuevo de Playwright, `localStorage` vacío).
  *
  * Semilla usada (src/mocks/almacen-viajes.ts): VJ-1006 en recorrido con una emergencia en
  * atención; VJ-1001 en recorrido con ficha confirmada, una nota y una estadía abierta.
@@ -59,12 +59,14 @@ test('registra una nota y una incidencia en el histórico', async ({ page }) => 
   await expect(nota).toBeHidden();
   await expect(page.getByText('Relevo de custodia en caseta.')).toBeVisible();
 
-  // Sin incidencias, la acción sale en el encabezado y dentro del vacío: se usa la del encabezado.
-  await page.getByRole('button', { name: 'Marcar incidencia' }).first().click();
+  await page.getByRole('button', { name: 'Marcar incidencia' }).click();
   const incidencia = page.getByRole('dialog', { name: 'Marcar incidencia' });
   await incidencia.getByLabel('Tipo interno').fill('Falla mecánica');
   await incidencia.getByRole('button', { name: 'Marcar incidencia' }).click();
   await expect(incidencia).toBeHidden();
-  await expect(page.getByText('Incidencias (1)')).toBeVisible();
-  await expect(page.getByText('Falla mecánica')).toBeVisible();
+  const abiertas = page.getByRole('region', { name: 'Incidencias abiertas' });
+  await expect(abiertas.getByText('Falla mecánica')).toBeVisible();
+  // La incidencia también tiene su punto en la línea de tiempo, el primero por ser la más reciente.
+  const linea = page.getByRole('list', { name: 'Histórico del viaje' });
+  await expect(linea.getByRole('listitem').first()).toContainText('Falla mecánica');
 });

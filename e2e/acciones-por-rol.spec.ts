@@ -118,7 +118,7 @@ const CASOS: readonly Caso[] = [
     ruta: '/viajes/VJ-1010/historico',
     visibles: [],
     ausentes: ['Nueva nota', 'Marcar incidencia', 'Abrir estadía', 'Resolver incidencia'],
-    cargado: 'Bitácora (',
+    cargado: 'Incidencias abiertas',
   },
   {
     cuenta: 'monitorista',
