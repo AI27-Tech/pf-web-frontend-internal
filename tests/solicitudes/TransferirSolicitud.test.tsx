@@ -58,7 +58,7 @@ const conversacion = () => ({
   cliente_id: 'CLI-1002',
   bandeja_id: 'BDJ-S',
   estado: 'abierta',
-  escritura_hasta: '2026-12-31T00:00:00Z',
+  escritura_hasta: '2099-12-31T00:00:00Z',
   ultima_secuencia: 0,
   version_reclamo: version,
   reclamo_activo: responsableId ? reclamoDe(responsableId) : null,
