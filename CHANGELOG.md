@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## 2026:12:30 17:56
+
+**Resumen:** El histórico del viaje muestra notas, estadías e incidencias en una sola línea de tiempo (`Timeline`), la más reciente primero, con filtro por tipo, un bloque «Incidencias abiertas» y una sola barra de acciones arriba. El orden, la barra, el bloque, el filtro y el vacío son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles, rutas, modales ni Dashboard.
+**Cambios:**
+
+- **`historico/entradasHistorico.tsx` (nuevo):** `armarEntradasHistorico` convierte las tres listas en `TimelineItemData` con un `tipo` propio (`nota`, `estadia`, `incidencia`) y los ordena de forma ascendente y estable por marca de tiempo (desempate por tipo e id). Nota: «Nota», autor, texto con saltos de línea. Estadía: «Estadía», motivo, eje, cierre y duración o «En curso: …», sin «prolongada» (DEC-038), y «Cerrar» si está abierta y el rol tiene `viaje.estadia.operar`. Incidencia: «Incidencia», `tipo_interno` tal cual, «En atención» (`warning`) o «Resuelta» (`completed`) con la fecha de resolución. Notas y estadías usan `completed`; ningún punto usa `current`. `filtrarPorTipo` deja solo el tipo elegido.
+- **`historico/LineaDeTiempoHistorico.tsx` (nuevo):** `FilterBar` con el filtro «Tipo» (Notas, Estadías, Incidencias) y estado local; el `EstadoError` (`coleccion`) de cada fuente que falla, con su propio «Reintentar», sin ocultar las otras dos; el bloque «Incidencias abiertas» con «Resolver incidencia» solo con `viaje.incidencia.resolver` (en la línea de tiempo esas incidencias no llevan botón); y `Timeline` con `reverse`, `loading` mientras alguna fuente carga y `aria-label="Histórico del viaje"`. Vacío: «Aún no hay registros en el histórico.» con las acciones del rol; con filtro, «Sin resultados» y «Limpiar filtro». Si no hay entradas y una fuente falló, solo se muestra el error.
+- **`HistoricoViaje`:** quita las tarjetas de Bitácora, Incidencias y Estadías y usa `LineaDeTiempoHistorico`. Una barra arriba con «Nueva nota», «Marcar incidencia» y «Abrir estadía» según su capacidad; «Marcar incidencia» sigue deshabilitado con su nota cuando hay una en atención. Sin cambios en los hooks, la delegación de sesión, el 403, el 404, los modales ni los avisos.
+- **Se eliminan** `BitacoraLista`, `IncidenciasLista`, `EstadiasTabla` y `CargaBloques`, que ya no se usan (el Dashboard tiene sus copias locales). `presentacion.ts` no se toca aunque `sufijoCantidad` queda sin uso.
+- **Pruebas:** `entradasHistorico.test.ts` (nuevo) cubre el orden, la mezcla de fuentes, el orden estable, la estadía abierta y cerrada, «Cerrar» por capacidad, el estado de las incidencias y el filtro. `HistoricoViaje.test.tsx` se adapta y agrega el orden en pantalla, el filtro, «Sin resultados», un solo «Resolver incidencia» por incidencia en atención y el doble clic que no abre dos modales. `HistoricoRoles.test.tsx` se adapta (acciones del vacío duplicadas con la barra, «Resolver incidencia» solo SUP, COO y ADM, «Cerrar» solo con `viaje.estadia.operar`). `EstadosPantallaViajes.test.tsx` prueba que el error de una fuente muestra «Reintentar» y deja ver las otras dos, y que el 404 de un listado conserva «Reintentar». En `e2e/acciones-por-rol.spec.ts` el marcador de carga pasa a «Incidencias abiertas» y `e2e/viajes-monitorista.spec.ts` busca la incidencia en el bloque y en la línea de tiempo.
+
+**Archivos modificados:**
+
+- `src/features/viajes/historico/entradasHistorico.tsx` (nuevo)
+- `src/features/viajes/historico/LineaDeTiempoHistorico.tsx` (nuevo)
+- `src/features/viajes/historico/HistoricoViaje.tsx`
+- `src/features/viajes/historico/bitacora/BitacoraLista.tsx` (eliminado)
+- `src/features/viajes/historico/incidencias/IncidenciasLista.tsx` (eliminado)
+- `src/features/viajes/historico/estadias/EstadiasTabla.tsx` (eliminado)
+- `src/features/viajes/historico/CargaBloques.tsx` (eliminado)
+- `tests/viajes/entradasHistorico.test.ts` (nuevo)
+- `tests/viajes/HistoricoViaje.test.tsx`
+- `tests/viajes/HistoricoRoles.test.tsx`
+- `tests/viajes/EstadosPantallaViajes.test.tsx`
+- `e2e/viajes-monitorista.spec.ts`
+- `e2e/acciones-por-rol.spec.ts`
+- `CHANGELOG.md`
+
 ## 2026:12:30 15:57
 
 **Resumen:** «Crear viaje» captura un número de envío opcional por destino y dice junto a los botones por qué «Confirmar creación» está deshabilitado. Se ajustan y agregan las pruebas de la redirección, la escolta en modal y el reenvío bloqueado. Los textos son decisiones provisionales de Producto, pendientes del Lead. Sin cambio de contrato, roles ni rutas.

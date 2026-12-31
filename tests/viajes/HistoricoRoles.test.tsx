@@ -1,12 +1,13 @@
 /*
  * M6 · Histórico por rol (spec `afinacion-roles-modulo-a-modulo`, Requirement 7).
  *
- * Cubren: JO en solo lectura (ve bitácora, estadías e incidencias; sin gestos de escritura),
- * MON con escritura pero sin resolver, SUP, COO y ADM con corrección de incidencias, y el
- * `403` y `404` de una acción (T2.3, T2.4).
+ * Cubren: JO en solo lectura (ve notas, estadías e incidencias en la línea de tiempo; sin
+ * gestos de escritura), MON con escritura pero sin resolver, SUP, COO y ADM con corrección de
+ * incidencias, «Cerrar» solo con `viaje.estadia.operar`, y el `403` y `404` de una acción
+ * (T2.3, T2.4).
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -68,7 +69,7 @@ function servirConDatos() {
           {
             id: 'EST-1',
             viaje_id: 'VJ-1',
-            motivo: 'carga',
+            motivo: 'combustible',
             eje_autorizacion: 'autorizada',
             inicio: '2026-10-29T10:00:00.000Z',
             cierre: null,
@@ -108,9 +109,11 @@ describe('JO ve el histórico en solo lectura', () => {
     rolActual = 'jefe_operativo';
     servirConDatos();
     renderHistorico();
-    expect(await screen.findByText('Salida de la caseta')).toBeInTheDocument();
-    expect(await screen.findByRole('table', { name: 'Estadías del viaje' })).toBeInTheDocument();
-    expect(await screen.findByText('falla_mecanica')).toBeInTheDocument();
+    const linea = await screen.findByRole('list', { name: 'Histórico del viaje' });
+    expect(within(linea).getByText('Salida de la caseta')).toBeInTheDocument();
+    expect(within(linea).getByText('Estadía')).toBeInTheDocument();
+    expect(within(linea).getByText('falla_mecanica')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Incidencias abiertas' })).toBeInTheDocument();
     for (const nombre of [
       'Nueva nota',
       'Marcar incidencia',
@@ -154,9 +157,7 @@ describe('acción dentro del vacío (el criterio de la tarjeta de estados compar
       rolActual = rol;
       servirVacio();
       renderHistorico();
-      await screen.findByText('Aún no hay notas en la bitácora.');
-      await screen.findByText('Aún no hay estadías registradas.');
-      await screen.findByText('No hay incidencias registradas en este viaje.');
+      await screen.findByText('Aún no hay registros en el histórico.');
       for (const nombre of ['Nueva nota', 'Marcar incidencia', 'Abrir estadía']) {
         expect(screen.getAllByRole('button', { name: nombre })).toHaveLength(2);
       }
@@ -167,9 +168,7 @@ describe('acción dentro del vacío (el criterio de la tarjeta de estados compar
     rolActual = 'jefe_operativo';
     servirVacio();
     renderHistorico();
-    await screen.findByText('Aún no hay notas en la bitácora.');
-    await screen.findByText('Aún no hay estadías registradas.');
-    await screen.findByText('No hay incidencias registradas en este viaje.');
+    await screen.findByText('Aún no hay registros en el histórico.');
     for (const nombre of ['Nueva nota', 'Marcar incidencia', 'Abrir estadía']) {
       expect(screen.queryByRole('button', { name: nombre })).not.toBeInTheDocument();
     }
@@ -180,7 +179,7 @@ describe('acción dentro del vacío (el criterio de la tarjeta de estados compar
     servirVacio();
     renderHistorico();
     const user = userEvent.setup();
-    await screen.findByText('Aún no hay notas en la bitácora.');
+    await screen.findByText('Aún no hay registros en el histórico.');
     const [, enElVacio] = screen.getAllByRole('button', { name: 'Nueva nota' });
     await user.click(enElVacio as HTMLElement);
     expect(await screen.findByRole('dialog', { name: 'Nueva nota de bitácora' })).toBeVisible();
@@ -189,23 +188,48 @@ describe('acción dentro del vacío (el criterio de la tarjeta de estados compar
 
 describe('corrección de incidencias', () => {
   it.each(['supervisor', 'coordinador', 'administrador'])(
-    '%s ve "Resolver incidencia"',
+    '%s ve "Resolver incidencia" una sola vez, en el bloque de incidencias abiertas',
     async (rol) => {
       rolActual = rol;
       servirConDatos();
       renderHistorico();
+      const bloque = await screen.findByRole('region', { name: 'Incidencias abiertas' });
+      expect(within(bloque).getByRole('button', { name: 'Resolver incidencia' })).toBeVisible();
+      expect(screen.getAllByRole('button', { name: 'Resolver incidencia' })).toHaveLength(1);
+      const linea = screen.getByRole('list', { name: 'Histórico del viaje' });
       expect(
-        await screen.findByRole('button', { name: 'Resolver incidencia' }),
-      ).toBeInTheDocument();
+        within(linea).queryByRole('button', { name: 'Resolver incidencia' }),
+      ).not.toBeInTheDocument();
     },
   );
 
-  it('el monitorista no la ve', async () => {
-    rolActual = 'monitorista';
+  it.each(['monitorista', 'jefe_operativo'])('%s no la ve', async (rol) => {
+    rolActual = rol;
     servirConDatos();
     renderHistorico();
-    await screen.findByText('falla_mecanica');
+    await screen.findByRole('region', { name: 'Incidencias abiertas' });
     expect(screen.queryByRole('button', { name: 'Resolver incidencia' })).not.toBeInTheDocument();
+  });
+});
+
+describe('cierre de estadías', () => {
+  it.each([...MONITOREO, 'administrador'])(
+    '%s, con viaje.estadia.operar, ve «Cerrar» en la estadía abierta',
+    async (rol) => {
+      rolActual = rol;
+      servirConDatos();
+      renderHistorico();
+      const linea = await screen.findByRole('list', { name: 'Histórico del viaje' });
+      expect(within(linea).getByRole('button', { name: 'Cerrar' })).toBeInTheDocument();
+    },
+  );
+
+  it('el jefe operativo, sin viaje.estadia.operar, no ve «Cerrar»', async () => {
+    rolActual = 'jefe_operativo';
+    servirConDatos();
+    renderHistorico();
+    await screen.findByRole('list', { name: 'Histórico del viaje' });
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument();
   });
 });
 

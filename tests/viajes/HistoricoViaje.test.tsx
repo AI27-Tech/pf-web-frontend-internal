@@ -6,7 +6,8 @@
  * - abrir y cerrar una estadía con duración derivada;
  * - segunda incidencia del mismo tipo rechazada con `condicion_ya_abierta`;
  * - resolución por Supervisor; 403 para un rol sin facultad (Monitorista);
- * - append-only: la vista no ofrece editar ni borrar.
+ * - append-only: la vista no ofrece editar ni borrar;
+ * - línea de tiempo: el más reciente primero, filtro por tipo y un solo «Resolver incidencia».
  *
  * Las capturas viven en modales: cada prueba abre el modal antes de escribir y
  * busca el botón de envío dentro de él.
@@ -230,7 +231,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     expect(await screen.findByText('Nota 5')).toBeInTheDocument();
     expect(screen.getByText('Nota 4')).toBeInTheDocument();
     expect(screen.getByText('Nota previa 1')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Notas de la bitácora' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Histórico del viaje' })).toBeInTheDocument();
   });
 
   it('lee todas las páginas de estadías: la tercera, en la segunda página, también se ve', async () => {
@@ -277,11 +278,11 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     );
     renderHistorico();
 
-    const tabla = await screen.findByRole('table', { name: 'Estadías del viaje' });
-    expect(await within(tabla).findByText('Retén')).toBeInTheDocument();
-    expect(within(tabla).getByText('No autorizada')).toBeInTheDocument();
+    const linea = await screen.findByRole('list', { name: 'Histórico del viaje' });
+    expect(await within(linea).findByText('Retén')).toBeInTheDocument();
+    expect(within(linea).getByText('No autorizada')).toBeInTheDocument();
     // Solo la estadía abierta ofrece la acción de cerrar.
-    expect(within(tabla).getAllByRole('button', { name: 'Cerrar' })).toHaveLength(1);
+    expect(within(linea).getAllByRole('button', { name: 'Cerrar' })).toHaveLength(1);
   });
 
   it('abre y cierra una estadía, mostrando la duración derivada', async () => {
@@ -312,7 +313,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     );
     renderHistorico();
 
-    await screen.findByText('Aún no hay estadías registradas.');
+    await screen.findByText('Aún no hay registros en el histórico.');
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Abrir estadía' })[0]!);
     // El Select de la librería es un botón-trigger + popup (no <select> nativo).
@@ -321,14 +322,17 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     const modal = await dentroDelModal();
     await userEvent.click(modal.getByRole('button', { name: 'Abrir estadía' }));
 
-    await waitFor(() => expect(screen.getByText('Abierta')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/^En curso: /)).toBeInTheDocument());
+    expect(screen.queryByText(/prolongada/i)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     const confirmacion = await dentroDelModal();
     await userEvent.click(confirmacion.getByRole('button', { name: 'Cerrar estadía' }));
-    await waitFor(() => expect(screen.getByText('Cerrada')).toBeInTheDocument());
     // Duración derivada de 1h entre inicio y cierre.
-    expect(screen.getByText(/1h 0m/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText(/^Cierre: .+ · Duración: 1h 0m$/)).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument();
   });
 
   it('con una incidencia en atención, "Marcar incidencia" queda deshabilitado con su nota (H-7)', async () => {
@@ -338,14 +342,14 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
       ...handlersIncidenciasConStore(),
     );
     renderHistorico();
-    await screen.findByText('No hay incidencias registradas en este viaje.');
+    await screen.findByText('Aún no hay registros en el histórico.');
     expect(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!).toBeEnabled();
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modal = await dentroDelModal();
     await userEvent.type(modal.getByPlaceholderText(/Desvío de ruta/i), 'Desvío de ruta');
     await userEvent.click(modal.getByRole('button', { name: 'Marcar incidencia' }));
-    await waitFor(() => expect(screen.getByText('En atención')).toBeInTheDocument());
+    await screen.findByRole('region', { name: 'Incidencias abiertas' });
 
     // La segunda siempre se rechazaría (409): el gesto se deshabilita y explica por qué.
     const boton = screen.getByRole('button', { name: 'Marcar incidencia' });
@@ -386,7 +390,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
       ),
     );
     renderHistorico();
-    await screen.findByText('No hay incidencias registradas en este viaje.');
+    await screen.findByText('Aún no hay registros en el histórico.');
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modal = await dentroDelModal();
@@ -394,7 +398,8 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     await userEvent.click(modal.getByRole('button', { name: 'Marcar incidencia' }));
 
     expect(await screen.findByText(/Ya existe una incidencia abierta/i)).toBeInTheDocument();
-    expect(await screen.findByText('Desvío previo')).toBeInTheDocument();
+    const bloque = await screen.findByRole('region', { name: 'Incidencias abiertas' });
+    expect(within(bloque).getByText('Desvío previo')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Marcar incidencia' })).toBeDisabled();
     expect(navigateMock).not.toHaveBeenCalled();
   });
@@ -429,7 +434,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     await userEvent.click(confirmacion.getByRole('button', { name: 'Cerrar estadía' }));
 
     expect(await screen.findByText('La estadía ya estaba cerrada o no existe.')).toBeVisible();
-    await waitFor(() => expect(screen.getByText('Cerrada')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/^Cierre: /)).toBeInTheDocument());
     expect(screen.queryByText('Este viaje ya no está disponible.')).not.toBeInTheDocument();
     expect(navigateMock).not.toHaveBeenCalled();
   });
@@ -480,7 +485,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
       ...handlersIncidenciasConStore(),
     );
     renderHistorico();
-    await screen.findByText('No hay incidencias registradas en este viaje.');
+    await screen.findByText('Aún no hay registros en el histórico.');
     await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modalSupervisor = await dentroDelModal();
     await userEvent.type(modalSupervisor.getByPlaceholderText(/Desvío de ruta/i), 'Desvío');
@@ -492,6 +497,7 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar resolución' }));
     await waitFor(() => expect(screen.getByText('Resuelta')).toBeInTheDocument());
+    expect(screen.queryByRole('region', { name: 'Incidencias abiertas' })).not.toBeInTheDocument();
 
     cleanup();
     server.resetHandlers();
@@ -504,12 +510,12 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
       ...handlersIncidenciasConStore(),
     );
     renderHistorico();
-    await screen.findByText('No hay incidencias registradas en este viaje.');
+    await screen.findByText('Aún no hay registros en el histórico.');
     await userEvent.click(screen.getAllByRole('button', { name: 'Marcar incidencia' })[0]!);
     const modalMonitorista = await dentroDelModal();
     await userEvent.type(modalMonitorista.getByPlaceholderText(/Desvío de ruta/i), 'Desvío');
     await userEvent.click(modalMonitorista.getByRole('button', { name: 'Marcar incidencia' }));
-    await waitFor(() => expect(screen.getByText('En atención')).toBeInTheDocument());
+    await screen.findByRole('region', { name: 'Incidencias abiertas' });
     expect(screen.queryByRole('button', { name: 'Resolver incidencia' })).not.toBeInTheDocument();
   });
 
@@ -546,13 +552,13 @@ describe('HistoricoViaje — integración (E8-T13)', () => {
   it('la vista no ofrece editar ni borrar (append-only)', async () => {
     server.use(
       http.get(path('/viajes/:id/bitacora'), () =>
-        HttpResponse.json({ items: [entradaBitacora('Nota')], cursor_siguiente: null }),
+        HttpResponse.json({ items: [entradaBitacora('Nota sin gestos')], cursor_siguiente: null }),
       ),
       http.get(path('/viajes/:id/estadias'), () => HttpResponse.json(estadiasVacias)),
       http.get(path('/viajes/:id/incidencias'), () => HttpResponse.json(incidenciasVacias)),
     );
     renderHistorico();
-    await screen.findByText('Nota');
+    await screen.findByText('Nota sin gestos');
 
     expect(screen.queryByRole('button', { name: /editar/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /borrar|eliminar/i })).not.toBeInTheDocument();
@@ -624,5 +630,137 @@ describe('HistoricoViaje — un 403 no se trata como sesión vencida', () => {
     renderHistorico();
 
     expect(await screen.findByText(/Tu sesión no está autorizada/)).toBeInTheDocument();
+  });
+});
+
+describe('HistoricoViaje — línea de tiempo', () => {
+  const estadiaCerrada = {
+    id: 'EST-1',
+    viaje_id: 'VJ-1',
+    motivo: 'combustible',
+    eje_autorizacion: 'autorizada',
+    inicio: '2026-10-29T09:00:00.000Z',
+    cierre: '2026-10-29T09:30:00.000Z',
+  };
+  const incidenciaEnAtencion: IncidenciaWire = {
+    id: 'INC-1',
+    viaje_id: 'VJ-1',
+    tipo_interno: 'Desvío de ruta',
+    estado: 'en_atencion',
+    abierta_en: '2026-10-29T11:00:00.000Z',
+    resuelta_en: null,
+  };
+  const incidenciaResuelta: IncidenciaWire = {
+    id: 'INC-0',
+    viaje_id: 'VJ-1',
+    tipo_interno: 'Falla mecánica',
+    estado: 'resuelta',
+    abierta_en: '2026-10-29T08:00:00.000Z',
+    resuelta_en: '2026-10-29T08:30:00.000Z',
+  };
+
+  function servirMezcla() {
+    server.use(
+      http.get(path('/viajes/:id/bitacora'), () =>
+        HttpResponse.json({
+          items: [
+            { ...entradaBitacora('Nota de las diez', 'BIT-1'), ts: '2026-10-29T10:00:00.000Z' },
+          ],
+          cursor_siguiente: null,
+        }),
+      ),
+      http.get(path('/viajes/:id/estadias'), () =>
+        HttpResponse.json({ items: [estadiaCerrada], cursor_siguiente: null }),
+      ),
+      http.get(path('/viajes/:id/incidencias'), () =>
+        HttpResponse.json({
+          items: [incidenciaEnAtencion, incidenciaResuelta],
+          cursor_siguiente: null,
+        }),
+      ),
+    );
+  }
+
+  async function puntos() {
+    const linea = await screen.findByRole('list', { name: 'Histórico del viaje' });
+    await within(linea).findByText('Nota de las diez');
+    return within(linea).getAllByRole('listitem');
+  }
+
+  it('muestra notas, estadías e incidencias juntas, la más reciente primero', async () => {
+    servirMezcla();
+    renderHistorico();
+
+    const items = await puntos();
+    expect(items).toHaveLength(4);
+    expect(items[0]).toHaveTextContent('Desvío de ruta');
+    expect(items[1]).toHaveTextContent('Nota de las diez');
+    expect(items[2]).toHaveTextContent('Combustible');
+    expect(items[3]).toHaveTextContent('Falla mecánica');
+  });
+
+  it('el filtro por tipo deja solo el tipo elegido y «Limpiar filtro» vuelve a todo', async () => {
+    servirMezcla();
+    renderHistorico();
+    await puntos();
+
+    await elegirOpcion('Todos los tipos', 'Notas');
+    const linea = screen.getByRole('list', { name: 'Histórico del viaje' });
+    expect(within(linea).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(linea).getByText('Nota de las diez')).toBeInTheDocument();
+
+    await elegirOpcion('Notas', 'Estadías');
+    expect(
+      within(screen.getByRole('list', { name: 'Histórico del viaje' })).getAllByRole('listitem'),
+    ).toHaveLength(1);
+    expect(screen.getByText('Combustible')).toBeInTheDocument();
+    expect(screen.queryByText('Nota de las diez')).not.toBeInTheDocument();
+  });
+
+  it('con filtro activo y sin resultados muestra «Sin resultados» y «Limpiar filtro»', async () => {
+    server.use(
+      http.get(path('/viajes/:id/bitacora'), () =>
+        HttpResponse.json({ items: [entradaBitacora('Solo una nota')], cursor_siguiente: null }),
+      ),
+      http.get(path('/viajes/:id/estadias'), () => HttpResponse.json(estadiasVacias)),
+      http.get(path('/viajes/:id/incidencias'), () => HttpResponse.json(incidenciasVacias)),
+    );
+    renderHistorico();
+    await screen.findByText('Solo una nota');
+
+    await elegirOpcion('Todos los tipos', 'Incidencias');
+    expect(await screen.findByText('Sin resultados')).toBeInTheDocument();
+    expect(screen.queryByText('Aún no hay registros en el histórico.')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtro' }));
+    expect(await screen.findByText('Solo una nota')).toBeInTheDocument();
+    expect(screen.queryByText('Sin resultados')).not.toBeInTheDocument();
+  });
+
+  it('cada incidencia en atención tiene un solo «Resolver incidencia», fuera de la línea', async () => {
+    rolActual = Rol.Supervisor;
+    servirMezcla();
+    renderHistorico();
+    await puntos();
+
+    const bloque = screen.getByRole('region', { name: 'Incidencias abiertas' });
+    expect(within(bloque).getByText('Desvío de ruta')).toBeInTheDocument();
+    expect(within(bloque).queryByText('Falla mecánica')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Resolver incidencia' })).toHaveLength(1);
+    expect(
+      within(screen.getByRole('list', { name: 'Histórico del viaje' })).queryByRole('button', {
+        name: 'Resolver incidencia',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('un segundo clic en «Resolver incidencia» no abre el modal dos veces', async () => {
+    rolActual = Rol.Supervisor;
+    servirMezcla();
+    renderHistorico();
+    await puntos();
+
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Resolver incidencia' }));
+    expect(await screen.findAllByRole('dialog', { name: 'Resolver incidencia' })).toHaveLength(1);
   });
 });

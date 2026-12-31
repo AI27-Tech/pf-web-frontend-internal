@@ -1,17 +1,17 @@
 /*
  * Los estados de la ficha técnica salen de los componentes compartidos: el error del servidor
- * ofrece Reintentar, el 404 no, y el 403 dice la falta de permiso con una salida.
+ * ofrece Reintentar, el 404 no, y el 403 dice la falta de permiso con una salida. En la línea de
+ * tiempo del histórico cada fuente falla por separado y su 404 conserva Reintentar.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
-import { BitacoraLista } from '@/features/viajes/historico/bitacora/BitacoraLista';
-import { EstadiasTabla } from '@/features/viajes/historico/estadias/EstadiasTabla';
-import { IncidenciasLista } from '@/features/viajes/historico/incidencias/IncidenciasLista';
+import { LineaDeTiempoHistorico } from '@/features/viajes/historico/LineaDeTiempoHistorico';
+import type { HistoricoQueryState } from '@/features/viajes/historico/useHistoricoViaje';
 import { FichaTecnicaViaje } from '@/features/viajes/ficha/FichaTecnicaViaje';
 import { ApiError } from '@/lib/api/errors';
 import { restablecerCorte } from '@/lib/api/sessionCut';
@@ -87,41 +87,128 @@ describe('FichaTecnicaViaje · estados compartidos', () => {
   });
 });
 
-/** El 404 de un listado (a diferencia del de un viaje) es falla del listado: conserva Reintentar. */
-describe('Secciones del histórico · 404 de un listado', () => {
-  const reintentar = vi.fn();
-  const estado = {
+function estadoCargado<T>(datos: T): HistoricoQueryState<T> {
+  return {
+    datos,
+    cargando: false,
+    vacio: true,
+    esNoAutorizado: false,
+    error: null,
+    reintentar: () => undefined,
+  };
+}
+
+function estadoConError(error: Error, reintentar: () => void): HistoricoQueryState<never> {
+  return {
     datos: null,
     cargando: false,
     vacio: false,
     esNoAutorizado: false,
-    error: new ApiError('noEncontrado', 'no encontrado', 404),
+    error,
     reintentar,
   };
+}
 
-  it.each([
-    ['bitácora', 'No se pudo cargar la bitácora.', <BitacoraLista key="b" estado={estado} />],
-    [
-      'estadías',
-      'No se pudieron cargar las estadías.',
-      <EstadiasTabla key="e" estado={estado} onCerrar={undefined} />,
-    ],
-    [
-      'incidencias',
-      'No se pudieron cargar las incidencias.',
-      <IncidenciasLista
-        key="i"
-        estado={estado}
-        puedeCorregir={false}
-        onResolver={() => undefined}
-      />,
-    ],
-  ])('%s: muestra su mensaje y ofrece Reintentar', async (_seccion, mensaje, componente) => {
-    render(componente);
+const bitacora = estadoCargado({
+  items: [
+    {
+      id: 'BIT-1',
+      viaje_id: 'VJ-20',
+      texto: 'Nota de la bitácora',
+      autor: 'Operador demo',
+      ts: '2026-10-29T10:00:00.000Z',
+    },
+  ],
+  cursor_siguiente: null,
+});
+const estadias = estadoCargado({
+  items: [
+    {
+      id: 'EST-1',
+      viaje_id: 'VJ-20',
+      motivo: 'descanso' as const,
+      eje_autorizacion: 'autorizada' as const,
+      inicio: '2026-10-29T11:00:00.000Z',
+      cierre: '2026-10-29T12:00:00.000Z',
+    },
+  ],
+  cursor_siguiente: null,
+});
+const incidencias = estadoCargado({
+  items: [
+    {
+      id: 'INC-1',
+      viaje_id: 'VJ-20',
+      tipo_interno: 'Desvío de ruta',
+      estado: 'resuelta' as const,
+      abierta_en: '2026-10-29T12:30:00.000Z',
+      resuelta_en: '2026-10-29T13:00:00.000Z',
+    },
+  ],
+  cursor_siguiente: null,
+});
 
-    expect(await screen.findByText(mensaje)).toBeInTheDocument();
-    expect(screen.queryByText('Viaje no encontrado')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(reintentar).toHaveBeenCalled();
-  });
+const FUENTES = [
+  {
+    fuente: 'bitacora',
+    mensaje: 'No se pudo cargar la bitácora.',
+    propio: 'Nota de la bitácora',
+    otros: ['Descanso', 'Desvío de ruta'],
+  },
+  {
+    fuente: 'estadias',
+    mensaje: 'No se pudieron cargar las estadías.',
+    propio: 'Descanso',
+    otros: ['Nota de la bitácora', 'Desvío de ruta'],
+  },
+  {
+    fuente: 'incidencias',
+    mensaje: 'No se pudieron cargar las incidencias.',
+    propio: 'Desvío de ruta',
+    otros: ['Nota de la bitácora', 'Descanso'],
+  },
+] as const;
+
+function renderLinea(fuente: (typeof FUENTES)[number]['fuente'], error: Error) {
+  const reintentar = vi.fn();
+  const fallida = estadoConError(error, reintentar);
+  render(
+    <LineaDeTiempoHistorico
+      bitacora={fuente === 'bitacora' ? fallida : bitacora}
+      estadias={fuente === 'estadias' ? fallida : estadias}
+      incidencias={fuente === 'incidencias' ? fallida : incidencias}
+    />,
+  );
+  return reintentar;
+}
+
+describe('Línea de tiempo del histórico · una fuente falla', () => {
+  it.each(FUENTES)(
+    '$fuente: muestra su error con Reintentar y sigue mostrando las otras dos',
+    async ({ fuente, mensaje, propio, otros }) => {
+      const reintentar = renderLinea(fuente, new ApiError('degradado', 'falla', 500));
+
+      expect(await screen.findByText(mensaje)).toBeInTheDocument();
+      const linea = screen.getByRole('list', { name: 'Histórico del viaje' });
+      for (const texto of otros) expect(within(linea).getByText(texto)).toBeInTheDocument();
+      expect(within(linea).queryByText(propio)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+      expect(reintentar).toHaveBeenCalledTimes(1);
+    },
+  );
+});
+
+/** El 404 de un listado (a diferencia del de un viaje) es falla del listado: conserva Reintentar. */
+describe('Línea de tiempo del histórico · 404 de un listado', () => {
+  it.each(FUENTES)(
+    '$fuente: muestra su mensaje y ofrece Reintentar',
+    async ({ fuente, mensaje }) => {
+      const reintentar = renderLinea(fuente, new ApiError('noEncontrado', 'no encontrado', 404));
+
+      expect(await screen.findByText(mensaje)).toBeInTheDocument();
+      expect(screen.queryByText('Viaje no encontrado')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+      expect(reintentar).toHaveBeenCalled();
+    },
+  );
 });
